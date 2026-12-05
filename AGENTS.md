@@ -26,11 +26,11 @@ Then read [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) for shared project orientatio
 ## Agent commit attribution
 
 - **Every commit an AI tool creates must include a `Co-authored-by: Name <email>` trailer identifying that tool.** Keep the human Git author unchanged; do not change `user.name` or `user.email` to impersonate the agent.
-- Use the stable repository identities below. The `.invalid` addresses are local attribution labels, not vendor accounts or verified GitHub profiles; Claude Code uses Anthropic's existing `claude` GitHub account instead.
-  - Codex: `Co-authored-by: Codex <codex@agents.invalid>`
-  - Claude Code: `Co-authored-by: Claude <noreply@anthropic.com>`
-  - Antigravity: `Co-authored-by: Antigravity <antigravity@agents.invalid>`
-  - Other tools: `Co-authored-by: <actual tool name> <<tool-slug>@agents.invalid>` (replace both placeholders).
+- Use the vendors' existing GitHub accounts so GitHub links each trailer to a real profile. Use these exact name and email pairs:
+  - Claude Code: `Co-authored-by: Claude <noreply@anthropic.com>` (GitHub [@claude](https://github.com/claude))
+  - Codex: `Co-authored-by: Codex <noreply@openai.com>` (GitHub [@codex](https://github.com/codex))
+  - Antigravity: no official GitHub account exists. Use `Co-authored-by: Antigravity <antigravity@agents.invalid>`, a local label that links to no profile. Never borrow an unrelated personal account whose username happens to match.
+  - Other tools: use the vendor's own GitHub account if one exists. Otherwise use `Co-authored-by: <actual tool name> <<tool-slug>@agents.invalid>` (replace both placeholders).
 - Attribute the tool actually used, not a guessed underlying model. If multiple tools contributed to the committed changes, include each once. Do not claim contribution by tools that did not participate.
 - Preserve existing co-author trailers when amending, cherry-picking, or squashing; a squash must retain all contributing agents. Keep the existing milestone/requirement subject format.
 - Separate trailers from the message body with a blank line. Verify them with `git log -1 --format=%B` after committing. If leaving changes uncommitted, include the required trailer in the handoff so the eventual commit retains attribution.
