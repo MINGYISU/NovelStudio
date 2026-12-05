@@ -11,6 +11,30 @@ NovelStudio is a personal, local-first novel writing app. The user writes real n
 
 If these documents conflict with each other or with a request, stop and ask. Do not resolve conflicts silently.
 
+Then read [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) for shared project orientation and [docs/AGENT_WORKFLOW.md](docs/AGENT_WORKFLOW.md) for collaboration and handoffs. This file is the canonical rulebook for **all** coding tools, including Codex, Claude Code, and Antigravity. Keep tool entry files thin; change shared rules here instead of copying them.
+
+## Working with other agents
+
+- Before editing, inspect `git status --short`, the current branch, `git worktree list`, and recent commits. Preserve changes you did not make.
+- Concurrent writers must use separate Git worktrees and separate task branches. Separate branches in one working directory do not isolate files. Use `codex/<task>`, `claude/<task>`, `antigravity/<task>`, or `<tool>/<task>`; keep an already assigned task branch.
+- One agent owns each implementation task. Agree on scope and file ownership before parallel work; use another agent for review when useful. Do not launch additional agents unless the user requests it.
+- Never switch another active agent's checkout, reset or stash its work, overwrite its changes, or stage its files. Stage explicit paths and inspect the staged diff before committing.
+- Keep development data separate per worktree and test data in fresh temporary directories. Serialize E2E runs on this machine: the current configuration uses fixed ports 4419 and 5174. Never stop an unknown process to free a port.
+- Before handing off, record the task, branch/commit, changed files, decisions, test results, and remaining work using the template in `docs/AGENT_WORKFLOW.md`. Commit your own work when authorized; otherwise identify the uncommitted files explicitly. The next agent must read the handoff and actual diff before editing.
+- Review changes before integrating branches, preserve attribution, and rerun required checks after integration. Do not mark roadmap items accepted on the user's behalf.
+
+## Agent commit attribution
+
+- **Every commit an AI tool creates must include a `Co-authored-by: Name <email>` trailer identifying that tool.** Keep the human Git author unchanged; do not change `user.name` or `user.email` to impersonate the agent.
+- Use the stable repository identities below. These `.invalid` addresses are local attribution labels, not vendor accounts or verified GitHub profiles.
+  - Codex: `Co-authored-by: Codex <codex@agents.invalid>`
+  - Claude Code: `Co-authored-by: Claude Code <claude-code@agents.invalid>`
+  - Antigravity: `Co-authored-by: Antigravity <antigravity@agents.invalid>`
+  - Other tools: `Co-authored-by: <actual tool name> <<tool-slug>@agents.invalid>` (replace both placeholders).
+- Attribute the tool actually used, not a guessed underlying model. If multiple tools contributed to the committed changes, include each once. Do not claim contribution by tools that did not participate.
+- Preserve existing co-author trailers when amending, cherry-picking, or squashing; a squash must retain all contributing agents. Keep the existing milestone/requirement subject format.
+- Separate trailers from the message body with a blank line. Verify them with `git log -1 --format=%B` after committing. If leaving changes uncommitted, include the required trailer in the handoff so the eventual commit retains attribution.
+
 ## Workflow
 
 - Work on **one milestone** (or the specific task requested). Do not implement features from later milestones "while you're at it".
