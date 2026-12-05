@@ -660,6 +660,17 @@ Work in group order. Several commits (`M11: …`) are fine; the milestone is acc
 
 ---
 
+## Planned: cold backup folder format (format v2, not scheduled)
+
+Decided after M11: a single-file cold backup is the problem, not multi-file backups. Base64 images inside one JSON string cap a book at ~300 MB of images (IMG-14). The detailed format is designed before this is scheduled; these points are fixed:
+
+- **One folder per export** instead of one `.novelstudio.json` file: the book data as plain JSON (text, structure, Codex, maps, foreshadows, snapshots) and every image as its own file (e.g. `images/<assetId>.webp`) that opens in Finder, with no base64.
+- **A manifest with a SHA-256 checksum of every file**, so `shasum -a 256 -c` still verifies the whole export and an incomplete copy (part of a folder synced or copied) is detected.
+- **A size limit for any single file.** A file that would exceed it is split into numbered parts (two, or more if needed), each under the limit, and restore joins them. The limit value is part of the design and stays well below Node's ~512 MB string limit.
+- Written to a temporary folder in the same location, every file re-read and verified, then renamed when complete, so a half-written export never looks finished. Existing exports are never overwritten. COLD-04 (safe writing) and COLD-06 (retention) keep applying; COLD-03's "embedded as base64" becomes image files.
+- Export and restore never hold the whole backup in one string, so the ~300 MB image ceiling and `COLD_BACKUP_TOO_LARGE` go away (or become the per-file split).
+- Restore keeps reading format v1 files. COLD_BACKUP_FORMAT.md, the `jq` recipes, the CLI commands, `verify:cold` and the round-trip tests are updated in the same change (COLD-09).
+
 ## Later (not scheduled)
 
-Multi-select drag · swimlane timeline view · codex field types & relationship graph · DOCX/EPUB (with images) · writing goals · Electron wrapper · per-heading toggles in the import preview · cleanup of orphaned image uploads (a cover uploaded but never attached, e.g. when saving the book fails; images removed from the text or replaced as cover, background, Codex or header image, once `isAssetInUse` is false and no open editor can still hold them) · a cold backup format for books with more than ~300 MB of images · image notes (e.g. the prompt that generated an illustration) · a gallery view of a book's images · a Chinese user guide · more interface languages.
+Multi-select drag · swimlane timeline view · codex field types & relationship graph · DOCX/EPUB (with images) · writing goals · Electron wrapper · per-heading toggles in the import preview · cleanup of orphaned image uploads (a cover uploaded but never attached, e.g. when saving the book fails; images removed from the text or replaced as cover, background, Codex or header image, once `isAssetInUse` is false and no open editor can still hold them) · image notes (e.g. the prompt that generated an illustration) · a gallery view of a book's images · a Chinese user guide · more interface languages.
