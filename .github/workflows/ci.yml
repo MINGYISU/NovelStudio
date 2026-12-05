@@ -3,16 +3,6 @@ name: CI
 on:
   push:
     branches: [main]
-    # Not applied to pull_request: a path-skipped workflow leaves required checks pending and blocks merging.
-    paths-ignore:
-      - 'docs/**'
-      - 'README.md'
-      - 'AGENTS.md'
-      - 'LICENSE'
-      - 'NovelStudio.command'
-      - '.gitignore'
-      - '.editorconfig'
-      - '.env.example'
   pull_request:
     branches: [main]
 
@@ -24,8 +14,49 @@ permissions:
   contents: read
 
 jobs:
+  # Path filtering lives here rather than in `on.*.paths-ignore`: a workflow skipped by path filters leaves
+  # the required checks pending and blocks merging, while a job skipped by `if` counts as passing.
+  changes:
+    name: Detect app changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      app: ${{ steps.filter.outputs.app }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: filter
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # Fail safe: anything unlisted below, or an unknown base, runs the full CI.
+          app=true
+          if [ -n "$BASE_SHA" ] && git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            files=$(git diff --name-only "$BASE_SHA" HEAD)
+            if [ -n "$files" ]; then
+              app=false
+              while IFS= read -r f; do
+                case "$f" in
+                  # Documentation, handoffs and doc images
+                  docs/*|*.md|LICENSE) ;;
+                  # Logs and local data directories (never committed, but never behavioral)
+                  *.log|.data-dev/*|.data-test/*) ;;
+                  # Repo housekeeping and tooling that does not affect the app, tests or build
+                  .gitignore|.editorconfig|.env.example|.prettierrc.json|.prettierignore|NovelStudio.command) ;;
+                  .github/rulesets/*|.github/workflows/pages.yml) ;;
+                  *) echo "App-affecting: $f"; app=true ;;
+                esac
+              done <<< "$files"
+            fi
+          fi
+          echo "app=$app" >> "$GITHUB_OUTPUT"
+          echo "Run app checks: $app"
+
   check:
     name: Typecheck, lint, unit tests, build
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -42,6 +73,8 @@ jobs:
 
   e2e:
     name: E2E (Playwright)
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
