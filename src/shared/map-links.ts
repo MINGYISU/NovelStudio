@@ -76,3 +76,38 @@ export function remapMapLinks(data: MapData, lookup: (id: string) => string | un
     })),
   };
 }
+
+/**
+ * The same rewrite on stored map JSON this version may not fully understand (MAP-08): only
+ * `nodes[].data.links[].id` strings change, every other key and value is kept. Text that is not
+ * JSON, or that needs no change, is returned exactly as it was.
+ */
+export function remapRawMapLinks(raw: string, lookup: (id: string) => string | undefined): string {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return raw;
+  }
+  const record = (value: unknown): Record<string, unknown> | null =>
+    typeof value === 'object' && value !== null && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : null;
+  const nodes = record(parsed)?.['nodes'];
+  if (!Array.isArray(nodes)) return raw;
+  let changed = false;
+  for (const node of nodes) {
+    const links = record(record(node)?.['data'])?.['links'];
+    if (!Array.isArray(links)) continue;
+    for (const link of links) {
+      const target = record(link);
+      if (!target || typeof target['id'] !== 'string') continue;
+      const next = lookup(target['id']);
+      if (next !== undefined && next !== target['id']) {
+        target['id'] = next;
+        changed = true;
+      }
+    }
+  }
+  return changed ? JSON.stringify(parsed) : raw;
+}

@@ -54,10 +54,6 @@ export function getAsset(db: Db, id: string): AssetRow | null {
   return row ? toAsset(row) : null;
 }
 
-export function deleteAsset(db: Db, id: string): void {
-  db.prepare('DELETE FROM assets WHERE id = ?').run(id);
-}
-
 /** The book's images, newest first (id breaks ties so the order is stable). */
 export function listBookAssets(db: Db, bookId: string): AssetRow[] {
   const rows = db

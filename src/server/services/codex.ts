@@ -10,10 +10,9 @@ import type {
   PatchCategoryBody,
   PatchEntryBody,
 } from '../../shared/schemas/codex.ts';
-import type { DataPaths } from '../config.ts';
 import type { Db } from '../db/connection.ts';
 import { ApiError } from '../errors.ts';
-import { deleteAsset, getAsset, type AssetRow } from '../repos/assets.ts';
+import { getAsset } from '../repos/assets.ts';
 import {
   countEntriesInCategory,
   deleteCategoryRow,
@@ -23,7 +22,6 @@ import {
   insertCategory,
   insertDefaultCategories,
   insertEntry,
-  isAssetInUse,
   listCategories,
   listCategoryEntries,
   listEntries,
@@ -33,7 +31,6 @@ import {
   updateEntryRow,
 } from '../repos/codex.ts';
 import { touchBook } from '../repos/nodes.ts';
-import { removeAssetFile } from './assets.ts';
 import type { LibraryService } from './library.ts';
 
 const notFound = (what: string) => new ApiError(404, 'NOT_FOUND', `${what} not found.`);
@@ -51,7 +48,6 @@ function reordered(ids: readonly string[], id: string, index: number): string[] 
 export class CodexService {
   constructor(
     private readonly db: Db,
-    private readonly paths: DataPaths,
     private readonly library: LibraryService,
   ) {}
 
@@ -161,29 +157,28 @@ export class CodexService {
   }
 
   updateEntry(id: string, patch: PatchEntryBody): { entry: CodexEntry } {
-    const replaced = this.db.transaction(() => {
+    // IMG-07: a replaced or removed image keeps its file (cleanup of unused images is a Later item).
+    this.db.transaction(() => {
       const entry = this.requireEntry(id);
       this.library.requireLiveBook(entry.bookId);
-      let oldAsset: AssetRow | null = null;
-      if (patch.imageAssetId !== undefined && patch.imageAssetId !== entry.imageAssetId) {
-        if (patch.imageAssetId !== null) {
-          const asset = getAsset(this.db, patch.imageAssetId);
-          if (!asset || asset.bookId !== entry.bookId) {
-            throw new ApiError(
-              400,
-              'INVALID_IMAGE',
-              'The image must be uploaded to this book first.',
-            );
-          }
+      if (
+        patch.imageAssetId !== undefined &&
+        patch.imageAssetId !== null &&
+        patch.imageAssetId !== entry.imageAssetId
+      ) {
+        const asset = getAsset(this.db, patch.imageAssetId);
+        if (!asset || asset.bookId !== entry.bookId) {
+          throw new ApiError(
+            400,
+            'INVALID_IMAGE',
+            'The image must be uploaded to this book first.',
+          );
         }
-        oldAsset = entry.imageAssetId ? getAsset(this.db, entry.imageAssetId) : null;
       }
       const now = new Date().toISOString();
       updateEntryRow(this.db, id, patch, now);
       touchBook(this.db, entry.bookId, now);
-      return this.dropIfUnused(oldAsset);
     })();
-    if (replaced) removeAssetFile(this.paths.assetsDir, replaced);
     return { entry: this.requireEntry(id) };
   }
 
@@ -199,7 +194,8 @@ export class CodexService {
   }
 
   deleteEntry(id: string): { entries: CodexEntry[] } {
-    const orphan = this.db.transaction(() => {
+    // The entry's image keeps its file (IMG-07).
+    const entry = this.db.transaction(() => {
       const entry = this.requireEntry(id);
       this.library.requireLiveBook(entry.bookId);
       deleteEntryRow(this.db, id);
@@ -208,11 +204,9 @@ export class CodexService {
         listCategoryEntries(this.db, entry.categoryId).map((e) => e.id),
       );
       touchBook(this.db, entry.bookId, new Date().toISOString());
-      const asset = entry.imageAssetId ? getAsset(this.db, entry.imageAssetId) : null;
-      return { asset: this.dropIfUnused(asset), entry };
+      return entry;
     })();
-    if (orphan.asset) removeAssetFile(this.paths.assetsDir, orphan.asset);
-    return { entries: listCategoryEntries(this.db, orphan.entry.categoryId) };
+    return { entries: listCategoryEntries(this.db, entry.categoryId) };
   }
 
   private requireCategory(id: string): CodexCategory {
@@ -225,12 +219,5 @@ export class CodexService {
     const entry = getEntry(this.db, id);
     if (!entry) throw notFound('Entry');
     return entry;
-  }
-
-  /** Deletes the asset row when nothing uses it any more; the caller removes the file after commit. */
-  private dropIfUnused(asset: AssetRow | null): AssetRow | null {
-    if (!asset || isAssetInUse(this.db, asset.id)) return null;
-    deleteAsset(this.db, asset.id);
-    return asset;
   }
 }

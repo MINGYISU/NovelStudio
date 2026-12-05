@@ -6,8 +6,8 @@ import { CHINESE_STRUCTURE } from '../../shared/schemas/structure.ts';
 import type { DataPaths } from '../config.ts';
 import type { Db } from '../db/connection.ts';
 import { ApiError } from '../errors.ts';
-import { deleteAsset, getAsset, type AssetRow } from '../repos/assets.ts';
-import { insertDefaultCategories, isAssetInUse } from '../repos/codex.ts';
+import { getAsset } from '../repos/assets.ts';
+import { insertDefaultCategories } from '../repos/codex.ts';
 import {
   deleteBook,
   getBook,
@@ -16,7 +16,6 @@ import {
   updateBookFields,
 } from '../repos/books.ts';
 import { createHotBackup } from './hot-backup.ts';
-import { removeAssetFile } from './assets.ts';
 
 export class LibraryService {
   constructor(
@@ -53,50 +52,37 @@ export class LibraryService {
 
   update(id: string, patch: PatchBookBody): Book {
     const now = new Date().toISOString();
-    const removed = this.db.transaction(() => {
+    // IMG-07: a replaced or removed cover or background keeps its file; unsaved text in an open
+    // editor may still use it, which the server cannot see. Cleanup of unused images is a Later item.
+    this.db.transaction(() => {
       const book = this.requireLiveBook(id);
-      const candidates: (string | null)[] = [];
-      if (patch.coverAssetId !== undefined && patch.coverAssetId !== book.coverAssetId) {
-        if (patch.coverAssetId !== null) {
-          const asset = getAsset(this.db, patch.coverAssetId);
-          if (!asset || asset.bookId !== id) {
-            throw new ApiError(
-              400,
-              'INVALID_COVER',
-              'Cover must be an image uploaded to this book.',
-            );
-          }
+      if (
+        patch.coverAssetId !== undefined &&
+        patch.coverAssetId !== null &&
+        patch.coverAssetId !== book.coverAssetId
+      ) {
+        const asset = getAsset(this.db, patch.coverAssetId);
+        if (!asset || asset.bookId !== id) {
+          throw new ApiError(400, 'INVALID_COVER', 'Cover must be an image uploaded to this book.');
         }
-        candidates.push(book.coverAssetId);
       }
       const background = patch.display?.backgroundImageAssetId;
-      if (background !== undefined && background !== book.display.backgroundImageAssetId) {
-        if (background !== null) {
-          const asset = getAsset(this.db, background);
-          if (!asset || asset.bookId !== id) {
-            throw new ApiError(
-              400,
-              'INVALID_BACKGROUND',
-              'The background must be an image uploaded to this book.',
-            );
-          }
+      if (
+        background !== undefined &&
+        background !== null &&
+        background !== book.display.backgroundImageAssetId
+      ) {
+        const asset = getAsset(this.db, background);
+        if (!asset || asset.bookId !== id) {
+          throw new ApiError(
+            400,
+            'INVALID_BACKGROUND',
+            'The background must be an image uploaded to this book.',
+          );
         }
-        candidates.push(book.display.backgroundImageAssetId);
       }
       updateBookFields(this.db, id, patch, now);
-
-      // A replaced or removed image is deleted unless something else (cover, codex, background) uses it.
-      const gone: AssetRow[] = [];
-      for (const assetId of candidates) {
-        const asset = assetId ? getAsset(this.db, assetId) : null;
-        if (asset && !isAssetInUse(this.db, asset.id)) {
-          deleteAsset(this.db, asset.id);
-          gone.push(asset);
-        }
-      }
-      return gone;
     })();
-    for (const asset of removed) removeAssetFile(this.paths.assetsDir, asset);
     return this.requireBook(id);
   }
 

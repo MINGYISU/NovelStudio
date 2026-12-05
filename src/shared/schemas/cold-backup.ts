@@ -125,6 +125,11 @@ export const coldMapSchema = z.object({
   createdAt: timestamp,
   updatedAt: timestamp,
   data: z.record(z.string(), z.unknown()),
+  /**
+   * Only for a map this version could not fully read (MAP-08): the stored JSON text, unchanged, so
+   * a restore loses nothing. `data` still holds the readable part. Optional, so `formatVersion` stays 1.
+   */
+  rawData: z.string().optional(),
 });
 
 export const coldForeshadowSchema = z.object({

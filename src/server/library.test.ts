@@ -460,7 +460,7 @@ describe('cover upload', () => {
     expect(fs.existsSync(path.join(dataDir, '..', 'evil.png'))).toBe(false);
   });
 
-  it('replacing or removing the cover deletes the old asset', async () => {
+  it('replacing or removing the cover keeps the old file (IMG-07)', async () => {
     const book = await createBook('T');
     const first = (await upload(book.id, 'a.png', PNG)).json<Asset>();
     await api('PATCH', `/api/books/${book.id}`, { coverAssetId: first.id });
@@ -468,14 +468,14 @@ describe('cover upload', () => {
     await api('PATCH', `/api/books/${book.id}`, { coverAssetId: second.id });
 
     const dir = path.join(store.paths.assetsDir, book.id);
-    expect(fs.readdirSync(dir)).toEqual([`${second.id}.png`]);
+    expect(fs.readdirSync(dir).sort()).toEqual([`${first.id}.png`, `${second.id}.png`].sort());
     expect((await app.inject({ method: 'GET', url: first.url, headers: HOST })).statusCode).toBe(
-      404,
+      200,
     );
 
     const removed = await api('PATCH', `/api/books/${book.id}`, { coverAssetId: null });
     expect(removed.json<Book>()).toMatchObject({ coverAssetId: null, coverUrl: null });
-    expect(fs.readdirSync(dir)).toEqual([]);
+    expect(fs.readdirSync(dir)).toHaveLength(2);
   });
 
   it('refuses a cover from another book or an unknown asset', async () => {

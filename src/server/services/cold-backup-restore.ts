@@ -5,11 +5,16 @@ import { repairFields } from '../../shared/codex.ts';
 import { CODEX_SUMMARY_MAX, CODEX_TITLE_MAX } from '../../shared/schemas/codex.ts';
 import { collectImageAssetIds, remapImageAssetIds } from '../../shared/content-images.ts';
 import { remapAnchorIds } from '../../shared/foreshadow-anchors.ts';
-import { remapMapLinks } from '../../shared/map-links.ts';
+import { remapMapLinks, remapRawMapLinks } from '../../shared/map-links.ts';
 import { docToPlainText } from '../../shared/prosemirror-text.ts';
 import { DEFAULT_LOCALE, type Locale } from '../../shared/schemas/locale.ts';
 import { restoredSuffix } from '../../shared/seed-text.ts';
-import { MAP_TEMPLATES, MAP_TITLE_MAX, repairMapData } from '../../shared/schemas/map.ts';
+import {
+  MAP_TEMPLATES,
+  MAP_TITLE_MAX,
+  readMapData,
+  repairMapData,
+} from '../../shared/schemas/map.ts';
 import {
   DEFAULT_THREAD_COLOR,
   FORESHADOW_STATUSES,
@@ -448,8 +453,16 @@ export function restoreColdBackup(
   const sectionIdSet = new Set(nodes.map((n) => n.id));
   const entryIdSet = new Set(entries.map((e) => e.id));
   const maps = doc.maps.map((m, position) => {
-    const repaired = repairMapData(m.data);
+    // MAP-08: a map the exporting app could not fully read comes with its stored text. Restoring
+    // that text keeps every part; the map then opens read-only, as it did before the backup.
+    const raw = m.rawData ?? null;
+    const repaired = raw !== null ? readMapData(raw) : repairMapData(m.data);
     for (const problem of repaired.problems) warnings.push(`Map "${m.title}": ${problem}`);
+    if (raw !== null && repaired.problems.length > 0) {
+      warnings.push(
+        `Map "${m.title}": restored exactly as it was stored, including the parts this version cannot read; it stays read-only.`,
+      );
+    }
     let template = m.template;
     if (!(MAP_TEMPLATES as readonly string[]).includes(template)) {
       warnings.push(`Map "${m.title}": unknown template "${template}" was changed to blank.`);
@@ -473,7 +486,10 @@ export function restoreColdBackup(
       bookId,
       title: m.title.trim().slice(0, MAP_TITLE_MAX) || 'Untitled map',
       template,
-      data: JSON.stringify(remapMapLinks(repaired.data, (id) => ids.get(id))),
+      data:
+        raw !== null
+          ? remapRawMapLinks(raw, (id) => ids.get(id))
+          : JSON.stringify(remapMapLinks(repaired.data, (id) => ids.get(id))),
       position,
       createdAt: m.createdAt,
       updatedAt: m.updatedAt,

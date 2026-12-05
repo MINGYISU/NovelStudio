@@ -13,6 +13,7 @@ import { CHINESE_STRUCTURE } from '../shared/schemas/structure.ts';
 import { assertTreeInvariants } from '../shared/tree.ts';
 import { readConfig } from './config.ts';
 import { getBook } from './repos/books.ts';
+import { getMapRawData } from './repos/maps.ts';
 import { listNodes } from './repos/nodes.ts';
 import { ColdBackupService, verifyColdBackup } from './services/cold-backup.ts';
 import { restoreColdBackup } from './services/cold-backup-restore.ts';
@@ -1305,6 +1306,78 @@ describe('story maps (COLD-09, MAP-01..08)', () => {
     other = await new Harness().start();
     const result = restoreDoc(doc, other);
     expect(result.warnings.join(' ')).toContain('has data this version does not know: futureField');
+  });
+
+  describe('a map this version cannot fully read (MAP-08)', () => {
+    /** Adds keys a newer version might write, directly in the stored column. */
+    async function damagedBook() {
+      const { book, ids } = await buildRichBook();
+      const mapId = ids.mapMain!;
+      const parsed = JSON.parse(getMapRawData(h.store.db, mapId)!) as {
+        nodes: Record<string, unknown>[];
+        future?: unknown;
+      };
+      parsed.nodes[0]!['futureField'] = { keep: 'me' };
+      parsed.future = [1, 2, 3];
+      const stored = JSON.stringify(parsed);
+      h.store.db.prepare('UPDATE maps SET data = ? WHERE id = ?').run(stored, mapId);
+      return { book, ids, mapId, stored };
+    }
+
+    it('exports the stored text unchanged in rawData, only for the damaged map', async () => {
+      const { book, stored } = await damagedBook();
+      const doc = readDoc(service().exportBook(book.id, { dir: backupDir }).file);
+      expect(doc.maps[0]!.rawData).toBe(stored);
+      expect(doc.maps[1]!).not.toHaveProperty('rawData');
+      // The readable part is still there for people and older versions.
+      expect((doc.maps[0]!.data as MapData).nodes.length).toBeGreaterThan(0);
+    });
+
+    it('restores rawData byte for byte into an empty data directory; the map stays read-only', async () => {
+      const { book, mapId, stored } = await damagedBook();
+      const doc = readDoc(service().exportBook(book.id, { dir: backupDir }).file);
+      other = await new Harness().start();
+      const result = restoreDoc(doc, other);
+      expect(result.remapped).toBe(false);
+      expect(result.warnings.join(' ')).toContain('stays read-only');
+      expect(getMapRawData(other.store.db, mapId)).toBe(stored);
+      const restored = (await mapsOf(other, book.id))[0]!;
+      expect(restored.damaged).toBe(true);
+      const put = await other.api('PUT', `/api/maps/${mapId}/data`, {
+        data: restored.data,
+      });
+      expect(put.statusCode).toBe(409);
+      expect(getMapRawData(other.store.db, mapId)).toBe(stored);
+    });
+
+    it('remaps links inside rawData on an id collision and keeps the unknown keys', async () => {
+      const { book, ids } = await damagedBook();
+      const doc = readDoc(service().exportBook(book.id, { dir: backupDir }).file);
+      const result = restoreDoc(doc);
+      expect(result.remapped).toBe(true);
+      const copy = (await mapsOf(h, result.book.id))[0]!;
+      const raw = JSON.parse(getMapRawData(h.store.db, copy.id)!) as {
+        nodes: { futureField?: unknown; data: { links: { id: string }[] } }[];
+        future?: unknown;
+      };
+      expect(raw.future).toEqual([1, 2, 3]);
+      expect(raw.nodes[0]!.futureField).toEqual({ keep: 'me' });
+      const newCh1 = listNodes(h.store.db, result.book.id).find((n) => n.title === 'Reunion')!.id;
+      expect(raw.nodes[0]!.data.links[0]!.id).toBe(newCh1);
+      for (const link of raw.nodes[0]!.data.links) {
+        expect([ids.ch1, ids.gone, ids.codexLin]).not.toContain(link.id);
+      }
+    });
+
+    it('a backup without rawData still restores the readable part (older exports)', async () => {
+      const { book } = await damagedBook();
+      const doc = readDoc(service().exportBook(book.id, { dir: backupDir }).file);
+      delete doc.maps[0]!.rawData;
+      other = await new Harness().start();
+      const result = restoreDoc(doc, other);
+      expect(result.warnings.join(' ')).not.toContain('stays read-only');
+      expect((await mapsOf(other, book.id))[0]!.damaged).toBe(false);
+    });
   });
 
   it('rejects duplicate map ids inside one file and changes nothing', async () => {

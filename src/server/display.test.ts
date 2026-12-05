@@ -129,18 +129,18 @@ describe('background image (DISP-02)', () => {
     expect(fs.existsSync(assetFile(other.id, foreign))).toBe(true);
   });
 
-  it('deletes a replaced or removed background image file', async () => {
+  it('keeps a replaced or removed background image file (IMG-07)', async () => {
     const book = await h.createBook();
     const first = await upload(book.id);
     const second = await upload(book.id);
     await patch(book.id, { display: display({ backgroundImageAssetId: first }) });
     await patch(book.id, { display: display({ backgroundImageAssetId: second }) });
-    expect(fs.existsSync(assetFile(book.id, first))).toBe(false);
-    expect((await h.api('GET', `/assets/${book.id}/${first}`)).statusCode).toBe(404);
+    expect(fs.existsSync(assetFile(book.id, first))).toBe(true);
+    expect((await h.api('GET', `/assets/${book.id}/${first}`)).statusCode).toBe(200);
     expect(fs.existsSync(assetFile(book.id, second))).toBe(true);
 
     await patch(book.id, { display: display({ backgroundImageAssetId: null }) });
-    expect(fs.existsSync(assetFile(book.id, second))).toBe(false);
+    expect(fs.existsSync(assetFile(book.id, second))).toBe(true);
   });
 
   it('keeps an image that something else still uses', async () => {
