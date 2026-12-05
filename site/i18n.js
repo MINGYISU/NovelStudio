@@ -8,7 +8,7 @@ export const zh = {
   'brand.pageAlt': '桌上的纸页化为一条蜿蜒小路，通向远方的城堡。',
   'brand.guideLabel': '从这里启程',
   'brand.guideTitle': '翻开一页，走进一个世界。',
-  'brand.guideText': '从第一章到妥善备份的稿件，图文指南陪你一步步开始。',
+  'brand.guideText': '打开 NovelStudio，新建小说，写下第一章。四个简单步骤，开始写作。',
   skip: '跳到正文',
   close: '关闭',
   copy: '复制',
@@ -137,7 +137,7 @@ export const zh = {
   'start.s3.h': '开始写作',
   'start.s3.p':
     '在 Mac 上，也可以直接双击 <code>NovelStudio.command</code>。你的书稿保存在 <code>~/Library/Application Support/NovelStudio/</code>。',
-  'start.guide': '阅读图文用户指南',
+  'start.guide': '四步开始写作',
   'start.repo': '在 GitHub 查看',
 
   'road.eyebrow': '它是怎样做出来的',

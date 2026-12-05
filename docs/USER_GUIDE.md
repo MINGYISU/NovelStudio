@@ -1,5 +1,7 @@
 # Your novel, from first line to final chapter
 
+Just getting started? Follow the [four-step quick start](QUICK_START.md) to write your first chapter.
+
 <img src="../public/brand/beyond-the-page.jpg" alt="A page on a writing desk becomes a path to a distant world." width="360" />
 
 ## The NovelStudio user guide

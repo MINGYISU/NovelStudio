@@ -15,7 +15,7 @@ Drag chapters into a new order and every number follows. Plan with story maps, f
 ![macOS](https://img.shields.io/badge/made%20for-macOS-2b2723)
 ![English · 简体中文](https://img.shields.io/badge/interface-English%20%C2%B7%20%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-c0841a)
 
-[Website](https://mingyisu.github.io/NovelStudio/) · [User guide](docs/USER_GUIDE.md) · [Quick start](#quick-start) · [For developers](#for-developers)
+[Website](https://mingyisu.github.io/NovelStudio/) · [Start writing](docs/QUICK_START.md) · [User guide](docs/USER_GUIDE.md) · [Setup](#quick-start) · [For developers](#for-developers)
 
 <br />
 
@@ -54,7 +54,7 @@ It exists for one reason: **reordering a long manuscript should be effortless an
   </tr>
 </table>
 
-New here? The [illustrated user guide](docs/USER_GUIDE.md) walks through a made-up novel, *The Lantern Road*, from first chapter to backup.
+New here? [Start writing in four steps](docs/QUICK_START.md): open NovelStudio, create a novel, write a chapter, and close safely. The [full user guide](docs/USER_GUIDE.md) covers the rest when you need it.
 
 ## Quick start
 
@@ -151,6 +151,7 @@ python3 -m http.server 4399 --directory _site    # preview at http://127.0.0.1:4
 | Document | For | Purpose |
 |---|---|---|
 | [Visual identity](docs/BRAND.md) | Everyone | The corner girl icon and supporting illustrations |
+| [Start writing](docs/QUICK_START.md) | First-time writers | Four short steps from opening the app to saving your first chapter |
 | [User guide](docs/USER_GUIDE.md) | Writers | Illustrated walkthroughs: write, organize, plan, back up, recover |
 | [PRD](docs/PRD.md) | Everyone | What the product does, with requirement IDs such as `MOVE-05` |
 | [Developer guide](docs/DEVELOPER_ARCHITECTURE.md) | Developers | How the pieces fit together; where to start for common changes |
