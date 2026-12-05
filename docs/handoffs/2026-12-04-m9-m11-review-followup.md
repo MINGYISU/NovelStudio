@@ -2,30 +2,45 @@
 
 ```text
 Task / requirement IDs: Follow-up review of M9 (review fixes), M10 (I18N-01..10), M11 (IMG-01..14, IMG-20..23, COLD-09)
-Contributing tool(s): Claude Code (planning/review sessions, Oct 20 – Dec 4, 2026)
-Branch / worktree: main, single worktree
-Base and latest commit: f5946c0 (docs: share coding-agent context and attribution rules)
-Status: first pass done (A2, A4, B6, M11 asset safety) — no blocking findings; remaining M9 items not read line by line
-Changed files and behavior: docs only — ROADMAP line 23 reworded (M9 done; set a cold backup folder first), this note
-Decisions and documentation updated: none
-Checks run and results (Dec 4, f5946c0, temp NOVEL_DATA_DIR): typecheck pass, lint pass,
-  868/868 unit/API tests, 90/90 E2E tests.
-Minor findings (not fixed): a damaged map's cold backup carries only the readable part (warned);
-  map viewport keys are not checked for unknown keys; a header image that also sits in not-yet-saved
-  text can be deleted when the header is removed (narrow window, ~1 s).
-Uncommitted files and ownership: this file, Claude Code
+Contributing tool(s): Claude Code
+Branch / worktree: claude/m9-m11-review-followup (this note, docs only); fixes on
+  claude/map-raw-backup-asset-retention; single worktree
+Base and latest commit: reviewed f5946c0; fixes in 4487e41
+Status: first pass done (M9 A2, A4, B6; M11 asset safety) — no blocking findings.
+  Findings 1 and 3 fixed on claude/map-raw-backup-asset-retention (ready for review);
+  finding 2 left as is.
+Changed files and behavior:
+  - This branch: ROADMAP line 23 reworded (M9 done; set a cold backup folder and confirm one
+    export before writing real chapters); AGENTS.md Claude Code trailer; this note.
+  - Fix branch: see findings below.
+Decisions and documentation updated (fix branch):
+  - Image files are never deleted automatically; only purging a book removes them. PRD IMG-07,
+    IMG-22 and decisions log, ARCHITECTURE, ROADMAP Later item updated.
+  - Damaged maps carry `rawData` in cold backups (formatVersion stays 1). COLD_BACKUP_FORMAT
+    §4.5 and restore rule 7, ARCHITECTURE MAP-08 notes updated.
+Checks run and results (temp NOVEL_DATA_DIR):
+  - Review on f5946c0: typecheck pass, lint pass, 868/868 unit/API tests, 90/90 E2E tests.
+  - Fix branch 4487e41: typecheck pass, lint pass, 879/879 unit/API tests, 90/90 E2E tests.
+Findings:
+  1. FIXED — a damaged map's cold backup held only the readable part. Export now adds the stored
+     JSON text as `rawData`; restore stores it (link ids remapped on an id collision), so the
+     map keeps every part and opens read-only again. Backups without `rawData` restore as before.
+  2. NOT FIXED (low) — map viewport keys are not checked for unknown keys; losing them only
+     resets pan/zoom. Not in the B6 spec.
+  3. FIXED — the server deleted a replaced cover, background, Codex or header image when no
+     *saved* text used it, so an image still in unsaved or failing text (or brought back by
+     undo/paste) could lose its file, and hot backups hold no image files. Replacing or
+     removing those images, and deleting a Codex entry, now never delete the file.
+     `isAssetInUse` is kept with direct tests for a future cleanup.
+Uncommitted files and ownership: none
 Remaining work / risks / next action:
-  - M9, M10 and M11 were built by other agents and marked ☑ in the roadmap, but no second
-    tool has reviewed them against the PRD and data-safety rules.
-  - Highest-risk items to review first:
-      * M9 A2 — nested-quote flattening / a section must never become unsaveable; rejected
-        save shows a persistent message (ED-02/04/05, ED-12).
-      * M9 A4 — only the server applies a pending hot-backup restore; CLI scripts must not (HOT-02).
-      * M9 B6 — map data this version cannot fully read makes the map read-only (MAP-08).
-  - Then M11 asset handling (COLD-09 round-trip, untrusted image bytes) and the remaining M9 items.
-  - Reviewer reports findings before changing implementation (AGENT_WORKFLOW "Commit and review").
-  - Open roadmap questions (for the user): ROADMAP line 23 "Finish M9 before writing real
-    chapters" is stale now that M9 is ☑; the M10 and M11 "Manual checklist" boxes are unchecked
-    although both milestones are marked ☑.
-Required Co-authored-by trailer(s): Co-authored-by: Claude Code <claude-code@agents.invalid>
+  - User opens PRs for both branches; review the fix branch before merging.
+  - Unused image files now accumulate and count toward the ~300 MB cold backup image limit
+    until the Later cleanup exists; that cleanup must use `isAssetInUse` and allow for text an
+    open editor has not saved yet.
+  - Not reviewed line by line: M9 A1, A3, A5, A6, B1–B10, and M10 translations (all covered by
+    passing tests).
+  - Open for the user: the M10 and M11 "Manual checklist" boxes are unchecked although both
+    milestones are marked ☑.
+Required Co-authored-by trailer(s): Co-authored-by: Claude <noreply@anthropic.com>
 ```
