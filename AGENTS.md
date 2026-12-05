@@ -39,7 +39,8 @@ Then read [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) for shared project orientatio
 
 - Work on **one milestone** (or the specific task requested). Do not implement features from later milestones "while you're at it".
 - Before coding, restate the scope, the files you will touch, and the tests you will add; wait for approval when the user asked for it.
-- Finish with `npm run typecheck`, `npm run lint`, `npm test` (and `npm run test:e2e` from M3) all passing. Report the results honestly, including anything skipped.
+- For changes that affect software behavior, finish with `npm run typecheck`, `npm run lint`, `npm test` (and `npm run test:e2e` from M3) all passing. Report the results honestly, including anything skipped.
+- **Documentation-only exception:** when all edits are documentation, plans, Markdown, agent instructions, or other text-only files that do not affect software behavior, do not run tests, typecheck, lint, or builds unless the user explicitly requests them. Review the text and diff for consistency instead, and report that application checks were skipped because the change is non-functional. Judge by the effect of the changes, not the file extension: source code, configuration, scripts, migrations, and runtime-consumed text still require the applicable checks. This exception also applies after integrating documentation-only changes.
 - Every bug fix gets a regression test.
 - When behavior or decisions change, update the relevant doc in `docs/` in the same change, and tick the milestone status in `docs/ROADMAP.md` only after the user accepts it.
 - Commit messages: `M3: drag-and-drop between parents (MOVE-01, MOVE-04)` style; reference requirement IDs.

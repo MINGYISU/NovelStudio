@@ -268,3 +268,34 @@ Any language with a JSON parser can do the same; the structure above is all you 
 - Adding an optional key with a default → same `formatVersion`; restore treats a missing key as the default.
 - Renaming, removing, or changing the meaning of a key → increment `formatVersion` and add an upgrader `vN → vN+1` in `src/shared/schemas/cold-backup-upgrade.ts` with a fixture test using a real file of the old version from `tests/fixtures/`.
 - Old versions stay importable forever.
+
+
+## 9. Scheduled v2 folder format (M12; not implemented)
+
+Sections 1–8 remain the shipped v1 specification. M12 introduces `formatVersion: 2` and folder exports; it does not rewrite existing files. ROADMAP M12 defines implementation groups and acceptance tests; PRD COLD-12..16 defines the requirements.
+
+### Required layout and limits
+
+An export lives at `<book folder>/<timestamp>__<slug>.novelstudio/`, using the existing timestamp collision suffix and book-folder identity rules. It contains a root `manifest.json`, readable JSON payloads, `images/` with ordinary asset files, SHA-256 inventory file(s), and a recovery README. Generated relative paths never use untrusted original file names. Asset metadata retains the original name, MIME, byte count, checksum and UUID; the bytes move out of `dataBase64` into files.
+
+Every physical file, including the root manifest and checksum inventories, must be at most **67,108,864 bytes (64 MiB)**. Larger logical payloads use numbered parts in explicit order; large manifest collections use referenced index pages, recursively if necessary. Ordinary images remain directly openable. Parts are exact byte slices; concatenation reconstructs the original bytes even when a boundary splits UTF-8. Readers must decode incrementally and must not assemble an oversized logical JSON file into one string.
+
+### Information that must survive
+
+Preserve all v1 book/settings, section hierarchy/order/content/plain text, trash, Codex, maps (including `rawData`), foreshadows, asset metadata/bytes and optional snapshots. Physical partitioning must not change IDs or semantics. A small root manifest identifies the format/version, export metadata, snapshot inclusion, counts, warnings and the inventory roots. Ordered index records identify logical paths, part paths/order/bytes/hashes and entity identity where needed. SHA-256 inventories cover the manifest, index pages and every payload part; checksum inventories do not hash themselves. Verification must also check complete coverage against the manifest/index graph.
+
+**Group A deliverable:** replace this outline with exact manifest/index/payload Zod-compatible JSON examples, ordering and framing rules, inventory paging and checksum commands, plus golden fixtures. Include bounded handling of an oversized single entity/string, not only splitting a collection between records. This format work is the first implementation group of M12, not an unscheduled future feature. Freeze it before coding the writer.
+
+### Verification, publication and recovery
+
+Write and flush a temporary sibling folder, re-read and verify schemas/counts/references/hashes, then rename it to an unused final name. The final manifest and inventories are complete before publication; temporary folders are never accepted as complete exports. Existing backups remain untouched on failure. Unsafe paths, symlinks, duplicate parts, absent parts, unsupported versions and structural corruption fail validation. A hash mismatch for otherwise complete, readable data requires explicit user continuation, preserving COLD-07; export read-back never permits a mismatch override.
+
+The finished specification must include: shell verification with `shasum -a 256 -c`; ordered part concatenation; manuscript extraction in reading order; listing/extracting illustrations; and recovery when the app is unavailable. Examples must cover both unsplit and split files. CLI restore/verify accept a v1 file or v2 directory; v1 examples above remain supported.
+
+## 10. Scheduled private-note extension (M13; not implemented)
+
+After M12, add a note collection containing stable note/book/section IDs, body, original excerpt, revision/timestamps, deletion state and anchor state; section content contains `authorNoteAnchor { noteId }` marks. Include missing/deleted note records, and include immutable historical note-body/state records with optional snapshots. Absence of these additive fields in older backups means no note data; it must not invent annotations.
+
+Collision restore remaps note IDs in the note collection, section and snapshot marks, historical note records and section/book references, including IDs represented only in history. All IDs for one historical note remain consistently mapped. Recompute anchor presence from restored content; preserve unattached notes and report repairs instead of dropping bodies. A damaged section rebuilt from plain text keeps its notes with missing anchors. Cold backups intentionally contain private author material, while manuscript exports do not.
+
+Finalize exact fields, defaults and schemas during M13 group A and include round-trip/collision fixtures in that same change. Adding optional collections with empty defaults may keep v2 under §8; any incompatible meaning change requires another version and upgrader. Do not add new note marks to legacy v1 output: new exports already use v2.
