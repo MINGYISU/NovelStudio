@@ -47,12 +47,12 @@ Development uses each worktree's own `.data-dev/`. Coordinate development server
 
 Stage only explicit files belonging to your task and inspect `git diff --cached`. Keep the existing milestone and requirement IDs in the subject when applicable; for repository-only maintenance, use a descriptive `chore:` or `docs:` subject without inventing a product requirement.
 
-Every agent-created commit carries its own co-author trailer. Example for this documentation setup:
+Every agent-created commit carries its own co-author trailer. Example of a commit by Codex:
 
 ```text
 docs: share coding-agent context and attribution rules
 
-Co-authored-by: Codex <codex@agents.invalid>
+Co-authored-by: Codex <noreply@openai.com>
 ```
 
 Use the identities in AGENTS.md. Preserve the human as primary author and include all tools whose contributions are part of the commit. Preserve trailers through squashes. Before handing off a committed task, inspect `git log -1 --format=%B`.
