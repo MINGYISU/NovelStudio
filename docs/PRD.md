@@ -191,6 +191,23 @@ Pictures of scenes and characters (for example AI-generated ones) can sit betwee
 | IMG-22 | Must | The header image is not part of the text: it does not affect word count, find & replace or snapshots. Duplicating a section copies its header image; trash and restore keep it. A replaced or removed header image keeps its file (IMG-07). |
 | IMG-23 | Must | Header images are in the cold backup and restored with their section (COLD-09). The Markdown/TXT export leaves them out. |
 
+### 5.4 Private passage notes (M13 — scheduled, not implemented)
+
+Independent annotations for the author, without a foreshadow thread. Existing synopsis and foreshadow notes remain available. These requirements take effect in M13; they do not describe a currently shipped feature.
+
+| ID | Pri | Requirement |
+|---|---|---|
+| NOTE-01 | Must | Select nonempty text in any section to create an independent plain-text note; edit or explicitly delete it from the section panel. Bodies contain 1–10,000 Unicode code points and non-whitespace text; invalid input is rejected without losing the draft. |
+| NOTE-02 | Must | Notes anchor to stable IDs, follow passage edits and section moves, and support overlapping selections. A deleted passage leaves a recoverable missing-anchor note with its original excerpt and a reattach action. |
+| NOTE-03 | Must | Subtle markers can be hidden; the right panel lists present notes in passage order and missing notes separately. Clicking a present note jumps to its passage. |
+| NOTE-04 | Must | Note bodies, excerpts, IDs and markers never enter manuscript TXT/Markdown exports or external clipboard HTML/plain text. They do not affect manuscript plain text, word counts or find & replace. Future reader export formats must preserve this rule. |
+| NOTE-05 | Must | Same-book cut/paste moves notes with their passage. Copy/paste carries prose only, never notes, in the same book, another book or outside the app; the source notes are unchanged. Duplicating a section or subtree carries no notes: the copy starts without notes or markers, and the original's notes are unchanged. Cross-book cut/paste carries prose only. Failed/unavailable annotation transfer preserves source notes and reports the omission; it never silently steals an anchor. |
+| NOTE-06 | Must | Note creation plus anchoring is atomic. Stale prose/note revisions are rejected. Unsaved/failed note drafts receive ED-12 protection and remain copyable. |
+| NOTE-07 | Must | Each note keeps its own history: its previous body/state is saved before every edit or deletion (newest 20 per note) and can be restored. Note edits never create section snapshots, so they never push prose snapshots out of the SNAP-01 limit. Section snapshots keep their existing schedule and also record the anchored notes' bodies/state at that time. Restoring a section snapshot preserves displaced prose and notes in a pre-restore snapshot. Legacy snapshots without notes do not erase current note bodies. |
+| NOTE-08 | Must | Trash/restore retains notes. Explicit note deletion is recoverable through the note's history; absent anchors never cause automatic deletion. Permanent book deletion follows existing confirmation rules. |
+| NOTE-09 | Must | Hot and cold backups preserve notes; cold backup supports all note/anchor/snapshot ID remapping and round-trip tests (COLD-09). Legacy backups default to no notes. Backups are private author-project files, not reader exports. |
+| NOTE-10 | Must | Note UI and errors support en/zh-CN, keyboard access and the existing calm UI. No threads/replies, resolution status, book-wide note dashboard, rich note formatting or note-body search in this milestone. |
+
 ---
 
 ## 6. Story maps
@@ -313,6 +330,18 @@ A cold backup is a **plain JSON file** containing everything needed to rebuild o
 | COLD-09 | Must | Every new kind of persistent data added to the app is added to the cold backup export, restore and round-trip test in the same milestone. |
 | COLD-10 | Should | Reminder badge when a book's last cold backup is older than N days (default 7) or missing (LIB-08). |
 | COLD-11 | Should | Optional automatic cold backup: once per day on first app start, for books changed since their last cold backup. Off by default. |
+
+### 11.5 Folder cold backups (M12 — scheduled, not implemented)
+
+The current contract in §11.4 remains v1 until M12 ships. M12 replaces the single JSON file/base64 representation in COLD-02/03/04/07/08 and the aggregate image ceiling/warning in IMG-14 with the following contract; all other safety requirements remain. Existing v1 files stay importable. See ROADMAP M12 and COLD_BACKUP_FORMAT §9.
+
+| ID | Pri | Requirement |
+|---|---|---|
+| COLD-12 | Must | New exports are self-contained folders with human-readable JSON and ordinary image files. Every physical file is at most 64 MiB; larger logical files and inventories use ordered parts/pages. Export/restore never accumulate the whole backup or a huge logical file in one string. |
+| COLD-13 | Must | Export reads a consistent database view, writes, flushes and verifies a temporary sibling folder, and publishes by rename only when complete. Existing exports are never overwritten; failure never advances backup success state. |
+| COLD-14 | Must | Manifest and SHA-256 inventories identify all payload parts and their order and support standalone shell verification. Missing parts, unsafe paths and incomplete exports are detected before restore commits. Checksum mismatch requires explicit continuation; structural failures cannot be overridden. |
+| COLD-15 | Must | UI and CLI restore/verify accept both v1 files and v2 folders. Restore creates a new book atomically, preserving all data and remapping every ID/reference on collision. Unknown versions are refused. |
+| COLD-16 | Must | Manual/export-all/daily backup share the v2 writer. Retention stays opt-in, counts completed v1/v2 exports together, runs only after success and never deletes unknown/incomplete folders. Standalone recovery recipes and both UI languages ship with the change. |
 
 ---
 

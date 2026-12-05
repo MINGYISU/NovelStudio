@@ -624,3 +624,22 @@ English and Simplified Chinese, switchable at any time (PRD §12.1). No i18n lib
 - **Names that belong to the app, not to the book** (section kinds, statuses, template names, foreshadow roles, statuses and warnings, themes, `(untitled)`) are translated when shown. A foreshadow warning is built on the client from its `kind` and `threadTitle`; the English `message` is only the fallback. `computeDisplayTitles` and `map-links` take the `(untitled)` / `(missing)` texts as parameters with English defaults.
 - **Stays English** (I18N-10): the cold backup `_readme` and JSON keys, CLI output, server logs, the `beforeunload` prompt, restore warnings sent by the server, and the user guide.
 - **Rule.** Stored data is never translated or rewritten by a language change: titles, text, Codex names and labels, map contents and numbering formats stay exactly as saved.
+
+
+## 17. Scheduled architecture work (M12–M13; not implemented)
+
+The preceding schema, APIs and §10.2 describe the current implementation. The following changes are scheduled, not evidence that the code supports them. Implementation must update the relevant sections and remove superseded current-behavior wording in the same milestone.
+
+### M12 — Folder cold backups
+
+Follow ROADMAP M12 groups A–C and COLD_BACKUP_FORMAT §9. Separate version dispatch, pure format/path schemas, repository traversal, streaming filesystem I/O, verification and transactional restore. v2 emits a directory; the v1 reader stays supported. A consistent SQLite read transaction supplies bounded record traversal, while file streams apply backpressure. Avoid the current whole-book object/string and base64 path for v2. Resolve the exact paged manifest/part schemas with fixtures before writer implementation. No dependency is approved by this plan.
+
+The 64 MiB physical limit applies to metadata/indexes/checksums as well as payloads. Split logical JSON must not be concatenated into an unbounded string on restore; use incremental record parsing or bounded entity records. Large individual values require a documented incremental path, not a hidden fallback to `JSON.parse` on the reconstructed whole file. Stage assets and commit restored rows atomically; failed exports/restore never touch existing backups/books. Coordinate file lifetime with explicit book purge during export.
+
+### M13 — Passage notes
+
+Follow PRD NOTE-01..10 and ROADMAP M13 groups A–C. Add a new numbered migration; do not edit existing migrations. Store note bodies independently of content and put only a UUID in `authorNoteAnchor` marks. Add revision-checked note mutations and atomic note-plus-anchor creation. Keep SQL in repositories, validate stored JSON with Zod, and synchronize anchor state inside content-write transactions.
+
+Note edits/deletions save the previous state in a per-note history table (pruned per note, newest 20) and never create section snapshots, so the 50-per-section snapshot limit holds only prose history. Section snapshots keep their current triggers and store immutable body/state records of the notes anchored in their content, not merely references to current note rows; restore preserves current state first. Extend cold export, restore, schema and ID-remapping tests in the same group that introduces persistence. Deleted/missing notes remain exportable. No note IDs or private bodies may enter public clipboard formats; internal same-book transfer uses a separately validated short-lived token, used only by cut and requiring source/revision verification; copy and section duplication strip note marks and carry prose only. Do not reuse foreshadow's last-save-wins ownership rule.
+
+Before implementation, specify request/response schemas, transaction boundaries and clipboard failure cases alongside their tests. The planned behavior and group exit criteria are fixed in M13; exact module names and API route names may follow existing conventions.

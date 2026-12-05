@@ -29,6 +29,8 @@ Use the same pattern for `codex/<task>` and `antigravity/<task>`. Worktrees shar
 
 ## Validate safely
 
+First apply the documentation-only exception in [AGENTS.md](../AGENTS.md#workflow): non-functional text changes need text/diff review, not tests or application checks, unless the user explicitly requests them. The commands below apply to changes that require application validation.
+
 Always set `NOVEL_DATA_DIR` to a development or temporary location before running scripts. The shared rules prohibit accessing real manuscripts or user backup folders. Run the required checks from the task's worktree with a fresh temporary directory:
 
 ```sh

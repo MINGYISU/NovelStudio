@@ -1,6 +1,6 @@
 # NovelStudio — Roadmap
 
-Build one milestone at a time. Each milestone fits one AI coding session, ends with all checks green, a manual check by the user, and a commit. Do not start the next milestone until the current one is accepted.
+Build one milestone at a time. Each milestone has a bounded scope and ends with all checks green, a manual check by the user, and a commit. Larger milestones may use the ordered implementation groups below across several sessions; finish and hand off each group before continuing. Do not start the next milestone until the current one is accepted.
 
 Specs: [PRD.md](./PRD.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [COLD_BACKUP_FORMAT.md](./COLD_BACKUP_FORMAT.md) · Agent rules: [AGENTS.md](../AGENTS.md)
 
@@ -19,6 +19,8 @@ Specs: [PRD.md](./PRD.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [COLD_BACKU
 | M9 | Review fixes | TREE-08, ED-02/04/05/10/12, HOT-02, WS-01/02, CDX-01, MOVE-11, MAP-08, EXP-01, COLD-02, IMP-02 | ☑ |
 | M10 | Interface language (English / 简体中文) | I18N-01..10 | ☑ |
 | M11 | Images: illustrations and section header images | IMG-01..14, IMG-20..23, COLD-09 | ☑ |
+| M12 | Cold backup folder format (v2) | COLD-12..16, COLD-02..09/11, IMG-14, IMP-01, EXP-02 | ☐ Scheduled; not implemented |
+| M13 | Private passage notes | NOTE-01..10, ED-12, COLD-09, I18N-01..10 | ☐ After M12; not implemented |
 
 **Before writing real chapters**, set a cold backup folder and make sure one export has succeeded. (M9 fixed the ways typed text could be lost that the post-M8 review found; see M9 group A.)
 
@@ -30,7 +32,7 @@ Start every session with:
 
 > Read `AGENTS.md`, `docs/PRD.md`, `docs/ARCHITECTURE.md`, and `docs/ROADMAP.md`. We are doing milestone **Mx** only. First, restate the scope, list the files you will create or change, and list the tests you will write. Wait for my OK before coding.
 
-After it finishes:
+After implementation finishes (documentation-only work follows the exception in AGENTS.md):
 
 > Run `npm run typecheck`, `npm run lint`, and `npm test` (and `npm run test:e2e` from M3) and show me the results. Then give me a short manual test checklist for this milestone.
 
@@ -660,16 +662,119 @@ Work in group order. Several commits (`M11: …`) are fine; the milestone is acc
 
 ---
 
-## Planned: cold backup folder format (format v2, not scheduled)
+## M12 — Cold backup folder format (v2)
 
-Decided after M11: a single-file cold backup is the problem, not multi-file backups. Base64 images inside one JSON string cap a book at ~300 MB of images (IMG-14). The detailed format is designed before this is scheduled; these points are fixed:
+**Goal:** a book with many illustrations can be backed up and recovered without building one enormous JSON string. An export is a self-contained folder with readable JSON, ordinary image files, integrity checks, and a maximum size for every physical file.
 
-- **One folder per export** instead of one `.novelstudio.json` file: the book data as plain JSON (text, structure, Codex, maps, foreshadows, snapshots) and every image as its own file (e.g. `images/<assetId>.webp`) that opens in Finder, with no base64.
-- **A manifest with a SHA-256 checksum of every file**, so `shasum -a 256 -c` still verifies the whole export and an incomplete copy (part of a folder synced or copied) is detected.
-- **A size limit for any single file.** A file that would exceed it is split into numbered parts (two, or more if needed), each under the limit, and restore joins them. The limit value is part of the design and stays well below Node's ~512 MB string limit.
-- Written to a temporary folder in the same location, every file re-read and verified, then renamed when complete, so a half-written export never looks finished. Existing exports are never overwritten. COLD-04 (safe writing) and COLD-06 (retention) keep applying; COLD-03's "embedded as base64" becomes image files.
-- Export and restore never hold the whole backup in one string, so the ~300 MB image ceiling and `COLD_BACKUP_TOO_LARGE` go away (or become the per-file split).
-- Restore keeps reading format v1 files. COLD_BACKUP_FORMAT.md, the `jq` recipes, the CLI commands, `verify:cold` and the round-trip tests are updated in the same change (COLD-09).
+**Status:** scheduled, not implemented or accepted. The current app still writes v1. PRD §11.5 and COLD_BACKUP_FORMAT §9 define the future contract; the existing v1 documentation remains valid for existing backups. Complete M12 before starting M13.
+
+**Requirements:** COLD-12..16; preserve COLD-01..11, IMP-01 and EXP-02 except the explicitly superseded single-file/base64 behavior. IMG-14's aggregate limit and 200 MB warning are retired only when v2 export is working.
+
+**Not in scope:** cloud sync, encryption, compression/archive formats, automatic image cleanup, changing the database schema, rewriting existing backups, or deleting backups by default. No new dependency is assumed.
+
+### Group A — Format and compatibility
+
+- Define and fixture-test a v2 manifest, ordered JSON collections, per-section content/plain text, assets, and optional snapshots. Preserve every v1 field, including trash, unknown map `rawData`, warnings and all references; do not flatten away recovery information.
+- Use one export directory under the existing per-book folder, with a UTC timestamp and collision suffix. Keep existing book-folder identity rules. Every generated path is relative and independent of user titles or original image names.
+- Set the physical-file ceiling to **64 MiB (67,108,864 bytes)**, measured on encoded bytes. Split larger logical files into ordered numbered parts, including oversized JSON, image, index or checksum files. The manifest must describe recursive index pages so an arbitrarily large file list does not itself defeat the limit. Freeze the exact field names and fixtures in COLD_BACKUP_FORMAT §9 before implementing the writer.
+- Keep normal images directly openable; document concatenation for the exceptional split file. Split JSON is reassembled as a byte stream, with a streaming UTF-8 decoder/parser where required: never join the whole backup or a large logical file into a string.
+- Keep v1 import and verification fixtures. Version dispatch chooses the existing v1 reader or new v2 reader; no existing export is converted in place. Unknown future versions fail before mutation.
+
+**Group exit:** golden fixtures cover an ordinary folder, forced splits (including a multibyte character across a boundary), paged indexes and a legacy v1 export. Schema and path validation are independently tested.
+
+### Group B — Safe export and verification
+
+- Implement bounded traversal in repositories and services. Read database records from one consistent read transaction; stream assets and output with backpressure. Do not materialize a whole-book export object. Coordinate asset deletion while an export is using files so concurrent book purge cannot invalidate an export silently.
+- Write into a uniquely owned temporary sibling directory on the destination filesystem. Flush files, validate schemas/references/counts, re-read and hash every part, then rename to a new final name and flush the parent directory where supported. Mark success and update the book's backup time only after publication succeeds.
+- Emit SHA-256 inventories usable with `shasum -a 256 -c`, with paged inventories if necessary. Inventory coverage must include the manifest and index pages as well as payload files; no checksum file is required to hash itself. Verify inventory completeness, not merely the hashes of listed files.
+- Any write, read-back, checksum or rename failure leaves previous exports and backup timestamps unchanged. Remove only this operation's temporary output. After a crash, leftover temporary directories never count as completed backups; do not automatically remove unfamiliar folders.
+- Shared verification powers export read-back, `verify:cold` and restore. Detect missing, repeated, out-of-order and altered parts. Reject traversal, absolute paths, symlinks and paths escaping the selected root; do not follow untrusted filesystem links.
+- Remove the aggregate image limit and its warning only from the v2 path; retain existing image upload limits. Report filesystem/full-disk and per-file failures clearly in both languages.
+
+**Group exit:** fault-injection tests cover every publication stage and prove no failed export is advertised as successful. A generated fixture exceeding the old 300 MB image ceiling succeeds with bounded buffering and every file within the limit; small injected thresholds cover split boundaries in routine tests.
+
+### Group C — Restore, UI and lifecycle
+
+- Restore v2 into a new book only. Validate file coverage, schemas and tree/reference integrity before committing; stage assets and insert records in one transaction. On failure roll back rows and remove only newly staged assets.
+- Preserve the existing explicit checksum-mismatch warning/continue choice for otherwise complete readable payloads. Missing parts, invalid paths, unsupported versions and unparseable structural data cannot be overridden. CLI mismatch continuation requires an explicit flag; never continue by default.
+- Reuse the complete ID-remapping contract across manuscript/trash, Codex, maps, foreshadows, images, settings and snapshots. A colliding ID regenerates all entity IDs. Test both empty-target and colliding-target restores.
+- Library import offers the existing v1 file input and a v2 folder input. Use the existing local-server path/picker pattern with a validated directory, rather than packing the folder into one browser upload. Preserve the loopback and Host/Origin protections.
+- `backup:cold` writes v2; `restore:cold` and `verify:cold` accept either a v1 file or a v2 directory. Manual, export-all and daily backup use the same implementation and report each book's outcome.
+- Optional retention counts completed v1 and v2 exports together by export time. It runs only after a successful new export, checks ownership/format before deletion, and never follows symlinks or removes unknown/incomplete folders. Default retention remains off.
+
+**Group exit:** API/CLI/E2E tests demonstrate export, folder selection, verification, restore and daily backup, plus mixed-version retention with unrelated files left intact.
+
+### Documentation and expected code areas
+
+- Update PRD COLD-02/03/04/07/08, IMG-14 and the protection-layer overview to describe v2 as current only when implemented; retain the v1 compatibility contract.
+- Finalize COLD_BACKUP_FORMAT §9 with exact JSON examples, part ordering, manifest/index schema, limits, checksums, standalone recovery commands and revised `_readme`. Keep the v1 recipes.
+- Update ARCHITECTURE §10.2, USER_GUIDE and CLI help in the implementation change.
+- Expected areas: `src/shared/schemas/cold-backup*`, pure format helpers, `src/server/repos/`, cold-backup services/routes/scripts, library import/settings/image warnings, translations, unit/API/CLI fixtures and `tests/e2e/`. Reuse existing dependencies; request approval if a streaming parser dependency proves necessary.
+
+### Done when
+
+- [ ] Groups A–C and their regression tests pass; no v1 data or references are lost in v2 round trips.
+- [ ] v1 remains verifiable/importable; v2 collision restore rewrites every reference, including snapshots.
+- [ ] Every physical file stays within 64 MiB; large logical files and indexes are processed without whole-backup buffering.
+- [ ] Interrupted or failed exports never appear complete; failed restore leaves the destination book set unchanged.
+- [ ] Typecheck, lint, unit/API/CLI tests and serialized E2E tests all pass with temporary data.
+- [ ] Documentation, recovery recipes and both interface languages match the implementation.
+- [ ] User manual check with made-up development data: export an illustrated book, open an image directly, verify using shell tools, restore the folder, and inspect manuscript/trash/maps/foreshadows/images.
+- [ ] User manual check: remove a part from a copied test export and confirm verification/restore reports the incomplete backup without modifying existing books.
+- [ ] User accepts M12. Only then mark its summary status complete and start M13.
+
+## M13 — Private passage notes
+
+**Goal:** select a passage and record a private thought without creating a foreshadow thread. Notes remain recoverable author data and never enter reader-facing manuscript output.
+
+**Status:** scheduled after M12; not implemented or accepted. Existing section synopses and foreshadow occurrence notes remain unchanged. The latter already support notes associated with anchored passages, but require a foreshadow thread; this milestone introduces independent annotations.
+
+**Requirements:** NOTE-01..10 (PRD §5.4), ED-12, COLD-09 and I18N-01..10.
+
+**Not in scope:** collaboration/comments from readers, replies, resolved/open workflows, rich text inside notes, image annotations, book-wide note search/dashboard, or searching/replacing note bodies with manuscript find & replace.
+
+### Group A — Persistence and recovery
+
+- Add a new numbered migration for independent note rows: UUID, book/section IDs, plain-text body, original passage excerpt, revision, creation/update timestamps and explicit deletion state. Store only the note UUID in a new `authorNoteAnchor` mark. Do not store the body solely in the passage: deleting text must not destroy the note.
+- Validate rows/JSON and API requests with shared Zod schemas. Note body: 1–10,000 Unicode code points, non-whitespace; excerpt: first 500 code points of the original selection. Show a limit error, never silently truncate a body. Excerpts are author metadata, not manuscript text.
+- Note creation and its initial anchor save must commit together with a section revision check. Updates/deletion use note revision checks and return a stale-write error rather than overwrite another tab. Save pending manuscript work before note operations that depend on its selection.
+- Synchronize present/missing anchors in the same transaction as content save, find & replace and snapshot restore. Deleted passages keep their notes in a separate missing-anchor group, with the excerpt and a **Reattach to selection** action. Deleting a note explicitly soft-deletes it and removes its live marks atomically; do not purge its history when it is deleted.
+- **Note history is separate from section snapshots.** Before every note edit or deletion, save the previous body/state as an immutable revision in the note's own history (newest 20 per note, pruned per note). The note panel can restore a revision; the current state is saved as a revision first. Note edits never create section snapshots and note-history pruning never touches them, so editing notes can never push prose snapshots out of the 50-per-section limit (SNAP-01).
+- Section snapshots keep their existing triggers and interval (ARCHITECTURE §8) and additionally store immutable body/state records of the notes anchored in that content. Restoring one restores prose, anchors and those note bodies/states together; the existing pre-restore snapshot preserves the displaced prose and notes. Older snapshots without note data restore prose without erasing current note bodies; recompute their anchors and show missing ones.
+- Trashing/restoring a section preserves its notes; book purge follows the existing explicit confirmation. Hot backups naturally include the new tables. Extend M12 cold export/restore/schema/round-trip tests in this same implementation group, including deleted and missing notes, note history and optional historical snapshots. No intermediate completed group may persist notes that the cold backup cannot recover.
+
+**Group exit:** migration/API tests prove atomic creation, stale-write rejection, note history capture/restore, and that 60 note edits leave a section's prose snapshots unchanged. Cold round trips preserve live/deleted/missing notes and snapshot bodies, including all ID collisions. Legacy backups restore with no notes.
+
+### Group B — Editor and clipboard semantics
+
+- Select nonempty manuscript text → **Add note**. Provide an accessible plain-text editor with Save/Cancel; show pending/failed status and preserve the draft on error. Include unsaved note drafts in navigation/close protection and provide a way to copy a failed draft (ED-12).
+- Render a subtle decoration, not manuscript formatting, with a per-browser visibility toggle. The right panel lists present notes in passage order, missing notes separately, and clicking a present note scrolls to/selects its passage. Overlapping notes are supported; typing at an anchor edge does not expand it.
+- Moving a section keeps note identity. A same-book cut/paste moves the annotation with its passage. A copy/paste carries prose only: the pasted text has no notes and no markers, and the source notes are unchanged. Duplicating a section/subtree carries no notes: note marks are stripped from the copied content, and the original's notes and history are unchanged.
+- Implement internal clipboard transfer separately from public HTML/plain text: public clipboard formats contain only manuscript content and allowed formatting, without note bodies, excerpts, IDs or markers. An opaque, short-lived internal transfer token may resolve notes only within the same running app and source book. It must not grant access based on arbitrary pasted IDs. Cross-book and external paste inserts prose only, with a notice when internal annotations are omitted.
+- A cut token can move a note only after validating the source removal and current revisions; a later paste of the same clipboard inserts prose only. If internal transfer is unavailable/expired or any revision check fails, preserve the original note as present/missing, keep the prose, and explain the omitted annotations. Never inherit foreshadow's “last saved section owns the occurrence” behavior.
+- Undo/redo of passage editing recalculates anchor presence without deleting note bodies. Undo/redo and pending autosave must not duplicate IDs or steal anchors. Foreign or unknown marks are stripped/reported at paste boundaries; stored orphan references remain recoverable and do not block saving prose.
+
+**Group exit:** E2E tests cover add/edit/reload, overlap, passage delete/undo/reattach, same-book cut, copy and duplicate carrying no notes, cross-book paste, clipboard HTML inspection, stale saves and failure recovery. Notes coexist with foreshadow anchors and images.
+
+### Group C — Privacy, documentation and acceptance
+
+- Manuscript TXT/Markdown exporters, plain text, counts, find & replace and external clipboard output exclude note metadata and bodies. Add sentinel note text to tests and assert it never appears in reader-facing output. Future DOCX/EPUB exporters must inherit this contract.
+- Cold backups intentionally include private notes: label them as full author-project backups, not reader exports. Notes are not encrypted or hidden from someone with access to the local database/backup.
+- Document the new migration, save/transfer contracts and snapshot semantics in ARCHITECTURE; document note collections and ID remapping in COLD_BACKUP_FORMAT. Update USER_GUIDE and en/zh-CN dictionaries (suggested label: **Passage notes / 文本批注**).
+- Expected areas: new migration/repos/services/routes and schemas; content/normalization/anchor helpers; editor/right panel and saver registry; snapshots; duplication; clipboard; cold backup v2; exports and translations; unit/API/E2E tests. Keep shared helpers pure and reuse the existing editor/UI stack.
+
+### Done when
+
+- [ ] Groups A–C pass, including note-body history, missing-anchor recovery and clipboard privacy tests.
+- [ ] Notes survive reload, section moves, trash/restore and backup/restore with ID remapping.
+- [ ] Passage deletion never silently deletes a note; note history and snapshot restore can recover earlier note text; note edits never displace prose snapshots.
+- [ ] Failed/stale note operations preserve drafts and do not overwrite newer prose or notes.
+- [ ] Copy/paste and section duplication carry no notes; cut transfers safely; external/cross-book paste never leaks note metadata.
+- [ ] Reader exports/counts/search contain no private note content; author backups contain all current note data and optional history.
+- [ ] Typecheck, lint, unit/API tests and serialized E2E tests pass with temporary data; docs and both languages are complete.
+- [ ] User manual check: annotate overlapping English/Chinese passages, edit and hide markers, navigate via the panel, delete/recover a passage, and reattach a missing note.
+- [ ] User manual check: copy prose into an external editor, inspect TXT/Markdown exports, then restore a cold backup and confirm the private notes return only in the author workspace.
+- [ ] User accepts M13 before its summary status is marked complete.
 
 ## Later (not scheduled)
 
