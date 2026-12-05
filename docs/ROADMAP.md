@@ -671,6 +671,16 @@ Decided after M11: a single-file cold backup is the problem, not multi-file back
 - Export and restore never hold the whole backup in one string, so the ~300 MB image ceiling and `COLD_BACKUP_TOO_LARGE` go away (or become the per-file split).
 - Restore keeps reading format v1 files. COLD_BACKUP_FORMAT.md, the `jq` recipes, the CLI commands, `verify:cold` and the round-trip tests are updated in the same change (COLD-09).
 
+## Planned: author's notes on passages (not scheduled)
+
+Requested after M11: private notes the author attaches to a specific passage of the text, to record their thoughts at that point. Nothing similar exists yet: the section synopsis (TREE-10) covers a whole section, and in-text foreshadow anchors (FS-08) belong to a thread. PRD requirements (a new `NOTE-` ID group) and the detailed design are written before this is scheduled; these points are fixed:
+
+- **Anchored to a passage.** Select text in the editor → *Add note*. Like the foreshadow anchor (FS-08), the anchor is a mark stored inside the section's content, so the note follows its text through edits, moves and cut-and-paste into another section. If the anchored text is deleted, the note is kept and shown as *anchor missing*, never deleted silently.
+- **Never in the manuscript output.** Notes are excluded from the Markdown/TXT export (EXP-01) and any later DOCX/EPUB export, from word counts (ED-06) and from a section's plain text. Pasting outside the app does not carry them.
+- **Kept in every safety layer.** Notes are author data: they are in snapshots, hot backups and the cold backup, with export, restore (including ID remapping), the Zod format schema and the round-trip test updated in the same change (COLD-09).
+- **Calm UI.** Anchored text has a subtle marker that can be toggled off; the right panel lists the open section's notes in text order, and clicking one scrolls to its passage. All text goes through `t()` (en and zh-CN).
+- To decide in the design: whether a note's text lives in the mark or in a table keyed by note ID; whether notes have a resolved/open state; whether find & replace (ED-09) searches notes; a book-wide list of notes.
+
 ## Later (not scheduled)
 
 Multi-select drag · swimlane timeline view · codex field types & relationship graph · DOCX/EPUB (with images) · writing goals · Electron wrapper · per-heading toggles in the import preview · cleanup of orphaned image uploads (a cover uploaded but never attached, e.g. when saving the book fails; images removed from the text or replaced as cover, background, Codex or header image, once `isAssetInUse` is false and no open editor can still hold them) · image notes (e.g. the prompt that generated an illustration) · a gallery view of a book's images · a Chinese user guide · more interface languages.
