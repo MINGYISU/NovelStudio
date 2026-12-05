@@ -72,7 +72,3 @@ export function storeImage(
   }
   return asset;
 }
-
-export function removeAssetFile(assetsDir: string, asset: AssetRow): void {
-  fs.rmSync(assetFilePath(assetsDir, asset), { force: true });
-}

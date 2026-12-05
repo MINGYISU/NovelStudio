@@ -270,9 +270,10 @@ function hasImage(node: unknown, assetId: string): boolean {
 }
 
 /**
- * True when anything still uses the asset, so the file must stay (IMG-07): a codex entry, the book
- * cover or background, a section header image, or an image in any section (trashed ones included)
- * or snapshot.
+ * True when anything stored still uses the asset (IMG-07): a codex entry, the book cover or
+ * background, a section header image, or an image in any section (trashed ones included) or
+ * snapshot. Nothing deletes images today; a future cleanup of unused images must use this check,
+ * and must also allow for text that an open editor has not saved yet.
  */
 export function isAssetInUse(db: Db, assetId: string): boolean {
   return (

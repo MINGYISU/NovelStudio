@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { remapMapLinks, resolveMapLink, sectionTargets } from './map-links.ts';
+import { remapMapLinks, remapRawMapLinks, resolveMapLink, sectionTargets } from './map-links.ts';
 import { emptyMapData, type MapData } from './schemas/map.ts';
 import type { NodeKind } from './types.ts';
 
@@ -98,5 +98,29 @@ describe('remapMapLinks', () => {
       { type: 'codex', id: C },
     ]);
     expect(data.nodes[0]!.data.links[0]!.id).toBe(A);
+  });
+});
+
+describe('remapRawMapLinks (MAP-08)', () => {
+  const lookup = (id: string) => (id === A ? B : undefined);
+
+  it('rewrites only link ids and keeps keys this version does not know', () => {
+    const raw = JSON.stringify({
+      nodes: [{ id: 'n1', extra: 1, data: { links: [{ type: 'node', id: A, why: 'x' }] } }],
+      future: true,
+    });
+    expect(JSON.parse(remapRawMapLinks(raw, lookup))).toEqual({
+      nodes: [{ id: 'n1', extra: 1, data: { links: [{ type: 'node', id: B, why: 'x' }] } }],
+      future: true,
+    });
+  });
+
+  it.each([
+    ['text that is not JSON', '{not json'],
+    ['data without a node list', '{"nodes":"nope"}'],
+    ['links that need no change', JSON.stringify({ nodes: [{ data: { links: [{ id: C }] } }] })],
+    ['odd shapes', JSON.stringify({ nodes: [null, 3, { data: null }, { data: { links: [7] } }] })],
+  ])('returns %s exactly as it was', (_name, raw) => {
+    expect(remapRawMapLinks(raw, lookup)).toBe(raw);
   });
 });

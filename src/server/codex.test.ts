@@ -315,7 +315,7 @@ describe('entries', () => {
 });
 
 describe('entry images (CDX-06)', () => {
-  it('sets, replaces and removes an image, deleting the abandoned asset', async () => {
+  it('sets, replaces and removes an image, keeping every file (IMG-07)', async () => {
     const { book, categories } = await seeded();
     const entry = await addEntry(book.id, categories[0]!.id, 'Lin Yao');
     const first = await uploadImage(book.id);
@@ -326,11 +326,11 @@ describe('entry images (CDX-06)', () => {
     expect(set.json<{ entry: CodexEntry }>().entry.imageUrl).toBe(first.url);
 
     await h.api('PATCH', `/api/codex/entries/${entry.id}`, { imageAssetId: second.id });
-    expect(assetFiles(book.id)).toHaveLength(1);
+    expect(assetFiles(book.id)).toHaveLength(2);
     expect(
       (await h.app.inject({ method: 'GET', url: first.url, headers: { host: '127.0.0.1:4317' } }))
         .statusCode,
-    ).toBe(404);
+    ).toBe(200);
     expect(
       (await h.app.inject({ method: 'GET', url: second.url, headers: { host: '127.0.0.1:4317' } }))
         .statusCode,
@@ -338,22 +338,15 @@ describe('entry images (CDX-06)', () => {
 
     const cleared = await h.api('PATCH', `/api/codex/entries/${entry.id}`, { imageAssetId: null });
     expect(cleared.json<{ entry: CodexEntry }>().entry.imageUrl).toBeNull();
-    expect(assetFiles(book.id)).toHaveLength(0);
+    expect(assetFiles(book.id)).toHaveLength(2);
   });
 
-  it('deleting an entry removes its image; an image used as the cover stays', async () => {
+  it('deleting an entry keeps its image file (IMG-07)', async () => {
     const { book, categories } = await seeded();
     const entry = await addEntry(book.id, categories[0]!.id, 'Lin Yao');
     const image = await uploadImage(book.id);
     await h.api('PATCH', `/api/codex/entries/${entry.id}`, { imageAssetId: image.id });
     await h.api('DELETE', `/api/codex/entries/${entry.id}`);
-    expect(assetFiles(book.id)).toHaveLength(0);
-
-    const other = await addEntry(book.id, categories[0]!.id, 'Mo Han');
-    const shared = await uploadImage(book.id);
-    await h.api('PATCH', `/api/books/${book.id}`, { coverAssetId: shared.id });
-    await h.api('PATCH', `/api/codex/entries/${other.id}`, { imageAssetId: shared.id });
-    await h.api('PATCH', `/api/codex/entries/${other.id}`, { imageAssetId: null });
     expect(assetFiles(book.id)).toHaveLength(1);
   });
 

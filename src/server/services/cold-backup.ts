@@ -44,7 +44,7 @@ import {
   type FullNodeRow,
 } from '../repos/cold-backup.ts';
 import { listCategories, listEntries } from '../repos/codex.ts';
-import { listMaps } from '../repos/maps.ts';
+import { getMapRawData, listMaps } from '../repos/maps.ts';
 import { listThreads } from '../repos/foreshadows.ts';
 import { listBookSnapshots } from '../repos/snapshots.ts';
 import { assetFilePath } from './assets.ts';
@@ -123,13 +123,21 @@ export function buildColdBackup(
   const loaded = db.transaction(() => {
     const book = getBookExportRow(db, bookId);
     if (!book) throw new ApiError(404, 'NOT_FOUND', 'Book not found.');
+    const maps = listMaps(db, bookId);
+    // MAP-08: a damaged map also carries its stored text, so nothing is lost on restore.
+    const rawMapData = new Map<string, string>();
+    for (const m of maps) {
+      const raw = m.damaged ? getMapRawData(db, m.id) : null;
+      if (raw !== null) rawMapData.set(m.id, raw);
+    }
     return {
       book,
       nodes: listFullNodes(db, bookId),
       assets: listBookAssets(db, bookId),
       categories: listCategories(db, bookId),
       entries: listEntries(db, bookId),
-      maps: listMaps(db, bookId),
+      maps,
+      rawMapData,
       threads: listThreads(db, bookId),
       snapshots: options.includeSnapshots ? listBookSnapshots(db, bookId) : null,
       schemaVersion: getSchemaVersion(db),
@@ -261,9 +269,10 @@ export function buildColdBackup(
   };
 
   const maps: ColdBackupDoc['maps'] = loaded.maps.map((m, position) => {
+    const rawData = loaded.rawMapData.get(m.id);
     if (m.damaged) {
       warnings.push(
-        `Map "${m.title}": part of its stored data could not be read and is left out of this backup.`,
+        `Map "${m.title}": part of its stored data could not be read; the backup keeps it unchanged in "rawData".`,
       );
     }
     return {
@@ -274,6 +283,7 @@ export function buildColdBackup(
       createdAt: m.createdAt,
       updatedAt: m.updatedAt,
       data: m.data,
+      ...(rawData !== undefined ? { rawData } : {}),
     };
   });
 

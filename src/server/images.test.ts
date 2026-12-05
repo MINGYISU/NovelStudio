@@ -3,6 +3,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { AssetListResponse } from '../shared/schemas/book.ts';
 import type { ContentDoc } from '../shared/schemas/content.ts';
+import { isAssetInUse } from './repos/codex.ts';
 import { Harness, multipartBody, paragraphs, TINY_PNG } from './test-support.ts';
 
 const MISSING = '00000000-0000-4000-8000-000000000000';
@@ -163,8 +164,8 @@ describe('header images (IMG-20..22)', () => {
     const removed = await h.api('PATCH', `/api/nodes/${node.id}`, { headerAssetId: null });
     expect(removed.statusCode).toBe(200);
     expect((await h.api('GET', `/api/nodes/${node.id}`)).json().node.headerAssetId).toBeNull();
-    // Nothing else used it, so the file is gone.
-    expect(fileExists(book.id, image.id)).toBe(false);
+    // IMG-07: the file stays even though nothing uses it now (unsaved text might).
+    expect(fileExists(book.id, image.id)).toBe(true);
   });
 
   it('refuses another book’s image and an unknown one with INVALID_IMAGE', async () => {
@@ -203,16 +204,28 @@ describe('header images (IMG-20..22)', () => {
     expect(res.json().node.title).toBe('Renamed');
   });
 
-  it('deletes a replaced header file only when nothing else uses it', async () => {
+  it('keeps a replaced header file even when nothing else uses it (IMG-07)', async () => {
     const book = await h.createBook();
     const node = await chapter(book.id);
     const next = await upload(book.id, 'next.png');
     const unused = await upload(book.id, 'unused.png');
     await h.api('PATCH', `/api/nodes/${node.id}`, { headerAssetId: unused.id });
     await h.api('PATCH', `/api/nodes/${node.id}`, { headerAssetId: next.id });
-    expect(fileExists(book.id, unused.id)).toBe(false);
-    expect(h.store.db.prepare('SELECT 1 FROM assets WHERE id = ?').get(unused.id)).toBeUndefined();
+    expect(fileExists(book.id, unused.id)).toBe(true);
+    expect(h.store.db.prepare('SELECT 1 FROM assets WHERE id = ?').get(unused.id)).toBeDefined();
     expect(fileExists(book.id, next.id)).toBe(true);
+  });
+
+  it('keeps a removed header file that only unsaved text uses (IMG-07)', async () => {
+    // The editor may hold an image node the server has not received yet; the server cannot see it.
+    const book = await h.createBook();
+    const node = await chapter(book.id);
+    const image = await upload(book.id);
+    await h.api('PATCH', `/api/nodes/${node.id}`, { headerAssetId: image.id });
+    await h.api('PATCH', `/api/nodes/${node.id}`, { headerAssetId: null });
+    await save(node.id, imageDoc(image.id));
+    expect(fileExists(book.id, image.id)).toBe(true);
+    expect((await h.api('GET', `/assets/${book.id}/${image.id}`)).statusCode).toBe(200);
   });
 
   it.each([
@@ -236,16 +249,19 @@ describe('header images (IMG-20..22)', () => {
           .run(crypto.randomUUID(), node, JSON.stringify(imageDoc(id)));
       },
     ],
-  ])('keeps a replaced header file that is used in %s', async (_name, use) => {
+    [
+      'a header image',
+      async (id: string, node: string) => {
+        await h.api('PATCH', `/api/nodes/${node}`, { headerAssetId: id });
+      },
+    ],
+  ])('isAssetInUse sees an image used in %s (for a future cleanup)', async (_name, use) => {
     const book = await h.createBook();
     const node = await chapter(book.id);
     const shared = await upload(book.id);
-    const replacement = await upload(book.id, 'r.png');
+    expect(isAssetInUse(h.store.db, shared.id)).toBe(false);
     await use(shared.id, node.id, book.id);
-    await h.api('PATCH', `/api/nodes/${node.id}`, { headerAssetId: shared.id });
-    await h.api('PATCH', `/api/nodes/${node.id}`, { headerAssetId: replacement.id });
-    expect(fileExists(book.id, shared.id)).toBe(true);
-    expect(h.store.db.prepare('SELECT 1 FROM assets WHERE id = ?').get(shared.id)).toBeDefined();
+    expect(isAssetInUse(h.store.db, shared.id)).toBe(true);
   });
 
   it('keeps a header file that another section uses as its header', async () => {
