@@ -20,7 +20,7 @@ Specs: [PRD.md](./PRD.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [COLD_BACKU
 | M10 | Interface language (English / 简体中文) | I18N-01..10 | ☑ |
 | M11 | Images: illustrations and section header images | IMG-01..14, IMG-20..23, COLD-09 | ☑ |
 
-**Finish M9 before writing real chapters.** The post-M8 review found ways typed text could be lost (see M9 group A). After M9, make sure a cold backup folder is set and one export has succeeded.
+**Before writing real chapters**, set a cold backup folder and make sure one export has succeeded. (M9 fixed the ways typed text could be lost that the post-M8 review found; see M9 group A.)
 
 ---
 
