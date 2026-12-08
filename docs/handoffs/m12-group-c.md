@@ -65,3 +65,17 @@ Docs: PRD §11.1/11.4/11.5 (COLD-02/03/04/07/08, IMG-14), ARCHITECTURE §6, §10
 All files above are uncommitted and owned by this task; nothing else in the tree was modified.
 Required trailer when committing: `Co-authored-by: Claude <noreply@anthropic.com>`.
 Suggested subject: `M12: restore, verify and import for v2 folders; v2 writer for manual, export-all and daily backups (COLD-12..16, COLD-02/03/04/07/08, IMG-14)`.
+
+## Review follow-up (Claude Code, Opus 5.5)
+
+The group C code (commit `aa9ec5c`, by Sonnet 5.5) was reviewed. These findings were fixed. The four restore regression tests fail on the committed code and pass now.
+
+1. **A structure problem could hide behind the issue cap.** The verifier stopped recording problems after 25, of any kind. With 25 changed files listed first, a structure problem was dropped, and an overridden restore went ahead (proven with 30 changed files plus an unlisted `snapshots.jsonl`). The cap now always keeps the first structure problem. Test: `cold-backup-v2-restore.test.ts` ("behind more than 25 changed files").
+2. **"Import anyway" could apply to a backup nobody was warned about.** After a mismatch, editing the path (or the file) kept the override button, so a different backup was restored with the override. Any change of path, file, checksum file, picked folder or mode now clears the last result. The single-file mode had the same gap before group C. Test: an E2E step in the folder-import test.
+3. **Files changed between the verification and the restore read were trusted.** `FolderReader.expectHashes` makes the second read hash every physical file against `SHA256SUMS` as it reads it. Without the override a change is `409 CHECKSUM_MISMATCH`; with it, a warning. A changed image during staging also stops the restore, and the staged files are removed. The reader raises its own `checksum` error (an `ApiError` thrown inside `text()` had been turned into "not valid UTF-8"). Tests: text file and image changed after verification.
+4. **Images over 20 MB were skipped on a folder restore but not on a v1 restore.** The skip is gone; both formats restore any image, one at a time. Test: a 21 MB image round trip.
+5. **Retention caveat documented** (ARCHITECTURE §10.2): a folder counts as complete on the strength of its `manifest.json`.
+6. **Picker prompt** is now the neutral "Choose a folder", since it also picks a backup to import.
+7. **Test tidy-up** in the retention test (a pointless ternary and a `void i` loop).
+
+Checks after the follow-up are listed in the commit report.

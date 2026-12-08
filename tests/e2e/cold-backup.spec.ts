@@ -180,6 +180,16 @@ test.describe('cold backup', () => {
     await again.getByRole('textbox', { name: 'Backup folder (absolute path)' }).fill(result.folder);
     await again.getByRole('button', { name: 'Import', exact: true }).click();
     await expect(again.getByRole('alert')).toContainText('does not match');
+
+    // Choosing another backup clears the warning, so "Import anyway" never carries over to it.
+    const field = again.getByRole('textbox', { name: 'Backup folder (absolute path)' });
+    await field.fill(`${result.folder}-other`);
+    await expect(again.getByRole('button', { name: 'Import anyway' })).toHaveCount(0);
+    await expect(again.getByRole('alert')).toHaveCount(0);
+    await field.fill(result.folder);
+    await again.getByRole('button', { name: 'Import', exact: true }).click();
+    await expect(again.getByRole('alert')).toContainText('does not match');
+
     await again.getByRole('button', { name: 'Import anyway' }).click();
     await expect(again.getByRole('status')).toContainText('SHA256SUMS');
   });

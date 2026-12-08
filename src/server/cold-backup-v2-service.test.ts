@@ -143,11 +143,10 @@ describe('retention counts v1 files and v2 folders together (COLD-06)', () => {
     fs.mkdirSync(unknown);
     fs.mkdirSync(partial);
     fs.mkdirSync(emptyBackupName); // looks like a backup but has no manifest: not a completed one
-    fs.symlinkSync(other.book.id ? bookFolder(other.book.id) : cold, link);
+    fs.symlinkSync(bookFolder(other.book.id), link);
 
     const written: string[] = [];
-    for (const [i, at] of [3, 3, 4, 5].entries()) {
-      void i;
+    for (const at of [3, 3, 4, 5]) {
       written.push(path.basename((await service(mark(at)).exportBook(book.id)).folder));
     }
 

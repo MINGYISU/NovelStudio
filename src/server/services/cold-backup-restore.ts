@@ -57,7 +57,7 @@ import {
 import { listNodes } from '../repos/nodes.ts';
 import { insertSnapshot } from '../repos/snapshots.ts';
 import { writeFileAtomic } from '../config.ts';
-import { assetFilePath, cleanFileName, MAX_IMAGE_BYTES, sniffImage } from './assets.ts';
+import { assetFilePath, cleanFileName, sniffImage } from './assets.ts';
 
 const TITLE_MAX = 200;
 
@@ -83,8 +83,6 @@ export interface RestoreAsset {
   id: string;
   fileName: string;
   sha256: string;
-  /** Size the backup declares, when it is known before reading; `null` when the bytes are already in memory. */
-  bytes: number | null;
   load(): Buffer;
 }
 
@@ -227,7 +225,6 @@ export function restoreColdBackup(
         id: a.id,
         fileName: a.fileName,
         sha256: a.sha256,
-        bytes: null,
         load: () => Buffer.from(a.dataBase64, 'base64'),
       })),
     },
@@ -301,12 +298,6 @@ export function restoreDocument(
     // Spaced 1 ms apart so the restored images keep the order of the file (assets sort by created_at).
     const assets: AssetRow[] = [];
     doc.assets.forEach((asset, index) => {
-      if (asset.bytes !== null && asset.bytes > MAX_IMAGE_BYTES) {
-        warnings.push(
-          `Image "${asset.fileName}" is larger than NovelStudio allows (${MAX_IMAGE_BYTES / 1024 / 1024} MB) and was skipped.`,
-        );
-        return;
-      }
       const data = asset.load();
       const mime = sniffImage(data);
       if (!mime) {

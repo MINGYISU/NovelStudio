@@ -48,6 +48,9 @@ export class V2ReadError extends Error {
   }
 }
 
+const sha256Hex = (data: Uint8Array): string =>
+  crypto.createHash('sha256').update(data).digest('hex');
+
 const structure = (message: string, code?: 'UNSUPPORTED_FORMAT_VERSION') =>
   new V2ReadError('structure', message, code);
 
@@ -103,10 +106,17 @@ export class FolderReader {
   readonly used = new Set<string>();
   private readonly logicals = new Map<string, LogicalEntry>();
 
+  /** Set by `expectHashes`: what every physical file must hash to while it is read. */
+  private expected: ReadonlyMap<string, string> | null = null;
+  private strictHashes = true;
+  /** Files whose bytes differed from `SHA256SUMS` while read (only when not strict). */
+  readonly changed: string[] = [];
+
   private constructor(
     readonly root: string,
     readonly manifest: Manifest,
     readonly scan: ScanResult,
+    private readonly manifestBytes: Buffer,
   ) {
     for (const [rel, bytes] of scan.files) {
       const parsed = parsePhysicalPath(rel)!;
@@ -152,8 +162,10 @@ export class FolderReader {
     if (manifestSize === undefined) throw structure('manifest.json is missing.');
     if (manifestSize > MANIFEST_MAX_BYTES) throw structure('manifest.json is too large.');
     let json: unknown;
+    let manifestBytes: Buffer;
     try {
-      json = JSON.parse(await fs.promises.readFile(path.join(root, MANIFEST_PATH), 'utf8'));
+      manifestBytes = await fs.promises.readFile(path.join(root, MANIFEST_PATH));
+      json = JSON.parse(manifestBytes.toString('utf8'));
     } catch {
       throw structure('manifest.json is not valid JSON.');
     }
@@ -176,9 +188,48 @@ export class FolderReader {
         `manifest.json is invalid at ${issue?.path.join('.') ?? '?'}: ${issue?.message ?? ''}`,
       );
     }
-    const reader = new FolderReader(root, parsed.data, scan);
+    const reader = new FolderReader(root, parsed.data, scan, manifestBytes);
     reader.used.add(MANIFEST_PATH);
     return reader;
+  }
+
+  /**
+   * From now on, every physical file this reader reads is hashed as it is read and compared with
+   * `listed` (the folder's `SHA256SUMS`). Restore uses this so a file that changes after the
+   * verification is never taken on trust. A file that is not listed is a structure problem; a
+   * different hash is a `checksum` problem when `strict`, otherwise it is noted in `changed`. The
+   * manifest, already read, is checked now.
+   */
+  expectHashes(listed: ReadonlyMap<string, string>, strict: boolean): void {
+    this.expected = listed;
+    this.strictHashes = strict;
+    this.checkHash(MANIFEST_PATH, sha256Hex(this.manifestBytes));
+  }
+
+  private checkHash(relative: string, hash: string): void {
+    if (!this.expected) return;
+    const want = this.expected.get(relative);
+    if (want === undefined) throw structure(`${relative} is not listed in ${INVENTORY_PATH}.`);
+    if (want === hash) return;
+    if (this.strictHashes) {
+      throw new V2ReadError('checksum', `${relative} changed while it was being restored.`);
+    }
+    this.changed.push(relative);
+  }
+
+  /** A small physical file, whole, checked against `expectHashes` when that is set. */
+  private readChecked(relative: string): Buffer {
+    const data = fs.readFileSync(this.absolute(relative));
+    this.checkHash(relative, sha256Hex(data));
+    return data;
+  }
+
+  /**
+   * The bytes of a logical file, its parts joined. Only for values the app itself holds in memory
+   * whole (one image); everything else is streamed.
+   */
+  readWhole(logical: string, info: FileInfo): Buffer {
+    return Buffer.concat(this.describe(logical, info).map((p) => this.readChecked(p)));
   }
 
   absolute(relative: string): string {
@@ -235,9 +286,11 @@ export class FolderReader {
     info: FileInfo = this.wholeInfo(logical),
   ): Promise<z.output<S>> {
     this.describe(logical, info);
+    const data = await fs.promises.readFile(this.absolute(logical));
+    this.checkHash(logical, sha256Hex(data));
     let value: unknown;
     try {
-      value = JSON.parse(await fs.promises.readFile(this.absolute(logical), 'utf8'));
+      value = JSON.parse(data.toString('utf8'));
     } catch {
       throw structure(`${logical} is not valid JSON.`);
     }
@@ -255,13 +308,17 @@ export class FolderReader {
   async *chunks(logical: string, info: FileInfo): AsyncGenerator<Buffer> {
     for (const rel of this.describe(logical, info)) {
       const handle = await fs.promises.open(this.absolute(rel), 'r');
+      const hash = this.expected ? crypto.createHash('sha256') : null;
       try {
         for (;;) {
           const buffer = Buffer.allocUnsafeSlow(READ_CHUNK);
           const { bytesRead } = await handle.read(buffer, 0, READ_CHUNK, null);
           if (bytesRead === 0) break;
-          yield buffer.subarray(0, bytesRead);
+          const chunk = buffer.subarray(0, bytesRead);
+          hash?.update(chunk);
+          yield chunk;
         }
+        if (hash) this.checkHash(rel, hash.digest('hex'));
       } finally {
         await handle.close();
       }
@@ -272,7 +329,7 @@ export class FolderReader {
   readBlob(ref: BlobRef): string {
     const logical = blobPath(ref.id);
     const paths = this.describe(logical, { bytes: ref.bytes, parts: ref.parts });
-    const data = Buffer.concat(paths.map((p) => fs.readFileSync(this.absolute(p))));
+    const data = Buffer.concat(paths.map((p) => this.readChecked(p)));
     try {
       return new TextDecoder('utf-8', { fatal: true }).decode(data);
     } catch {

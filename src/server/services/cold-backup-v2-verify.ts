@@ -78,8 +78,12 @@ const emptyStats = (): ColdBackupStats => ({
  */
 export async function verifyColdBackupV2(folder: string): Promise<VerifyV2Result> {
   const issues: V2Issue[] = [];
+  // The list is capped, but never at the cost of hiding the kind of problem: the first structure
+  // problem is always kept, so a folder full of changed files cannot pass as "checksum only".
   const add = (kind: IssueKind, message: string, code?: V2Issue['code']) => {
-    if (issues.length < MAX_ISSUES) issues.push(code ? { kind, message, code } : { kind, message });
+    const firstStructure = kind === 'structure' && !issues.some((i) => i.kind === 'structure');
+    if (issues.length < MAX_ISSUES || firstStructure)
+      issues.push(code ? { kind, message, code } : { kind, message });
   };
   const finish = (
     checksum: VerifyV2Result['checksum'],

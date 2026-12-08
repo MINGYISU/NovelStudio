@@ -35,6 +35,13 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
   const result = importFolder.data ?? importFile.data;
   const ready = mode === 'folder' ? folder.trim() !== '' : file !== null;
 
+  // "Import anyway" answers the problem of the backup that was checked. Choosing another backup
+  // clears that answer, so the override is never applied to a backup nobody saw the warning for.
+  const forget = () => {
+    importFolder.reset();
+    importFile.reset();
+  };
+
   const run = (ignoreChecksum: boolean) => {
     if (mode === 'folder') importFolder.mutate({ path: folder, ignoreChecksum });
     else if (file) importFile.mutate({ file, checksum, ignoreChecksum });
@@ -47,15 +54,17 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
     setPickerError(null);
     try {
       const picked = await chooseFolder();
-      if (picked) setFolder(picked);
+      if (picked) {
+        setFolder(picked);
+        forget();
+      }
     } catch (err) {
       setPickerError(apiErrorMessage(err));
     }
   };
   const switchMode = (next: Mode) => {
     setMode(next);
-    importFolder.reset();
-    importFile.reset();
+    forget();
   };
 
   return (
@@ -92,7 +101,10 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
               <input
                 className={uiStyles.input}
                 value={folder}
-                onChange={(e) => setFolder(e.target.value)}
+                onChange={(e) => {
+                  setFolder(e.target.value);
+                  forget();
+                }}
                 placeholder={t('settings.import.folderPlaceholder')}
                 aria-label={t('settings.import.folderLabel')}
               />
@@ -108,7 +120,10 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
                 className={uiStyles.input}
                 type="file"
                 accept=".json,application/json"
-                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                onChange={(e) => {
+                  setFile(e.target.files?.[0] ?? null);
+                  forget();
+                }}
                 aria-label={t('settings.import.fileAria')}
               />
             </Field>
@@ -117,7 +132,10 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
                 className={uiStyles.input}
                 type="file"
                 accept=".sha256"
-                onChange={(e) => setChecksum(e.target.files?.[0] ?? null)}
+                onChange={(e) => {
+                  setChecksum(e.target.files?.[0] ?? null);
+                  forget();
+                }}
                 aria-label={t('settings.import.checksumAria')}
               />
             </Field>

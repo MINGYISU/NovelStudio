@@ -1,13 +1,18 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import crypto from 'node:crypto';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sectionFilePath, type V2Limits } from '../shared/cold-backup-v2-paths.ts';
 import { ApiError } from './errors.ts';
 import { buildColdBackup } from './services/cold-backup.ts';
 import { restoreColdBackup } from './services/cold-backup-restore.ts';
+import { insertAsset } from './repos/assets.ts';
+import { assetFilePath } from './services/assets.ts';
 import { exportBookV2 } from './services/cold-backup-v2-export.ts';
+import { FolderReader } from './services/cold-backup-v2-reader.ts';
+import { verifyColdBackupV2 } from './services/cold-backup-v2-verify.ts';
 import { restoreColdBackupFolder } from './services/cold-backup-v2-restore.ts';
-import { Harness } from './test-support.ts';
+import { Harness, paragraphs, TINY_PNG } from './test-support.ts';
 
 const FIXTURES = path.resolve(import.meta.dirname, '../../tests/fixtures');
 const V1_FILE = path.join(
@@ -293,4 +298,146 @@ describe('restoreColdBackupFolder: failure and override rules (COLD-15)', () => 
     }
     expect(count(target, 'books')).toBe(0);
   });
+});
+
+describe('restoreColdBackupFolder: review follow-up (Opus 5.5)', () => {
+  /** Changes one letter in every section's text.txt without touching sizes or SHA256SUMS. */
+  function changeEveryText(folder: string): number {
+    let changed = 0;
+    for (const dir of fs.readdirSync(path.join(folder, 'manuscript'))) {
+      if (dir.endsWith('.json')) continue;
+      const file = path.join(folder, sectionFilePath('manuscript', dir, 'text.txt'));
+      const text = fs.readFileSync(file, 'utf8');
+      if (!text.includes('abc')) continue;
+      fs.writeFileSync(file, text.replace('abc', 'abd'));
+      changed += 1;
+    }
+    return changed;
+  }
+
+  it('a structure problem behind more than 25 changed files is still a structure problem', async () => {
+    const book = await source.createBook('Many');
+    for (let i = 0; i < 30; i++) {
+      const node = await source.createNode(book.id, 'chapter', null, `C${i}`);
+      await source.saveContent(node.id, paragraphs('abc words'), 0);
+    }
+    const { folder } = await exportBookV2(ctxOf(source), book.id, cold, true, {
+      includeSnapshots: false,
+    });
+    expect(changeEveryText(folder)).toBe(30);
+    // Not part of this backup and not listed: a structure problem found after the 30 changed files.
+    fs.writeFileSync(path.join(folder, 'snapshots.jsonl'), '{}\n');
+
+    const verified = await verifyColdBackupV2(folder);
+    expect(verified.issues.some((i) => i.kind === 'structure')).toBe(true);
+    expect(verified.stats).toBeNull();
+    const error = await refused(
+      restoreColdBackupFolder(target.store.db, target.store.paths, folder, {
+        ignoreChecksum: true,
+      }),
+    );
+    expect(error.code).toBe('INVALID_BACKUP');
+    expect(count(target, 'books')).toBe(0);
+  });
+
+  /** Runs `change` on the restore's own read of the folder, after the verification has passed. */
+  function changeAfterVerification(change: () => void) {
+    const original = FolderReader.open.bind(FolderReader);
+    let calls = 0;
+    return vi.spyOn(FolderReader, 'open').mockImplementation(async (root: string) => {
+      calls += 1;
+      if (calls === 2) change();
+      return original(root);
+    });
+  }
+
+  it('a text file changed after the verification needs the same consent', async () => {
+    const { folder } = await exportFixture(V1_FILE);
+    const dir = fs
+      .readdirSync(path.join(folder, 'manuscript'))
+      .filter((d) => !d.endsWith('.json'))
+      .find((d) =>
+        /[a-z]/.test(
+          fs.readFileSync(path.join(folder, sectionFilePath('manuscript', d, 'text.txt')), 'utf8'),
+        ),
+      )!;
+    const file = path.join(folder, sectionFilePath('manuscript', dir, 'text.txt'));
+    const original = fs.readFileSync(file, 'utf8');
+    const at = original.search(/[a-z]/);
+    const edited =
+      original.slice(0, at) + (original[at] === 'q' ? 'z' : 'q') + original.slice(at + 1);
+
+    const spy = changeAfterVerification(() => fs.writeFileSync(file, edited));
+    try {
+      const error = await refused(
+        restoreColdBackupFolder(target.store.db, target.store.paths, folder),
+      );
+      expect(error.message).toContain('changed while it was being restored');
+      expect(error.code).toBe('CHECKSUM_MISMATCH');
+      expect(count(target, 'books')).toBe(0);
+    } finally {
+      spy.mockRestore();
+    }
+
+    fs.writeFileSync(file, original);
+    const again = changeAfterVerification(() => fs.writeFileSync(file, edited));
+    try {
+      const result = await restoreColdBackupFolder(target.store.db, target.store.paths, folder, {
+        ignoreChecksum: true,
+      });
+      expect(result.warnings).toContain(
+        'The backup folder does not match its SHA256SUMS; restored anyway.',
+      );
+    } finally {
+      again.mockRestore();
+    }
+  });
+
+  it('an image changed after the verification stops the restore and leaves no staged files', async () => {
+    const { folder } = await exportFixture(V1_FILE);
+    const image = fs.readdirSync(path.join(folder, 'images')).find((n) => n.endsWith('.png'))!;
+    const file = path.join(folder, 'images', image);
+    const spy = changeAfterVerification(() => {
+      const data = fs.readFileSync(file);
+      data[data.length - 1] = data[data.length - 1]! ^ 0xff;
+      fs.writeFileSync(file, data);
+    });
+    try {
+      const error = await refused(
+        restoreColdBackupFolder(target.store.db, target.store.paths, folder),
+      );
+      expect(error.code).toBe('CHECKSUM_MISMATCH');
+    } finally {
+      spy.mockRestore();
+    }
+    expect(count(target, 'books')).toBe(0);
+    expect(count(target, 'assets')).toBe(0);
+    expect(filesUnder(target.store.paths.assetsDir)).toEqual([]);
+  });
+
+  it('restores an image larger than the upload limit, as a v1 file would', async () => {
+    const book = await source.createBook('Big picture');
+    const data = Buffer.concat([TINY_PNG, Buffer.alloc(21 * 1024 * 1024, 7)]);
+    const row = {
+      id: crypto.randomUUID(),
+      bookId: book.id,
+      fileName: 'big.png',
+      mime: 'image/png' as const,
+      bytes: data.length,
+      sha256: crypto.createHash('sha256').update(data).digest('hex'),
+      createdAt: new Date(T0).toISOString(),
+    };
+    const file = assetFilePath(source.store.paths.assetsDir, row);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, data);
+    insertAsset(source.store.db, row);
+    const { folder } = await exportBookV2(ctxOf(source), book.id, cold, true, {
+      includeSnapshots: false,
+    });
+
+    const result = await restoreColdBackupFolder(target.store.db, target.store.paths, folder);
+    expect(result.warnings).toEqual([]);
+    const restored = assetFilePath(target.store.paths.assetsDir, row);
+    expect(fs.readFileSync(restored).equals(data)).toBe(true);
+  }, 60_000);
 });

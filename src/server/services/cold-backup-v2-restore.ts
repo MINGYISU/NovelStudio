@@ -1,4 +1,3 @@
-import fs from 'node:fs';
 import type { z } from 'zod';
 import {
   BOOK_PATH,
@@ -41,6 +40,20 @@ import {
   type RestoreOptions,
   type RestoreResult,
 } from './cold-backup-restore.ts';
+
+const CHANGED_WARNING = 'The backup folder does not match its SHA256SUMS; restored anyway.';
+
+/** A problem found while reading: a changed file asks for consent, anything else is refused. */
+function readError(err: V2ReadError): ApiError {
+  if (err.kind === 'checksum') {
+    return new ApiError(
+      409,
+      'CHECKSUM_MISMATCH',
+      `The backup folder does not match its checksums (SHA256SUMS): ${err.message}`,
+    );
+  }
+  return new ApiError(400, err.code ?? 'INVALID_BACKUP', err.message);
+}
 
 /** Pages of an index, in order, validated against `schema`. */
 async function pagesOf<T>(
@@ -160,16 +173,14 @@ function imageAsset(reader: FolderReader, entry: ImageIndexEntry): RestoreAsset 
     id: entry.id,
     fileName: entry.fileName,
     sha256: entry.sha256,
-    bytes: entry.bytes,
     load: () => {
       try {
-        const logical = imagePath(entry.id, entry.mime);
-        const data = Buffer.concat(
-          reader.describe(logical, entry.file).map((p) => fs.readFileSync(reader.absolute(p))),
-        );
+        const data = reader.readWhole(imagePath(entry.id, entry.mime), entry.file);
         if (data.length !== entry.bytes) throw new Error('its size changed');
         return data;
       } catch (err) {
+        if (err instanceof ApiError) throw err;
+        if (err instanceof V2ReadError) throw readError(err);
         throw new ApiError(
           500,
           'RESTORE_STAGING_FAILED',
@@ -265,17 +276,25 @@ export async function restoreColdBackupFolder(
         `The backup folder does not match its checksums (SHA256SUMS). It may be damaged or edited. ${verified.problems[0] ?? ''}`.trim(),
       );
     }
-    warnings.push('The backup folder does not match its SHA256SUMS; restored anyway.');
+    warnings.push(CHANGED_WARNING);
   }
 
+  // The folder is read a second time below. Every file is hashed again as it is read, so a file
+  // that changed after the verification needs the same consent as one that changed before it.
+  let reader: FolderReader;
   let doc: RestoreDoc;
   try {
-    doc = await readRestoreDoc(await FolderReader.open(folder));
+    reader = await FolderReader.open(folder);
+    reader.expectHashes(await reader.readInventory(), !options.ignoreChecksum);
+    doc = await readRestoreDoc(reader);
   } catch (err) {
-    if (err instanceof V2ReadError) {
-      throw new ApiError(400, err.code ?? 'INVALID_BACKUP', err.message);
-    }
+    if (err instanceof V2ReadError) throw readError(err);
     throw err;
   }
-  return restoreDocument(db, paths, doc, options, warnings);
+  const result = restoreDocument(db, paths, doc, options, warnings);
+  // Images are read inside the restore; their changes are known only now.
+  if (reader.changed.length > 0 && verified.issues.length === 0) {
+    result.warnings.push(CHANGED_WARNING);
+  }
+  return result;
 }
