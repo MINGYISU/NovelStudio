@@ -1,12 +1,13 @@
-import { verifyColdBackup } from '../services/cold-backup.ts';
+import { verifyColdBackupPath } from '../services/cold-backup.ts';
 
-// `npm run verify:cold -- <file>`: checks the .sha256 sidecar, the schema and the stats. Reads only.
-const file = process.argv[2];
-if (!file) {
-  console.error('Usage: npm run verify:cold -- <file>');
+// `npm run verify:cold -- <backup>`: a v2 backup folder or a v1 `.novelstudio.json` file. Checks the
+// checksums, the structure, the schemas and the counts. Reads only.
+const target = process.argv[2];
+if (!target) {
+  console.error('Usage: npm run verify:cold -- <backup folder or file>');
   process.exit(2);
 }
-const result = verifyColdBackup(file);
+const result = await verifyColdBackupPath(target);
 console.log(`checksum: ${result.checksum}`);
 if (result.stats) console.log(`contents: ${JSON.stringify(result.stats)}`);
 for (const problem of result.problems) console.error(`problem: ${problem}`);

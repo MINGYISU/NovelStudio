@@ -198,3 +198,102 @@ export function insertFullNodeRow(db: Db, node: FullNodeRow): void {
     node.headerAssetId,
   );
 }
+
+// ---------------------------------------------------------------------------------------------
+// Bounded reads for the v2 folder export (COLD_BACKUP_FORMAT §9): the structure of the book is read
+// first (small rows), then each body one row at a time, so a whole book is never held in memory.
+
+/** A section without its large columns (`content`, `plain_text`, `synopsis`), enough for numbering and order. */
+export type NodeMeta = Omit<FullNodeRow, 'content' | 'plainText' | 'synopsis'>;
+
+export function listNodeMetas(db: Db, bookId: string): NodeMeta[] {
+  const rows = db
+    .prepare(
+      `SELECT id, book_id, parent_id, kind, title, position, numbered, status, word_count, rev,
+              created_at, updated_at, deleted_at, header_asset_id
+         FROM nodes WHERE book_id = ?`,
+    )
+    .all(bookId) as {
+    id: string;
+    book_id: string;
+    parent_id: string | null;
+    kind: FullNodeRow['kind'];
+    title: string;
+    position: number;
+    numbered: number;
+    status: FullNodeRow['status'];
+    word_count: number;
+    rev: number;
+    created_at: string;
+    updated_at: string;
+    deleted_at: string | null;
+    header_asset_id: string | null;
+  }[];
+  return rows.map((r) => ({
+    id: r.id,
+    bookId: r.book_id,
+    parentId: r.parent_id,
+    kind: r.kind,
+    title: r.title,
+    position: r.position,
+    numbered: r.numbered === 1,
+    status: r.status,
+    wordCount: r.word_count,
+    rev: r.rev,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+    deletedAt: r.deleted_at,
+    headerAssetId: r.header_asset_id,
+  }));
+}
+
+export interface NodeBody {
+  synopsis: string;
+  content: string;
+  plainText: string;
+}
+
+/** The large columns of one section. */
+export function getNodeBody(db: Db, id: string): NodeBody | null {
+  const row = db.prepare('SELECT synopsis, content, plain_text FROM nodes WHERE id = ?').get(id) as
+    { synopsis: string; content: string; plain_text: string } | undefined;
+  return row ? { synopsis: row.synopsis, content: row.content, plainText: row.plain_text } : null;
+}
+
+/** Codex entry ids in storage order (category, position, id); the exporter re-sorts by category order. */
+export function listEntryIds(db: Db, bookId: string): { id: string; categoryId: string }[] {
+  return (
+    db
+      .prepare(
+        'SELECT id, category_id FROM codex_entries WHERE book_id = ? ORDER BY category_id, position, id',
+      )
+      .all(bookId) as { id: string; category_id: string }[]
+  ).map((r) => ({ id: r.id, categoryId: r.category_id }));
+}
+
+export function listMapIds(db: Db, bookId: string): string[] {
+  return (
+    db.prepare('SELECT id FROM maps WHERE book_id = ? ORDER BY position, id').all(bookId) as {
+      id: string;
+    }[]
+  ).map((r) => r.id);
+}
+
+export function listThreadIds(db: Db, bookId: string): string[] {
+  return (
+    db
+      .prepare('SELECT id FROM foreshadows WHERE book_id = ? ORDER BY created_at, rowid')
+      .all(bookId) as { id: string }[]
+  ).map((r) => r.id);
+}
+
+export function listBookSnapshotIds(db: Db, bookId: string): string[] {
+  return (
+    db
+      .prepare(
+        `SELECT s.id FROM snapshots s JOIN nodes n ON n.id = s.node_id
+          WHERE n.book_id = ? ORDER BY s.created_at, s.rowid`,
+      )
+      .all(bookId) as { id: string }[]
+  ).map((r) => r.id);
+}

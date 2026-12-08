@@ -16,7 +16,7 @@ export const chooseFolderWithOsascript: FolderPicker = () => {
   return new Promise((resolve, reject) => {
     execFile(
       'osascript',
-      ['-e', 'POSIX path of (choose folder with prompt "Choose cold backup folder")'],
+      ['-e', 'POSIX path of (choose folder with prompt "Choose a folder")'],
       { timeout: PICKER_TIMEOUT_MS },
       (error, stdout, stderr) => {
         if (error) {

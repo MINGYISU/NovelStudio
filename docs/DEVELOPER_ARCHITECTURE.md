@@ -213,22 +213,24 @@ The API `index` is the final position **after** the moved node is removed from i
 
 Entry points: [cold-backup.ts](../src/server/services/cold-backup.ts), [cold-backup-restore.ts](../src/server/services/cold-backup-restore.ts), [cold-backup-location.ts](../src/server/services/cold-backup-location.ts). The API and the CLI scripts share these services. Format: [COLD_BACKUP_FORMAT.md](./COLD_BACKUP_FORMAT.md).
 
+The v2 folder format (M12) has its own modules and is what the app writes; v1 files are still read and verified (the v1 writer is deprecated and kept for fixtures and tests). Pure helpers live in `src/shared/` ([paths](../src/shared/cold-backup-v2-paths.ts), [records](../src/shared/cold-backup-v2-records.ts), [index pages](../src/shared/cold-backup-v2-index.ts), [schemas](../src/shared/schemas/cold-backup-v2.ts)). On the server: [cold-backup-v2-export.ts](../src/server/services/cold-backup-v2-export.ts) (the writer: snapshot read, streaming, publication), [cold-backup-common.ts](../src/server/services/cold-backup-common.ts) (the context type and small helpers both writers use, so the v2 writer never imports `cold-backup.ts` back), [cold-backup-v2-files.ts](../src/server/services/cold-backup-v2-files.ts) (part splitting, hashing, `fsync`), [cold-backup-v2-reader.ts](../src/server/services/cold-backup-v2-reader.ts) and [cold-backup-v2-verify.ts](../src/server/services/cold-backup-v2-verify.ts) (the safe folder reader and the one shared verifier), [db/snapshot-reader.ts](../src/server/db/snapshot-reader.ts) and [book-export-lock.ts](../src/server/services/book-export-lock.ts). Restore of a folder is [cold-backup-v2-restore.ts](../src/server/services/cold-backup-v2-restore.ts): it verifies, reads the folder into the same entity shape as a v1 file and calls `restoreDocument` in `cold-backup-restore.ts`, the one restore path for both formats. `ColdBackupService.writeBook` is the single place that calls the v2 writer (manual, export-all, daily) and then applies retention. See ARCHITECTURE §10.2.
+
 ```mermaid
 flowchart TD
     subgraph Export
-        E1[Check folder policy and availability<br/>no fallback location] --> E2[Read all book rows in one transaction]
-        E2 --> E3[Build document: tree with display titles and plain text,<br/>trash, Codex, maps, foreshadows, images, optional snapshots]
-        E3 --> E4[Zod-validate, compute SHA-256]
-        E4 --> E5[Atomic write of JSON, then of .sha256]
-        E5 --> E6[Read back and verify; record in config.json]
+        E1[Check folder policy and availability<br/>no fallback location] --> E2[One read-only database snapshot]
+        E2 --> E3[Read one section, entry, map, thread or image at a time:<br/>tree with display titles and plain text, trash, Codex, maps,<br/>foreshadows, images, optional snapshots]
+        E3 --> E4[Validate each record; stream files into a hidden<br/>partial folder, hash and flush each one]
+        E4 --> E5[Verify the folder, rename it to its final name]
+        E5 --> E6[Record in config.json; then retention if set]
     end
     subgraph Restore
-        R1[Verify checksum and format version] --> R2{Any ID already in the database?}
+        R1[v1: checksum and version; v2: verify the folder<br/>structure never overridable, checksums need consent] --> R2{Any ID already in the database?}
         R2 -->|yes| R3[New IDs for every entity;<br/>rewrite all references]
         R2 -->|no| R4[Keep IDs]
         R3 --> R5[Repair and warn: bad content → plain text,<br/>bad images skipped, unknown keys reported]
         R4 --> R5
-        R5 --> R6[Write image files, then insert all rows<br/>and check tree invariants in one transaction]
+        R5 --> R6[Stage image files one at a time, then insert all rows<br/>and check tree invariants in one transaction]
         R6 --> R7[New book + warnings; on failure delete written files]
     end
 ```

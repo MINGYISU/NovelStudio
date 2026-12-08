@@ -58,21 +58,31 @@ export const en = {
   'font.cjk-serif': 'Songti (Chinese serif)',
   'font.cjk-sans': 'PingFang (Chinese sans)',
 
+  'errors.BACKUP_CHANGED_WHILE_READING':
+    'A file in the backup changed while it was being read, so nothing was imported. Make sure nothing else is writing to the folder, then try again.',
   'errors.BACKUP_INVALID': 'The backup could not be built.',
   'errors.BACKUP_UNUSABLE': 'This backup cannot be used.',
   'errors.BACKUP_VERIFY_FAILED': 'The backup was written but did not verify, so it was removed.',
   'errors.BAD_REQUEST': 'The request was not valid.',
+  'errors.BOOK_EXPORT_RUNNING':
+    'A cold backup of this book is being written. Wait until it finishes, then try again.',
   'errors.BOOK_NOT_TRASHED': 'Move the book to the trash before deleting it.',
   'errors.BOOK_TRASHED': 'This book is in the trash.',
   'errors.CATEGORY_NOT_EMPTY': 'This category still has entries. Move or delete them first.',
   'errors.CHECKSUM_MISMATCH':
-    'The file does not match its .sha256 checksum. It may be damaged or edited.',
+    'The backup does not match its checksum. It may be damaged or edited.',
+  'errors.COLD_BACKUP_DISK_FULL':
+    'The disk is full, so the cold backup could not be written. Free some space or choose another folder. Nothing was kept and earlier backups are untouched.',
+  'errors.COLD_BACKUP_INCOMPLETE':
+    'This cold backup is incomplete: a file is missing, repeated or out of order. Nothing was changed.',
   'errors.COLD_BACKUP_LOCATION_INVALID': 'This cold backup folder is not allowed.',
   'errors.COLD_BACKUP_LOCATION_UNAVAILABLE': 'The cold backup folder is not available.',
   'errors.COLD_BACKUP_NOT_CONFIGURED':
     'Set a cold backup folder in Settings first, or choose a folder to export to.',
   'errors.COLD_BACKUP_TOO_LARGE':
     'This book’s images are too large for a single cold backup file. Nothing was written.',
+  'errors.COLD_BACKUP_WRITE_FAILED':
+    'The cold backup could not be written (for example the folder is not writable or the drive was disconnected). Nothing was kept and earlier backups are untouched.',
   'errors.CONFIRM_TITLE_MISMATCH': 'Type the exact book title to delete it permanently.',
   'errors.CONTENT_INVALID': 'The stored text of this section is unreadable.',
   'errors.EXPORT_FAILED': 'The export failed.',
@@ -173,18 +183,24 @@ export const zh: Record<keyof typeof en, string> = {
   'font.cjk-serif': '宋体（中文衬线）',
   'font.cjk-sans': '苹方（中文无衬线）',
 
+  'errors.BACKUP_CHANGED_WHILE_READING': '读取备份时其中的文件发生了变化，因此没有导入任何内容。请确认没有其他程序正在写入该文件夹，然后重试。',
   'errors.BACKUP_INVALID': '无法生成备份。',
   'errors.BACKUP_UNUSABLE': '此备份无法使用。',
   'errors.BACKUP_VERIFY_FAILED': '备份已写入，但校验未通过，因此已被删除。',
   'errors.BAD_REQUEST': '请求无效。',
+  'errors.BOOK_EXPORT_RUNNING': '正在写入此作品的冷备份。请等它完成后再试。',
   'errors.BOOK_NOT_TRASHED': '请先将作品移到回收站，再永久删除。',
   'errors.BOOK_TRASHED': '此作品在回收站中。',
   'errors.CATEGORY_NOT_EMPTY': '此分类下仍有条目，请先移走或删除。',
-  'errors.CHECKSUM_MISMATCH': '文件与其 .sha256 校验值不符，可能已损坏或被修改。',
+  'errors.CHECKSUM_MISMATCH': '备份与其校验值不符，可能已损坏或被修改。',
+  'errors.COLD_BACKUP_DISK_FULL':
+    '磁盘已满，无法写入冷备份。请释放一些空间或选择另一个文件夹。未保留任何内容，之前的备份不受影响。',
+  'errors.COLD_BACKUP_INCOMPLETE': '这个冷备份不完整：有文件缺失、重复或顺序不对。未做任何更改。',
   'errors.COLD_BACKUP_LOCATION_INVALID': '不能使用这个冷备份文件夹。',
   'errors.COLD_BACKUP_LOCATION_UNAVAILABLE': '冷备份文件夹当前不可用。',
   'errors.COLD_BACKUP_NOT_CONFIGURED': '请先在“设置”中设置冷备份文件夹，或选择一个导出文件夹。',
   'errors.COLD_BACKUP_TOO_LARGE': '此作品的图片太大，无法放进单个冷备份文件，未写入任何内容。',
+  'errors.COLD_BACKUP_WRITE_FAILED': '无法写入冷备份（例如文件夹不可写，或磁盘已断开）。未保留任何内容，之前的备份不受影响。',
   'errors.CONFIRM_TITLE_MISMATCH': '请输入完整的作品标题，才能永久删除。',
   'errors.CONTENT_INVALID': '此章节保存的文字无法读取。',
   'errors.EXPORT_FAILED': '导出失败。',

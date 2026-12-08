@@ -1,0 +1,27 @@
+{
+  "id": "834d26e9-55cc-4cfe-ba02-0b11eebd0309",
+  "title": "Main plot",
+  "template": "plot-tree",
+  "createdAt": "2026-12-08T01:54:22.900Z",
+  "updatedAt": "2026-12-08T01:54:22.907Z",
+  "view": {
+    "viewport": {
+      "x": -10,
+      "y": 20,
+      "zoom": 0.75
+    },
+    "layoutDirection": "LR"
+  },
+  "nodes": {
+    "bytes": 1525,
+    "parts": 1
+  },
+  "edges": {
+    "bytes": 1078,
+    "parts": 1
+  },
+  "raw": {
+    "bytes": 2732,
+    "parts": 1
+  }
+}

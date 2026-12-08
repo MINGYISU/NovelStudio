@@ -1,8 +1,10 @@
+import path from 'node:path';
 import multipart from '@fastify/multipart';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import {
   exportBodySchema,
+  importFolderBodySchema,
   putColdBackupSettingsBodySchema,
   validateLocationBodySchema,
   verifyBodySchema,
@@ -11,6 +13,7 @@ import { localeBodySchema } from '../../shared/schemas/locale.ts';
 import { ApiError, parseOrThrow } from '../errors.ts';
 import type { ColdBackupService } from '../services/cold-backup.ts';
 import { restoreColdBackup } from '../services/cold-backup-restore.ts';
+import { restoreColdBackupFolder } from '../services/cold-backup-v2-restore.ts';
 import type { FolderPicker } from '../services/folder-picker.ts';
 import type { DataPaths } from '../config.ts';
 import type { Db } from '../db/connection.ts';
@@ -39,7 +42,7 @@ export function registerColdBackupRoutes(
   app.post('/api/books/:id/cold-backup', async (request) => {
     const { id } = parseOrThrow(idParams, request.params);
     const body = parseOrThrow(exportBodySchema, request.body ?? {});
-    return { result: service.exportBook(id, body) };
+    return { result: await service.exportBook(id, body) };
   });
 
   app.post('/api/cold-backup/all', async (request) =>
@@ -48,7 +51,20 @@ export function registerColdBackupRoutes(
 
   app.post('/api/cold-backup/verify', async (request) => {
     const { bookId } = parseOrThrow(verifyBodySchema, request.body ?? {});
-    return { results: service.verifyLast(bookId) };
+    return { results: await service.verifyLast(bookId) };
+  });
+
+  // A v2 backup is a folder on this computer: it is read where it is, never uploaded (COLD-07).
+  app.post('/api/import/cold-backup-folder', async (request, reply) => {
+    const body = parseOrThrow(importFolderBodySchema, request.body);
+    if (!path.isAbsolute(body.path)) {
+      throw new ApiError(400, 'VALIDATION_ERROR', 'The backup folder must be an absolute path.');
+    }
+    const result = await restoreColdBackupFolder(db, paths, path.resolve(body.path), {
+      ignoreChecksum: body.ignoreChecksum,
+      locale: body.locale,
+    });
+    return reply.code(201).send(result);
   });
 
   // Encapsulated so the large-file multipart parser applies to the import only.

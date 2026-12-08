@@ -23,7 +23,7 @@ function ResultLine({ result }: { result: ExportResult }) {
   return (
     <li>
       <strong>{result.title}</strong>
-      <div className={styles.path}>{result.file}</div>
+      <div className={styles.path}>{result.folder}</div>
       <div className={styles.hint}>
         {t('settings.export.verified', {
           sections: t('settings.sectionCount', { count: result.stats.sections }),

@@ -1,0 +1,23 @@
+{
+  "id": "094f4437-80c9-403e-ac2f-088b630aab92",
+  "kind": "scene",
+  "title": "Cut scene",
+  "displayTitle": "Cut scene",
+  "numbered": false,
+  "status": "draft",
+  "synopsis": "",
+  "wordCount": 3,
+  "headerAssetId": "e45b839a-e1df-4f95-ae6d-2e55d4115e73",
+  "rev": 1,
+  "createdAt": "2026-12-08T01:54:22.850Z",
+  "updatedAt": "2026-12-08T01:54:22.880Z",
+  "text": {
+    "bytes": 21,
+    "parts": 1
+  },
+  "content": {
+    "bytes": 79,
+    "parts": 1
+  },
+  "contentForm": "blocks"
+}

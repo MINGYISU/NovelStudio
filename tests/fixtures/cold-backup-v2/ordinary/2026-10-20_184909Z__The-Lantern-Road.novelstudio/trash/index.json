@@ -1,0 +1,27 @@
+{
+  "page": 1,
+  "entries": [
+    {
+      "id": "6d6fd2f3-e72b-49f3-941f-9031090d9318",
+      "depth": 0,
+      "kind": "chapter",
+      "displayTitle": "Cut chapter",
+      "dir": "0001__6d6fd2f3"
+    },
+    {
+      "id": "094f4437-80c9-403e-ac2f-088b630aab92",
+      "depth": 1,
+      "kind": "scene",
+      "displayTitle": "Cut scene",
+      "dir": "0002__094f4437"
+    },
+    {
+      "id": "bd62648f-0293-4f4b-90e5-2b394ff1fec9",
+      "depth": 0,
+      "kind": "scene",
+      "displayTitle": "Trashed earlier",
+      "dir": "0003__bd62648f"
+    }
+  ],
+  "next": null
+}

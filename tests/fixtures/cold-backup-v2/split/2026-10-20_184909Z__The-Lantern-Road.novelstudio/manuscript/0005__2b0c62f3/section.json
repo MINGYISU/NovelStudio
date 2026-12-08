@@ -1,0 +1,23 @@
+{
+  "id": "2b0c62f3-9e41-4b0b-b7d1-b5cf42f7e5e6",
+  "kind": "chapter",
+  "title": "Prologue",
+  "displayTitle": "Prologue",
+  "numbered": false,
+  "status": "draft",
+  "synopsis": "",
+  "wordCount": 2,
+  "headerAssetId": null,
+  "rev": 1,
+  "createdAt": "2026-12-08T01:54:22.849Z",
+  "updatedAt": "2026-12-08T01:54:22.874Z",
+  "text": {
+    "bytes": 19,
+    "parts": 1
+  },
+  "content": {
+    "bytes": 128,
+    "parts": 1
+  },
+  "contentForm": "whole"
+}

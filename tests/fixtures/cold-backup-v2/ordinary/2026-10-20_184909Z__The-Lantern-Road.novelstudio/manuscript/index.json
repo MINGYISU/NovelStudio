@@ -1,0 +1,41 @@
+{
+  "page": 1,
+  "entries": [
+    {
+      "id": "22290e80-6123-4459-a15c-91583b94aa5a",
+      "depth": 0,
+      "kind": "volume",
+      "displayTitle": "Volume I — Old Roads",
+      "dir": "0001__22290e80"
+    },
+    {
+      "id": "86da67b3-ed93-4fab-baa2-ae18da8bb9a0",
+      "depth": 1,
+      "kind": "part",
+      "displayTitle": "Part 1 — Beginnings",
+      "dir": "0002__86da67b3"
+    },
+    {
+      "id": "26363a5c-31dd-42e5-b946-663caa552f63",
+      "depth": 2,
+      "kind": "chapter",
+      "displayTitle": "Chapter 1 — Reunion",
+      "dir": "0003__26363a5c"
+    },
+    {
+      "id": "b7800682-8f39-4eaa-bbbf-a0056a35fd61",
+      "depth": 3,
+      "kind": "scene",
+      "displayTitle": "Rain",
+      "dir": "0004__b7800682"
+    },
+    {
+      "id": "2b0c62f3-9e41-4b0b-b7d1-b5cf42f7e5e6",
+      "depth": 0,
+      "kind": "chapter",
+      "displayTitle": "Prologue",
+      "dir": "0005__2b0c62f3"
+    }
+  ],
+  "next": null
+}

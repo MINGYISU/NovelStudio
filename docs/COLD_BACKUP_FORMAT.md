@@ -1,8 +1,10 @@
-# NovelStudio — Cold Backup Format (v1)
+# NovelStudio — Cold Backup Format (v1, and the v2 folder format in §9)
 
 A **cold backup** is the last line of defense: one pretty-printed JSON file per book that contains everything needed to rebuild the book, readable by a human or any programming language **without NovelStudio, SQLite, or the data directory**. It is intentionally not optimized for size or speed.
 
 The same format is the app's native project export/import format (PRD `EXP-02`, `IMP-01`).
+
+**Sections 1–8 describe v1, the single-file format the app writes today. Section 9 is the frozen specification of v2, the folder format that replaces it for new exports (M12); v1 files stay importable forever.**
 
 Requirements: PRD §11.4 (`COLD-01` … `COLD-11`). Implementation: ARCHITECTURE §10.2.
 
@@ -270,27 +272,332 @@ Any language with a JSON parser can do the same; the structure above is all you 
 - Old versions stay importable forever.
 
 
-## 9. Scheduled v2 folder format (M12; not implemented)
+## 9. Folder format (v2, `formatVersion: 2`)
 
-Sections 1–8 remain the shipped v1 specification. M12 introduces `formatVersion: 2` and folder exports; it does not rewrite existing files. ROADMAP M12 defines implementation groups and acceptance tests; PRD COLD-12..16 defines the requirements.
+**Status:** the format is frozen (M12 group A) and implemented: the writer and the verifier (group B, `services/cold-backup-v2-export.ts`, `cold-backup-v2-verify.ts`), and restore, the import UI, the CLI and the shared writer for manual, export-all and daily backups (group C, `cold-backup-v2-restore.ts`). The app writes v2 folders only; the v1 writer remains in the code, deprecated, for fixtures and tests. Sections 1–8 stay the specification of v1 and of every existing backup. v1 files remain importable and verifiable forever; nothing converts an existing export. Requirements: PRD `COLD-12` … `COLD-16`.
 
-### Required layout and limits
+A v2 backup is a **folder** holding readable JSON and text, ordinary image files and a checksum list. It carries everything v1 carries (same fields, same meaning, same ID rules), distributed over many small files so that no file, and no single line, is large. The golden fixtures in `tests/fixtures/cold-backup-v2/` are real examples of everything below: `ordinary/` uses the default limits and nothing is split; `split/` uses tiny limits so every rule is exercised.
 
-An export lives at `<book folder>/<timestamp>__<slug>.novelstudio/`, using the existing timestamp collision suffix and book-folder identity rules. It contains a root `manifest.json`, readable JSON payloads, `images/` with ordinary asset files, SHA-256 inventory file(s), and a recovery README. Generated relative paths never use untrusted original file names. Asset metadata retains the original name, MIME, byte count, checksum and UUID; the bytes move out of `dataBase64` into files.
+### 9.1 Limits
 
-Every physical file, including the root manifest and checksum inventories, must be at most **67,108,864 bytes (64 MiB)**. Larger logical payloads use numbered parts in explicit order; large manifest collections use referenced index pages, recursively if necessary. Ordinary images remain directly openable. Parts are exact byte slices; concatenation reconstructs the original bytes even when a boundary splits UTF-8. Readers must decode incrementally and must not assemble an oversized logical JSON file into one string.
+| Limit | Value | Meaning |
+|---|---|---|
+| `maxFileBytes` | 67,108,864 (64 MiB) | Every physical file, including the manifest and the checksum pages, is at most this size, measured in encoded bytes. |
+| `maxRecordBytes` | 8,388,608 (8 MiB) | Every line of a `.jsonl` file, newline included, is at most this size. |
+| `maxIndexEntries` | 5,000 | An index page lists at most this many entries. |
 
-### Information that must survive
+The manifest declares the limits it was written with (§9.5). A reader uses the declared values, and refuses a manifest whose limits are outside the bounds above (smaller values are allowed down to 4,096 / 256 / 1; the app only writes smaller ones in tests).
 
-Preserve all v1 book/settings, section hierarchy/order/content/plain text, trash, Codex, maps (including `rawData`), foreshadows, asset metadata/bytes and optional snapshots. Physical partitioning must not change IDs or semantics. A small root manifest identifies the format/version, export metadata, snapshot inclusion, counts, warnings and the inventory roots. Ordered index records identify logical paths, part paths/order/bytes/hashes and entity identity where needed. SHA-256 inventories cover the manifest, index pages and every payload part; checksum inventories do not hash themselves. Verification must also check complete coverage against the manifest/index graph.
+**Size never makes an export fail.** A value over a limit is split (§9.3, §9.4) so a backup can always be written. An export fails only for causes the user can act on: an unavailable or invalid location, a full disk, permissions, or an I/O error.
 
-**Group A deliverable:** replace this outline with exact manifest/index/payload Zod-compatible JSON examples, ordering and framing rules, inventory paging and checksum commands, plus golden fixtures. Include bounded handling of an oversized single entity/string, not only splitting a collection between records. This format work is the first implementation group of M12, not an unscheduled future feature. Freeze it before coding the writer.
+### 9.2 Layout
 
-### Verification, publication and recovery
+```
+<book folder>/2026-10-20_184909Z__my-novel.novelstudio/
+├─ README.txt
+├─ manifest.json
+├─ book.json
+├─ warnings.jsonl                      only if the export noticed problems
+├─ manuscript/
+│  ├─ index.json                       reading order; later pages: index-0002.json, …
+│  ├─ 0001__22290e80/
+│  │  ├─ section.json
+│  │  ├─ text.txt
+│  │  └─ content.jsonl                 absent when the stored formatted text was unreadable
+│  └─ 0002__86da67b3/ …
+├─ trash/                              same layout; deleted-but-recoverable sections
+├─ codex/
+│  ├─ categories.jsonl
+│  └─ entries.jsonl
+├─ maps/
+│  ├─ index.json
+│  └─ 0001__834d26e9/
+│     ├─ map.json
+│     ├─ nodes.jsonl
+│     ├─ edges.jsonl
+│     └─ raw.txt                       only for a map this app could not fully read (MAP-08)
+├─ foreshadows.jsonl
+├─ snapshots.jsonl                     only when snapshots were included
+├─ images/
+│  ├─ index.json
+│  └─ a1b2c3d4-0000-4000-8000-000000000001.png
+├─ blobs/                              only when a string had to move out of a record (§9.4)
+│  └─ 00000001.txt
+├─ SHA256SUMS                          later pages: SHA256SUMS-0002, …
+```
 
-Write and flush a temporary sibling folder, re-read and verify schemas/counts/references/hashes, then rename it to an unused final name. The final manifest and inventories are complete before publication; temporary folders are never accepted as complete exports. Existing backups remain untouched on failure. Unsafe paths, symlinks, duplicate parts, absent parts, unsupported versions and structural corruption fail validation. A hash mismatch for otherwise complete, readable data requires explicit user continuation, preserving COLD-07; export read-back never permits a mismatch override.
+- The folder name is the v1 file name without `.json`: UTC timestamp, the same `-2`, `-3`, … collision suffix, the title slug (§2), and `.novelstudio`. It lives in the same per-book folder as v1 files (§1). A folder still being written is named `.<final name>.partial-<8 hex digits>` (leading dot) and is never a completed backup.
+- **No stored value is a path.** Every path above is built from a number, an asset id or a fixed name. Section and map folders are `<position>__<first 8 characters of the id>`, where `<position>` is the 1-based position in reading order, written with at least four digits (more when the collection has more than 9,999 entries). Titles and original image file names never appear in a path (the original name is kept in `images/index.json`). Paths are always lowercase: an id is lowercased where it becomes part of a path (a restored backup may carry uppercase UUIDs), while records keep the id unchanged.
+- Order is explicit: the order of entries in the index pages (and of lines in the `.jsonl` files) is the order of the book, as in v1.
+- Section trees are stored flat: each index entry has a `depth` (0 = top level). Entry *n* is at most one level deeper than entry *n − 1*, and the first entry has depth 0, so the list is a pre-order walk of the tree.
 
-The finished specification must include: shell verification with `shasum -a 256 -c`; ordered part concatenation; manuscript extraction in reading order; listing/extracting illustrations; and recovery when the app is unavailable. Examples must cover both unsplit and split files. CLI restore/verify accept a v1 file or v2 directory; v1 examples above remain supported.
+### 9.3 Physical files and parts
+
+A *logical file* (such as `manuscript/0003__26363a5c/text.txt`) is stored as one physical file of the same name, or, when its bytes exceed `maxFileBytes`, as parts:
+
+```
+text.txt.part-0001   exactly maxFileBytes bytes
+text.txt.part-0002   exactly maxFileBytes bytes
+text.txt.part-0003   the rest (1 … maxFileBytes bytes)
+```
+
+- Parts are exact byte slices. A boundary may fall in the middle of a UTF-8 character or of a JSONL record. Joining the parts in order (`cat name.part-* > name`) gives back the original bytes.
+- Part numbers have four digits, start at 1 and have no gaps. The plain name and its parts never exist together. A file of 0 bytes is stored as one empty file.
+- Only these may be split: `text.txt`, `*.jsonl`, `raw.txt`, `blobs/*.txt` and image files. `manifest.json`, `book.json`, `section.json`, `map.json`, index pages and checksum pages are never split: their size is bounded by the app's own limits (titles, synopsis, description, map node counts), and index and checksum pages are cut into more pages instead.
+- Wherever a file's size matters, the JSON holds a `FileInfo`: `{ "bytes": <total bytes of the logical file>, "parts": <number of physical files> }`. `parts` is 1 for an unsplit file and equals `ceil(bytes / maxFileBytes)` (at least 1) otherwise.
+
+### 9.4 JSONL files and oversize values
+
+A `.jsonl` file is UTF-8 without a byte-order mark, one JSON value per line, each line ended by `\n`, no blank lines and no pretty-printing (so a newline never occurs inside a record). Each line is at most `maxRecordBytes` bytes including its newline. Records are read one line at a time, so a reader needs memory for one record, never for the file.
+
+When one logical record would not fit, two rules apply, in this order:
+
+**1. Side file (long string).** If the record is over the limit, every string value longer than `maxRecordBytes / 8` bytes (1 MiB by default) is stored in `blobs/<8-digit number>.txt` (UTF-8, exactly the string) and replaced in the record by
+
+```json
+{ "$blob": { "id": 4, "bytes": 15300, "parts": 4 } }
+```
+
+`id` is the file number (`blobs/00000004.txt`), `bytes` its size, `parts` the number of physical files (§9.3). Numbers are assigned per export, 1, 2, 3, … in the order the values are written.
+
+**2. Continuation (long array).** If the record is still over the limit, the array in it that serializes largest (anywhere inside it, with at least two elements) is cut: the first elements stay in the record and the rest follow in the next lines as
+
+```json
+{ "$cont": { "path": ["occurrences"], "items": [ … ] } }
+```
+
+`path` is the way from the start of the record to the array: object keys as strings, array positions as integers. The reader appends `items` to that array. A continuation belongs to the nearest earlier line that is not a continuation, and the file never starts with one. If one appended item is itself too large, it is cut the same way: the item is appended with its own array shortened and the continuation that follows has a longer path, for example `["content", 7, "content"]`, where `7` is the position the item now has. Continuations may carry `$blob` values. Paths refer to the record **as written**: a reader appends all continuations first and only then replaces `$blob` markers by their text.
+
+**Marker words.** An object whose *only* key is `$blob` or `$cont` is a marker. No app data has such an object, but if some did it is written as `{ "$blob": { "literal": <the object> } }` and the reader returns the object unchanged.
+
+Record types of each file are listed in §9.6.
+
+### 9.5 `manifest.json`
+
+Pretty-printed (2 spaces), small and fixed in size. It never lists sections or images; it points at the first page of each collection.
+
+```json
+{
+  "format": "novelstudio.cold-backup",
+  "formatVersion": 2,
+  "exportedAt": "2026-10-20T18:49:09.400Z",
+  "app": { "name": "NovelStudio", "version": "0.1.0", "dbSchemaVersion": 5 },
+  "limits": { "maxFileBytes": 67108864, "maxRecordBytes": 8388608, "maxIndexEntries": 5000 },
+  "snapshotsIncluded": true,
+  "stats": {
+    "sections": 5, "trashedSections": 3, "words": 15, "codexCategories": 9, "codexEntries": 3,
+    "maps": 2, "foreshadows": 2, "occurrences": 5, "assets": 4, "snapshots": 1
+  },
+  "files": {
+    "book":            { "bytes": 680,  "parts": 1 },
+    "manuscript":      { "bytes": 941,  "parts": 1 },
+    "trash":           { "bytes": 574,  "parts": 1 },
+    "maps":            { "bytes": 353,  "parts": 1 },
+    "images":          { "bytes": 1219, "parts": 1 },
+    "codexCategories": { "bytes": 2324, "parts": 1 },
+    "codexEntries":    { "bytes": 1973, "parts": 1 },
+    "foreshadows":     { "bytes": 1589, "parts": 1 },
+    "snapshots":       { "bytes": 357,  "parts": 1 },
+    "warnings":        { "bytes": 110,  "parts": 1 },
+    "inventoryPages": 1
+  }
+}
+```
+
+- `format` and `formatVersion` are checked before anything else (§9.10).
+- `stats` counts the same things as v1 and is compared with what was read.
+- `files.manuscript`, `trash`, `maps` and `images` describe the first index page (`<collection>/index.json`). `snapshots` is `null` unless `snapshotsIncluded`; `warnings` is `null` when the export noticed no problems (v1's `warnings` array, as `warnings.jsonl` with one JSON string per line).
+- `inventoryPages` is the number of checksum pages (§9.8). A missing page is detected by this count.
+- Unlike v1, there is no `_readme` key: `README.txt` is the first thing to open.
+
+### 9.6 Files and records
+
+**`book.json`.** Pretty-printed; exactly the `book` object of v1 (§4.1).
+
+**Index pages** (`manuscript/index.json`, `index-0002.json`, … and the same for `trash`, `maps`, `images`). Pretty-printed:
+
+```json
+{ "page": 1, "entries": [ … ], "next": { "bytes": 452, "parts": 1 } }
+```
+
+`page` counts from 1, `next` describes the file of the next page (`index-<page + 1, four digits>.json`) and is `null` on the last page. A page lists at most `maxIndexEntries` entries and fits one physical file; a new page starts when either limit would be passed. An empty collection has one page with no entries. Entries:
+
+```json
+{ "id": "26363a5c-…", "depth": 2, "kind": "chapter", "displayTitle": "Chapter 1 — Reunion", "dir": "0003__26363a5c" }
+```
+for `manuscript` and `trash` (`dir` is the derived folder name; any other value is invalid),
+
+```json
+{ "id": "834d26e9-…", "title": "Main plot", "template": "plot-tree", "dir": "0001__834d26e9" }
+```
+for `maps`, and
+
+```json
+{ "id": "2e84cc82-…", "fileName": "cover.png", "mime": "image/png", "bytes": 70,
+  "sha256": "4977…", "file": { "bytes": 70, "parts": 1 } }
+```
+
+for `images`. An image is stored as `images/<id>.<ext>` (`png`, `jpg`, `webp` or `gif`, from `mime`), as parts when over the limit. `sha256` is the hash of the whole logical file, and `bytes` its size, as exported: an image whose bytes no longer match the checksum the app recorded is exported as found, with a warning in `warnings.jsonl` (as in v1). In `trash`, the entries are the trashed subtrees in order (by `deletedAt`, then id), each followed by its descendants.
+
+**`section.json`** (in `manuscript/<dir>/` and `trash/<dir>/`). Pretty-printed:
+
+```json
+{
+  "id": "26363a5c-…", "kind": "chapter", "title": "Reunion", "displayTitle": "Chapter 1 — Reunion",
+  "numbered": true, "status": "draft", "synopsis": "", "wordCount": 12,
+  "headerAssetId": "d981f331-…", "rev": 3,
+  "createdAt": "…", "updatedAt": "…",
+  "text":    { "bytes": 61,  "parts": 1 },
+  "content": { "bytes": 335, "parts": 1 },
+  "contentForm": "blocks"
+}
+```
+
+- The fields of v1's `Section` (§4.2) except `plainText`, `content` and `children`.
+- `text` describes `text.txt`: the section's plain text (v1 `plainText`) followed by exactly one `\n`, which a reader removes. The newline keeps `cat` from joining two sections.
+- `content` describes `content.jsonl`, the section's formatted text exactly as stored (v1 `content`). `contentForm` says how it is laid out:
+  - `"blocks"`: the stored object is exactly `{ "type": "doc", "content": [ … ] }` (those two keys, `content` a list). Each line is one top-level block, in order; the reader rebuilds `{ "type": "doc", "content": [ <the lines> ] }`. A document without blocks is an empty file.
+  - `"whole"`: anything else (extra keys, a `content` that is not a list, another root, an old or damaged document). The file has exactly one record: the stored object, unchanged (split by §9.4 if it is long). v1 exported such content as stored and restore decided what to do with it; v2 keeps it the same way, so nothing is lost.
+- `content` and `contentForm` are both `null`, and there is no `content.jsonl`, when the stored formatted text could not be read at all; v1 stored `"content": null` for the same case, with a warning.
+- On the **top** section of a trashed subtree only: `deletedAt` and `originalParentId` (as v1 §4.3).
+
+**`map.json`** (in `maps/<dir>/`). Pretty-printed:
+
+```json
+{
+  "id": "834d26e9-…", "title": "Main plot", "template": "plot-tree",
+  "createdAt": "…", "updatedAt": "…",
+  "view": { "viewport": { "x": -10, "y": 20, "zoom": 0.75 }, "layoutDirection": "LR" },
+  "nodes": { "bytes": 1525, "parts": 1 },
+  "edges": { "bytes": 1078, "parts": 1 },
+  "raw":   { "bytes": 2732, "parts": 1 }
+}
+```
+
+`view` holds every key of v1's `data` except `nodes` and `edges`. `nodes.jsonl` has one node per line and `edges.jsonl` one edge per line, exactly as in `data` (ARCHITECTURE §9). `raw` describes `raw.txt`, the stored JSON text of a map this app version could not fully read (v1 `rawData`, §4.5); it is `null` otherwise. Map position is the order of `maps/index.json`.
+
+**Other JSONL files.** Each line is one record, shaped exactly like the matching v1 object:
+
+| File | Record |
+|---|---|
+| `codex/categories.jsonl` | one category (§4.4), in display order |
+| `codex/entries.jsonl` | one entry (§4.4), ordered by category, then position |
+| `foreshadows.jsonl` | one thread with its `occurrences` (§4.6) |
+| `snapshots.jsonl` | one snapshot (§4.8) |
+| `warnings.jsonl` | one JSON string |
+
+`position` fields inside categories and entries are kept as v1 has them.
+
+### 9.7 Everything v1 holds is kept
+
+| v1 | v2 |
+|---|---|
+| `_readme` | `README.txt` |
+| `format`, `formatVersion`, `exportedAt`, `app`, `stats`, `warnings`, `snapshots` present or `null` | `manifest.json` (+ `warnings.jsonl`, `snapshots.jsonl`) |
+| `book` | `book.json` |
+| `manuscript` (nested `children`) | `manuscript/index*.json` (depth) + one folder per section |
+| a section's `content` | `content.jsonl` (`contentForm` `blocks` or `whole`, §9.6) |
+| `trash` | `trash/` |
+| `codex` | `codex/categories.jsonl`, `codex/entries.jsonl` |
+| `maps` (`data`, `rawData`) | `maps/` (`map.json` with `view`, `nodes.jsonl`, `edges.jsonl`, `raw.txt`) |
+| `foreshadows` | `foreshadows.jsonl` |
+| `assets` (`dataBase64`) | `images/index*.json` + image files |
+
+Restore rebuilds the same document v1 describes, so §5 (restore rules) applies unchanged to a v2 backup: new IDs on collision with every reference rewritten (including `image.attrs.assetId`, `headerAssetId`, `foreshadowAnchor` marks and map links), positions from order, recomputed text and counts, one transaction, a new book. The two golden fixtures read back as exactly the v1 document they were made from.
+
+### 9.8 Checksums: `SHA256SUMS`
+
+`SHA256SUMS` lists every physical file of the folder **except the `SHA256SUMS` pages themselves**, one per line, in `shasum -a 256` format (64 lowercase hex digits, two spaces, the path relative to the backup folder), sorted by path. The manifest, `README.txt`, index pages and each part are listed, so every byte of the backup is covered. The list is cut into pages on line boundaries, each at most `maxFileBytes`: `SHA256SUMS`, then `SHA256SUMS-0002`, … (`manifest.json` counts them in `inventoryPages`).
+
+Check a backup without NovelStudio, inside the backup folder:
+
+```sh
+cat SHA256SUMS* | shasum -a 256 -c
+```
+
+(`SHA256SUMS*` expands to the pages in order. Every line must say `OK`.) The shell check proves each listed file is intact; the app's verifier (`npm run verify:cold -- <folder>`) also proves the list is complete: that no file of the folder is unlisted, no listed file is missing, no part is missing, repeated or out of order, and that the structure matches the manifest.
+
+### 9.9 `README.txt` (exact)
+
+```
+NovelStudio cold backup (folder format, version 2).
+This folder is a complete, self-contained copy of one book. Nothing here needs NovelStudio to be read.
+- manifest.json describes the backup; book.json holds the book details and settings.
+- manuscript/ lists the sections in reading order (index.json). Each numbered folder is one section:
+  text.txt is its readable text, content.jsonl is the same text with formatting (one block per line).
+  Print the whole manuscript in order with: cat manuscript/*/text.txt*
+  (the * also picks up text.txt.part-0001, ... of a text file over 64 MiB, in the right order).
+- trash/ holds deleted-but-recoverable sections in the same layout.
+- codex/ holds characters and worldbuilding, maps/ the story diagrams, foreshadows.jsonl the setup/payoff threads.
+- images/ holds the pictures as ordinary files; images/index.json lists their original names.
+  Sections refer to images by asset id ('image' blocks in content.jsonl, 'headerAssetId' in section.json).
+- A file over 64 MiB is stored in parts. Join them in order, into a file outside this folder: cat name.part-* > ~/name
+- Check that nothing is missing or changed, inside this folder: cat SHA256SUMS* | shasum -a 256 -c
+- Restore with NovelStudio: Library > New > Import, or `npm run restore:cold -- <this folder>`.
+- Format specification: docs/COLD_BACKUP_FORMAT.md in the NovelStudio repository.
+```
+
+### 9.10 Reading rules, versions and safety
+
+1. Read `manifest.json` first. Refuse anything whose `format` is not `novelstudio.cold-backup`; a `formatVersion` newer than the app knows is refused (`UNSUPPORTED_FORMAT_VERSION`) before anything is read further or changed. A *file* with `formatVersion: 1` is read as v1 (§5); a *folder* with `formatVersion: 2` as described here. Any other combination is refused.
+2. A reader accepts only the paths of §9.2–9.4 and never follows a symbolic link (a link anywhere in the folder, or a folder that is itself a link, stops reading before any file is opened). The one file it ignores is Finder's `.DS_Store` when it is a regular file; it is never part of a backup and never read (a `.DS_Store` link is refused like any link). Every file is opened without following a link, so a file replaced by a link after the folder was scanned is refused too. All text, JSON included, must be valid UTF-8 (invalid bytes are a structural problem, never replaced), and a leading U+FEFF is part of the text, not a byte-order mark to drop. Ids are unique exactly as stored; image ids must also be unique ignoring letter case, because an image's file name is its id. A path with `..`, an absolute path, a backslash, an unknown name, a part number on a file that is never split, or part `0000` makes the backup invalid; so do duplicate, missing or out-of-order parts, and a file that exists both whole and in parts.
+3. Checksum mismatches on otherwise complete and readable data warn and ask before continuing, as in v1 (§5 rule 1). Structural problems (missing parts, unsafe paths, unsupported version, unreadable structure, a file the checksum list does not name or a listed file that is missing) can never be overridden. The verifier reports every problem with its kind, `checksum` or `structure`; a changed file that also breaks the structure (for example JSON that no longer parses) reports both and is therefore not overridable. A restore reads only the bytes the verification read: a file that changes in between (even with a matching new `SHA256SUMS` line) stops the restore, and no override applies.
+4. Restore and verification process records one line at a time and never join a whole backup, a whole logical file or a whole `.jsonl` file into one string. A single value too long for a record is read from its side file; the largest string held at once is the largest single value the app itself stores.
+5. Unknown *additional* keys in a pretty JSON file follow §8 (an optional key with a default keeps the version). A renamed, removed or re-purposed key, or a changed rule above, needs `formatVersion: 3` and an upgrader.
+
+### 9.11 Publication and failure
+
+Export reads the database in one consistent snapshot, writes into a new `.<name>.partial-<hex>` sibling folder of the final name, flushes every file, validates schemas, references, counts and part sizes, re-reads and hashes every physical file against the inventory, and only then renames the folder to its final name and flushes the parent. Existing exports are never touched. While it runs, permanently deleting that book in the same app is refused (`BOOK_EXPORT_RUNNING`). A purge by another process (the command line next to the running app) cannot be refused that way; if an image the snapshot lists is then missing and the book is gone, the export fails instead of publishing the book without its pictures. A failure leaves previous exports and the book's last-backup time unchanged and removes only this export's own partial folder (and the cold backup or book folders this export created). A partial folder left by a crash is never counted as a backup and never removed automatically.
+
+### 9.12 Recovering without the app
+
+Run these inside the backup folder. They work for unsplit and split backups alike (`jq` from Homebrew). Write any output **outside** the folder (the examples use `~/`): an extra file inside makes the backup fail its own check, because verification also refuses files the format does not list.
+
+Check that nothing is missing or changed:
+
+```sh
+cat SHA256SUMS* | shasum -a 256 -c
+```
+
+Print the manuscript in reading order, with titles:
+
+```sh
+jq -rs 'sort_by(.page) | .[].entries[] | "\(.dir)\t\(.displayTitle)"' manuscript/index*.json |
+  while IFS=$'\t' read -r dir title; do
+    printf '\n\n## %s\n\n' "$title"
+    cat manuscript/"$dir"/text.txt*
+  done > ~/manuscript.txt
+```
+
+(`text.txt*` also picks up `text.txt.part-0001`, … in order. For the trash, use `trash` instead of `manuscript`. `jq -s` reads every index page and `sort_by(.page)` puts them in order, because the file name `index-0002.json` sorts before `index.json`.)
+
+List the images, and open or rebuild one:
+
+```sh
+jq -rs 'sort_by(.page) | .[].entries[] | "\(.id)  \(.fileName)  \(.mime)  parts=\(.file.parts)"' images/index*.json
+
+open images/<id>.png                          # an unsplit image is an ordinary file
+cat images/<id>.png.part-* > ~/cover.png      # a split image: join the parts
+```
+
+Read the formatted text of one section (each line is one block; long text may be a `$blob` reference to `blobs/NNNNNNNN.txt`, and a block too long for one line continues in `$cont` lines, §9.4):
+
+```sh
+cat manuscript/0003__26363a5c/content.jsonl* | jq -c .
+```
+
+List the characters and their fields:
+
+```sh
+cat codex/categories.jsonl | jq -r 'select(.name == "Characters") | .id' | while read -r cid; do
+  cat codex/entries.jsonl* | jq -r --arg cid "$cid" 'select(.categoryId == $cid)
+    | "\n# " + .title + "\n" + ([.fields[] | "- " + .label + ": " + (.value | tostring)] | join("\n"))'
+done
+```
+
+A field value that is too long for a record shows as a `$blob` object; its text is in the named `blobs/` file.
+
+Any language with a JSON parser can do the same; the structure above is all you need. Restore with NovelStudio: Library > New > Import (choose the folder), or `npm run restore:cold -- <folder>`.
 
 ## 10. Scheduled private-note extension (M13; not implemented)
 

@@ -1,0 +1,71 @@
+{
+  "format": "novelstudio.cold-backup",
+  "formatVersion": 2,
+  "exportedAt": "2026-10-20T18:49:09.400Z",
+  "app": {
+    "name": "NovelStudio",
+    "version": "0.1.0",
+    "dbSchemaVersion": 5
+  },
+  "limits": {
+    "maxFileBytes": 4096,
+    "maxRecordBytes": 1024,
+    "maxIndexEntries": 2
+  },
+  "snapshotsIncluded": true,
+  "stats": {
+    "sections": 5,
+    "trashedSections": 3,
+    "words": 3433,
+    "codexCategories": 9,
+    "codexEntries": 3,
+    "maps": 2,
+    "foreshadows": 2,
+    "occurrences": 14,
+    "assets": 4,
+    "snapshots": 1
+  },
+  "files": {
+    "book": {
+      "bytes": 680,
+      "parts": 1
+    },
+    "manuscript": {
+      "bytes": 452,
+      "parts": 1
+    },
+    "trash": {
+      "bytes": 431,
+      "parts": 1
+    },
+    "maps": {
+      "bytes": 353,
+      "parts": 1
+    },
+    "images": {
+      "bytes": 665,
+      "parts": 1
+    },
+    "codexCategories": {
+      "bytes": 2324,
+      "parts": 1
+    },
+    "codexEntries": {
+      "bytes": 1994,
+      "parts": 1
+    },
+    "foreshadows": {
+      "bytes": 3794,
+      "parts": 1
+    },
+    "snapshots": {
+      "bytes": 357,
+      "parts": 1
+    },
+    "warnings": {
+      "bytes": 110,
+      "parts": 1
+    },
+    "inventoryPages": 2
+  }
+}

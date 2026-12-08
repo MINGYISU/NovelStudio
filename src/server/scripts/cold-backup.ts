@@ -5,8 +5,9 @@ import { ApiError } from '../errors.ts';
 import { ColdBackupService } from '../services/cold-backup.ts';
 
 // `npm run backup:cold -- [--book <id>] [--out <dir>] [--include-snapshots]`
-// Without NODE_ENV=production or NOVEL_DATA_DIR this uses ./.data-dev, never the real data directory.
-try {
+// Writes one v2 backup folder per book. Without NODE_ENV=production or NOVEL_DATA_DIR this uses
+// ./.data-dev, never the real data directory.
+async function main(): Promise<void> {
   const { values } = parseArgs({
     options: {
       book: { type: 'string' },
@@ -29,13 +30,13 @@ try {
       includeSnapshots: values['include-snapshots'] ? true : undefined,
     };
     if (values.book) {
-      const result = service.exportBook(values.book, options);
-      console.log(`${result.title}: ${result.file}`);
+      const result = await service.exportBook(values.book, options);
+      console.log(`${result.title}: ${result.folder}`);
       for (const w of result.warnings) console.warn(`  warning: ${w}`);
     } else {
-      for (const r of service.exportAll(options).results) {
+      for (const r of (await service.exportAll(options)).results) {
         if (r.ok) {
-          console.log(`${r.title}: ${r.result.file}`);
+          console.log(`${r.title}: ${r.result.folder}`);
           for (const w of r.result.warnings) console.warn(`  warning: ${w}`);
         } else {
           failed = true;
@@ -47,10 +48,12 @@ try {
     store.close();
   }
   if (failed) process.exit(1);
-} catch (err) {
+}
+
+main().catch((err: unknown) => {
   console.error(
     err instanceof DataDirError || err instanceof ApiError ? `${(err as Error).message}` : err,
   );
   if (err instanceof ApiError) console.error(`(${err.code})`);
   process.exit(1);
-}
+});

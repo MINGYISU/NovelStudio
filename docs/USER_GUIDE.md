@@ -430,9 +430,9 @@ If an export warns that some text has not saved, choose **Cancel**, preserve the
 
 ## Keep a separate backup
 
-Autosave keeps your working copy up to date. A **cold backup** is a separate file containing a whole book, including its manuscript, trashed sections, character notes, maps, clues, and pictures. You can use it to bring the book back later.
+Autosave keeps your working copy up to date. A **cold backup** is a separate **folder** containing a whole book, including its manuscript, trashed sections, character notes, maps, clues, and pictures. The text is in ordinary text and JSON files and the pictures are ordinary picture files, so you can read the book even without NovelStudio (the folder’s `README.txt` explains how). You can use it to bring the book back later.
 
-Because a cold backup is one file, a book’s pictures can total about 300 MB at most. A book over that limit is not backed up and says how large its pictures are; the insert-image dialog already warns once the pictures pass 200 MB. Remove pictures you no longer need from the text, or keep them smaller.
+There is no limit on how many pictures a book can have: very large files are split into parts automatically. Backups made by earlier versions of NovelStudio are single `.novelstudio.json` files; they still work for importing and checking.
 
 ### Choose a backup folder
 
@@ -451,9 +451,9 @@ The folder cannot be inside NovelStudio’s own app or data folders. If **Choose
 1. Open the book’s **Book menu → Export cold backup…**. The book card’s menu in the Library offers this too.
 2. Use the saved location, or choose **Another folder, just this once**.
 3. Decide whether to include snapshots, then click **Export**.
-4. Wait for the result to say **Verified** and show the file location. Read any warnings before closing the dialog.
+4. Wait for the result to say **Verified** and show the folder location. Read any warnings before closing the dialog.
 
-A cold backup is written to the selected folder; it is not a normal browser download. Keep the `.novelstudio.json` file and its matching `.sha256` file together. The second file helps the app check that the backup has not changed or become damaged.
+A cold backup is written to the selected folder; it is not a normal browser download. Each export is one folder named with the date and time, for example `2026-10-20_184909Z__My-Novel.novelstudio`. Keep the whole folder together: its `SHA256SUMS` file lets NovelStudio, or the command `cat SHA256SUMS* | shasum -a 256 -c` run inside the folder, check that no file has changed or gone missing (a large backup has more than one `SHA256SUMS` file, hence the `*`). Do not save anything else into a backup folder: an extra file makes it fail that check. While a backup is being written it is in a hidden folder whose name starts with a dot; that folder only gets its final name once it has been checked, and an earlier backup is never overwritten.
 
 For every book at once, use **Settings → Export all books…**, or the same command in the Library menu. Check each book’s result: one book can succeed while another fails.
 
@@ -475,7 +475,7 @@ Choose the smallest recovery that solves the problem:
 | You need older text from one chapter. | That chapter’s **Snapshots**. |
 | You moved a section to Trash. | **Trash** at the bottom of the manuscript list. |
 | You moved a whole book to Trash. | **Trash** in the Library. |
-| You need a book from a separate backup file. | **New → Import cold backup…** in the Library. |
+| You need a book from a separate backup. | **New → Import cold backup…** in the Library. |
 | You need to roll the entire library back. | **Automatic database backups** in Settings; read the warning below first. |
 
 ### Bring back an earlier version of a chapter
@@ -509,16 +509,16 @@ Avoid **Delete permanently** unless you mean to remove the book for good. It req
 ### Restore a book from a cold backup
 
 1. In the Library, choose **New → Import cold backup…**.
-2. Select the `.novelstudio.json` backup file.
-3. If you have the matching `.sha256` file, select it under **Checksum file** too.
+2. Leave **Backup folder** selected and type or paste the folder’s full location (for example `/Volumes/Backup/NovelStudio/My-Novel__1a2b3c4d/2026-10-20_184909Z__My-Novel.novelstudio`), or click **Choose…** if it is available. Pick the dated folder itself, not the folder that holds all of a book’s backups.
+3. For a backup file made by an earlier version, choose **Older single-file backup (.novelstudio.json)** instead, select the file, and if you have the matching `.sha256` file select it under **Checksum file** too.
 4. Click **Import** and read the result, including any warnings.
 5. Click **Open book** and check its chapters, notes, and pictures.
 
-![Import a cold backup, with separate controls for the backup file and optional checksum file.](images/user-guide/17-restore-book.jpg)
+![Import a cold backup: Backup folder is selected and the folder’s location is filled in, with Choose… beside it.](images/user-guide/17-restore-book.jpg)
 
 This creates a **new book** and leaves your existing books unchanged. If a book with the same title already exists, the restored copy receives a dated suffix. Keep both until you have checked the restored one.
 
-If the checksum does not match, choose **Cancel** and try another backup copy. **Import anyway** bypasses that warning; it does not repair the file. If any content could not be restored, keep the original backup and review the reported warnings before relying on the recovered book.
+If the checksum does not match (a file in the folder was changed), choose **Cancel** and try another backup copy. **Import anyway** bypasses that warning; it does not repair the file. A folder with a missing, extra, or unreadable file, or one made by a newer NovelStudio, is refused with a message, and **Import anyway** is not offered. If any content could not be restored, keep the original backup and review the reported warnings before relying on the recovered book.
 
 ### Roll back the whole library
 

@@ -1,0 +1,18 @@
+{
+  "page": 1,
+  "entries": [
+    {
+      "id": "834d26e9-55cc-4cfe-ba02-0b11eebd0309",
+      "title": "Main plot",
+      "template": "plot-tree",
+      "dir": "0001__834d26e9"
+    },
+    {
+      "id": "b198ccf8-31c8-4656-8384-569083a50ae0",
+      "title": "Scratch",
+      "template": "blank",
+      "dir": "0002__b198ccf8"
+    }
+  ],
+  "next": null
+}

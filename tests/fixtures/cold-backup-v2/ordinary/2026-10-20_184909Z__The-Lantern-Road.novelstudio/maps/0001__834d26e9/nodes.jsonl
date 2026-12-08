@@ -1,0 +1,8 @@
+{"id":"3b6e9df0-cbe7-48a4-bda1-9259d58c3053","position":{"x":390,"y":0},"data":{"title":"Premise","description":"","color":"#5b4a8a","storyTime":"","links":[{"type":"node","id":"26363a5c-31dd-42e5-b946-663caa552f63"},{"type":"node","id":"6d6fd2f3-e72b-49f3-941f-9031090d9318"},{"type":"codex","id":"2d29dfd7-0d0a-45c5-b141-d3f19ab3af7e"}]}}
+{"id":"452be4e9-3a27-410d-b178-4e4d6da37098","position":{"x":0,"y":166},"data":{"title":"Setup","description":"她没有抬头。","color":"#3d8b5a","storyTime":"Spring 1923","links":[]}}
+{"id":"0e409091-0233-4450-ae69-5b377b1c8699","position":{"x":321,"y":-45},"data":{"title":"Inciting incident","description":"","color":"#3d8b5a","storyTime":"","links":[]}}
+{"id":"63ffe6a6-46e5-4578-8aa4-533c05f7dfc7","position":{"x":390,"y":166},"data":{"title":"Confrontation","description":"","color":"#c0841a","storyTime":"","links":[]}}
+{"id":"adbe041b-86a5-4919-97d0-850bb4340eef","position":{"x":260,"y":332},"data":{"title":"Midpoint","description":"","color":"#c0841a","storyTime":"","links":[]}}
+{"id":"e32d4a34-9bab-4dae-91c8-7f9f4904441d","position":{"x":520,"y":332},"data":{"title":"Crisis","description":"","color":"#c0841a","storyTime":"","links":[]}}
+{"id":"c4852e34-1870-461f-ae00-9062c3af241b","position":{"x":780,"y":166},"data":{"title":"Resolution","description":"","color":"#b3402f","storyTime":"","links":[]}}
+{"id":"068e8ce1-4aad-4892-beb6-1ade1b3cea86","position":{"x":780,"y":332},"data":{"title":"Climax","description":"","color":"#b3402f","storyTime":"","links":[]}}

@@ -1,0 +1,25 @@
+{
+  "id": "6d6fd2f3-e72b-49f3-941f-9031090d9318",
+  "kind": "chapter",
+  "title": "Cut chapter",
+  "displayTitle": "Cut chapter",
+  "numbered": true,
+  "status": "draft",
+  "synopsis": "",
+  "wordCount": 2,
+  "headerAssetId": null,
+  "rev": 1,
+  "createdAt": "2026-12-08T01:54:22.850Z",
+  "updatedAt": "2026-12-08T01:54:22.875Z",
+  "text": {
+    "bytes": 15,
+    "parts": 1
+  },
+  "content": {
+    "bytes": 177,
+    "parts": 1
+  },
+  "contentForm": "blocks",
+  "deletedAt": "2026-12-08T01:54:22.881Z",
+  "originalParentId": "86da67b3-ed93-4fab-baa2-ae18da8bb9a0"
+}

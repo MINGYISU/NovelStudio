@@ -1,10 +1,14 @@
 import { execFileSync } from 'node:child_process';
-import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { seedBook, seedText } from './helpers.ts';
+
+const V1_FIXTURE = path.resolve(
+  import.meta.dirname,
+  '../fixtures/cold-backup-v1/2026-10-20_184909Z__The-Lantern-Road.novelstudio.json',
+);
 
 let tmp: string;
 
@@ -47,30 +51,69 @@ test.describe('cold backup', () => {
     await dialog.getByRole('button', { name: 'Close' }).click();
     await expect(thisCard.getByTestId('backup-badge')).toContainText('Backed up');
 
-    const folder = path.join(
+    const bookFolder = path.join(
       tmp,
       fs.readdirSync(tmp).find((n) => n.startsWith('E2E-cold-export__'))!,
     );
-    const files = fs.readdirSync(folder);
-    const json = files.find((n) => n.endsWith('.novelstudio.json'))!;
-    expect(files).toContain(`${json}.sha256`);
-
-    const bytes = fs.readFileSync(path.join(folder, json));
-    const sidecar = fs.readFileSync(path.join(folder, `${json}.sha256`), 'utf8');
-    expect(sidecar).toBe(`${crypto.createHash('sha256').update(bytes).digest('hex')}  ${json}\n`);
+    const backups = fs.readdirSync(bookFolder);
+    expect(backups).toHaveLength(1);
+    expect(backups[0]).toMatch(/^\d{4}-\d{2}-\d{2}_\d{6}Z__E2E-cold-export\.novelstudio$/);
+    const folder = path.join(bookFolder, backups[0]!);
+    expect(fs.readdirSync(folder)).toEqual(
+      expect.arrayContaining([
+        'README.txt',
+        'manifest.json',
+        'book.json',
+        'SHA256SUMS',
+        'manuscript',
+      ]),
+    );
+    expect(fs.readFileSync(path.join(folder, 'README.txt'), 'utf8')).toMatch(
+      /^NovelStudio cold backup/,
+    );
     if (process.platform === 'darwin') {
       // The documented manual check, run for real.
-      execFileSync('shasum', ['-a', '256', '-c', `${json}.sha256`], { cwd: folder });
+      execFileSync('shasum', ['-a', '256', '-c', 'SHA256SUMS'], { cwd: folder });
     }
-    const doc = JSON.parse(bytes.toString('utf8')) as {
-      _readme: string;
-      manuscript: { displayTitle: string; plainText: string }[];
-    };
-    expect(doc._readme).toMatch(/^NovelStudio cold backup/);
-    expect(doc.manuscript[0]).toMatchObject({
-      displayTitle: 'Chapter 1 — Only chapter',
-      plainText: 'Made-up words for the backup.',
+    const section = fs
+      .readdirSync(path.join(folder, 'manuscript'))
+      .find((n) => !n.endsWith('.json'))!;
+    expect(fs.readFileSync(path.join(folder, 'manuscript', section, 'text.txt'), 'utf8')).toBe(
+      'Made-up words for the backup.\n',
+    );
+    const index = JSON.parse(
+      fs.readFileSync(path.join(folder, 'manuscript', 'index.json'), 'utf8'),
+    ) as { entries: { displayTitle: string }[] };
+    expect(index.entries[0]).toMatchObject({ displayTitle: 'Chapter 1 — Only chapter' });
+  });
+
+  test('"Verify latest backups" checks the newest v2 folder and shows a problem when a file changed', async ({
+    page,
+    request,
+  }) => {
+    const book = await seedBook(request, 'E2E cold verify', async (add) => {
+      await add('c1', 'chapter', null, 'Check me');
     });
+    await seedText(request, book.nodes.c1!.id, 'Words to be checked later.');
+    const exported = await request.post(`/api/books/${book.id}/cold-backup`, {
+      data: { dir: tmp },
+    });
+    const { result } = (await exported.json()) as { result: { folder: string } };
+
+    await page.goto('/settings');
+    await page.getByRole('button', { name: 'Verify latest backups' }).click();
+    const results = page.getByLabel('Verification results');
+    await expect(results).toContainText('OK');
+    await expect(results).toContainText(result.folder);
+
+    const section = fs
+      .readdirSync(path.join(result.folder, 'manuscript'))
+      .find((n) => !n.endsWith('.json'))!;
+    const text = path.join(result.folder, 'manuscript', section, 'text.txt');
+    fs.writeFileSync(text, fs.readFileSync(text, 'utf8').replace('Words', 'Wards'));
+    await page.getByRole('button', { name: 'Verify latest backups' }).click();
+    await expect(results).toContainText('Problem');
+    await expect(results).toContainText('does not match its checksum');
   });
 
   test('exporting to a missing folder fails clearly and writes nothing', async ({
@@ -95,7 +138,7 @@ test.describe('cold backup', () => {
     expect(fs.readdirSync(tmp)).toEqual([]);
   });
 
-  test('imports a backup file as a new book, and offers "Import anyway" for a bad checksum', async ({
+  test('imports a backup folder as a new book, and offers "Import anyway" for a changed file', async ({
     page,
     request,
   }) => {
@@ -107,16 +150,15 @@ test.describe('cold backup', () => {
       data: { dir: tmp },
     });
     expect(exported.ok()).toBe(true);
-    const { result } = (await exported.json()) as {
-      result: { file: string; checksumFile: string };
-    };
+    const { result } = (await exported.json()) as { result: { folder: string } };
 
     await page.goto('/');
     await page.getByRole('button', { name: 'New' }).click();
     await page.getByRole('menuitem', { name: 'Import cold backup…' }).click();
     const dialog = page.getByRole('dialog');
-    await dialog.getByLabel('Backup file').setInputFiles(result.file);
-    await dialog.getByLabel('Checksum file').setInputFiles(result.checksumFile);
+    await dialog
+      .getByRole('textbox', { name: 'Backup folder (absolute path)' })
+      .fill(result.folder);
     await dialog.getByRole('button', { name: 'Import', exact: true }).click();
     await expect(dialog.getByRole('status')).toContainText('Imported “E2E cold import (restored');
     await dialog.getByRole('button', { name: 'Open book' }).click();
@@ -125,18 +167,77 @@ test.describe('cold backup', () => {
     ).toBeVisible();
     await expect(page.getByLabel('Manuscript')).toContainText('Keep me');
 
-    const tampered = path.join(tmp, 'tampered.novelstudio.json');
-    fs.writeFileSync(tampered, fs.readFileSync(result.file, 'utf8').replace('Keep me', 'Kept me'));
-    fs.writeFileSync(`${tampered}.sha256`, fs.readFileSync(result.checksumFile));
+    // One changed letter: the folder no longer matches SHA256SUMS, so the app asks first.
+    const section = fs
+      .readdirSync(path.join(result.folder, 'manuscript'))
+      .find((n) => !n.endsWith('.json'))!;
+    const text = path.join(result.folder, 'manuscript', section, 'text.txt');
+    fs.writeFileSync(text, fs.readFileSync(text, 'utf8').replace('Words', 'Wards'));
     await page.goto('/');
     await page.getByRole('button', { name: 'New' }).click();
     await page.getByRole('menuitem', { name: 'Import cold backup…' }).click();
     const again = page.getByRole('dialog');
-    await again.getByLabel('Backup file').setInputFiles(tampered);
-    await again.getByLabel('Checksum file').setInputFiles(`${tampered}.sha256`);
+    await again.getByRole('textbox', { name: 'Backup folder (absolute path)' }).fill(result.folder);
+    await again.getByRole('button', { name: 'Import', exact: true }).click();
+    await expect(again.getByRole('alert')).toContainText('does not match');
+
+    // Choosing another backup clears the warning, so "Import anyway" never carries over to it.
+    const field = again.getByRole('textbox', { name: 'Backup folder (absolute path)' });
+    await field.fill(`${result.folder}-other`);
+    await expect(again.getByRole('button', { name: 'Import anyway' })).toHaveCount(0);
+    await expect(again.getByRole('alert')).toHaveCount(0);
+    await field.fill(result.folder);
+    await again.getByRole('button', { name: 'Import', exact: true }).click();
+    await expect(again.getByRole('alert')).toContainText('does not match');
+
+    await again.getByRole('button', { name: 'Import anyway' }).click();
+    await expect(again.getByRole('status')).toContainText(
+      'The backup did not match its checksums. It was imported anyway',
+    );
+  });
+
+  test('a folder that is not a backup is refused with a clear message', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'New' }).click();
+    await page.getByRole('menuitem', { name: 'Import cold backup…' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('textbox', { name: 'Backup folder (absolute path)' }).fill(tmp);
+    await dialog.getByRole('button', { name: 'Import', exact: true }).click();
+    await expect(dialog.getByRole('alert')).toContainText('manifest.json is missing');
+    await expect(dialog.getByRole('button', { name: 'Import anyway' })).toHaveCount(0);
+  });
+
+  test('imports an older single-file backup (v1) and still offers "Import anyway" for a bad checksum', async ({
+    page,
+  }) => {
+    const sidecar = path.join(tmp, 'v1.novelstudio.json.sha256');
+    const copy = path.join(tmp, 'v1.novelstudio.json');
+    fs.copyFileSync(V1_FIXTURE, copy);
+
+    await page.goto('/');
+    await page.getByRole('button', { name: 'New' }).click();
+    await page.getByRole('menuitem', { name: 'Import cold backup…' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('radio', { name: /Older single-file backup/ }).check();
+    await dialog.getByLabel('Backup file').setInputFiles(copy);
+    await dialog.getByRole('button', { name: 'Import', exact: true }).click();
+    await expect(dialog.getByRole('status')).toContainText('Imported “The Lantern Road');
+    await dialog.getByRole('button', { name: 'Close' }).click();
+
+    // A sidecar that names another hash is a mismatch the person can override.
+    fs.writeFileSync(sidecar, `${'0'.repeat(64)}  v1.novelstudio.json\n`);
+    await page.goto('/');
+    await page.getByRole('button', { name: 'New' }).click();
+    await page.getByRole('menuitem', { name: 'Import cold backup…' }).click();
+    const again = page.getByRole('dialog');
+    await again.getByRole('radio', { name: /Older single-file backup/ }).check();
+    await again.getByLabel('Backup file').setInputFiles(copy);
+    await again.getByLabel('Checksum file').setInputFiles(sidecar);
     await again.getByRole('button', { name: 'Import', exact: true }).click();
     await expect(again.getByRole('alert')).toContainText('does not match');
     await again.getByRole('button', { name: 'Import anyway' }).click();
-    await expect(again.getByRole('status')).toContainText('checksum');
+    await expect(again.getByRole('status')).toContainText(
+      'The backup did not match its checksums. It was imported anyway',
+    );
   });
 });
