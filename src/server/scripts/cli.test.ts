@@ -19,6 +19,12 @@ afterEach(async () => {
   await h.cleanup();
 });
 
+/** The one v2 backup folder inside `<out>/<book folder>/`. */
+function backupFolderIn(out: string): string {
+  const bookFolder = path.join(out, fs.readdirSync(out)[0]!);
+  return path.join(bookFolder, fs.readdirSync(bookFolder)[0]!);
+}
+
 /** Runs a CLI script against a temp data dir; NODE_ENV=test means the real data dir is refused. */
 function run(script: string, args: string[], dataDir = h.dataDir) {
   const result = spawnSync(
@@ -33,7 +39,7 @@ function run(script: string, args: string[], dataDir = h.dataDir) {
 }
 
 describe('cold backup CLI (COLD-07)', () => {
-  it('exports, verifies and restores into a fresh data directory', async () => {
+  it('exports a v2 folder, verifies it and restores it into a fresh data directory', async () => {
     const book = await h.createBook('CLI Novel');
     const node = await h.createNode(book.id, 'chapter', null, 'One');
     await h.saveContent(node.id, paragraphs('Hello from the command line.'), 0);
@@ -41,27 +47,68 @@ describe('cold backup CLI (COLD-07)', () => {
 
     const exported = run('cold-backup.ts', ['--book', book.id, '--out', out]);
     expect(exported.code, exported.out).toBe(0);
-    const folder = path.join(out, fs.readdirSync(out)[0]!);
-    const file = path.join(
-      folder,
-      fs.readdirSync(folder).find((n) => n.endsWith('.json'))!,
-    );
+    const folder = backupFolderIn(out);
+    expect(exported.out).toContain(folder);
 
-    const verified = run('verify-cold.ts', [file]);
+    const verified = run('verify-cold.ts', [folder]);
     expect(verified.code, verified.out).toBe(0);
+    expect(verified.out).toContain('checksum: ok');
     expect(verified.out).toContain('OK');
 
     const freshDir = path.join(h.tmp, 'fresh-data');
-    const restored = run('restore-cold.ts', [file, '--data-dir', freshDir], freshDir);
+    const restored = run('restore-cold.ts', [folder, '--data-dir', freshDir], freshDir);
     expect(restored.code, restored.out).toBe(0);
     expect(restored.out).toContain('CLI Novel');
     expect(fs.existsSync(path.join(freshDir, 'novelstudio.db'))).toBe(true);
 
+    // One changed letter: the folder no longer matches SHA256SUMS. Verify fails, restore asks for the flag.
+    const text = path.join(
+      folder,
+      'manuscript',
+      fs.readdirSync(path.join(folder, 'manuscript'))[0]!,
+    );
+    const file = path.join(text, 'text.txt');
     fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('command line', 'command lime'));
-    expect(run('verify-cold.ts', [file]).code).toBe(1);
-    const refused = run('restore-cold.ts', [file, '--data-dir', path.join(h.tmp, 'other-data')]);
+    const failed = run('verify-cold.ts', [folder]);
+    expect(failed.code).toBe(1);
+    expect(failed.out).toContain('checksum: mismatch');
+    const otherData = path.join(h.tmp, 'other-data');
+    const refused = run('restore-cold.ts', [folder, '--data-dir', otherData]);
     expect(refused.code).toBe(1);
     expect(refused.out).toContain('--ignore-checksum');
+    const forced = run(
+      'restore-cold.ts',
+      [folder, '--data-dir', otherData, '--ignore-checksum'],
+      otherData,
+    );
+    expect(forced.code, forced.out).toBe(0);
+    expect(forced.out).toContain('restored anyway');
+  }, 90_000);
+
+  it('still verifies and restores a v1 file (the format is read forever)', () => {
+    const v1 = path.join(
+      SCRIPTS,
+      '../../../tests/fixtures/cold-backup-v1/2026-10-20_184909Z__The-Lantern-Road.novelstudio.json',
+    );
+    const verified = run('verify-cold.ts', [v1]);
+    expect(verified.code, verified.out).toBe(0);
+    expect(verified.out).toContain('OK');
+    const freshDir = path.join(h.tmp, 'fresh-v1');
+    const restored = run('restore-cold.ts', [v1, '--data-dir', freshDir], freshDir);
+    expect(restored.code, restored.out).toBe(0);
+    expect(restored.out).toContain('The Lantern Road');
+  }, 60_000);
+
+  it('refuses a folder that is not a backup, with exit code 1 and nothing restored', () => {
+    const empty = path.join(h.tmp, 'empty');
+    fs.mkdirSync(empty);
+    const verified = run('verify-cold.ts', [empty]);
+    expect(verified.code).toBe(1);
+    expect(verified.out).toContain('manifest.json is missing');
+    const freshDir = path.join(h.tmp, 'fresh-empty');
+    const restored = run('restore-cold.ts', [empty, '--data-dir', freshDir], freshDir);
+    expect(restored.code).toBe(1);
+    expect(restored.out).toContain('INVALID_BACKUP');
   }, 60_000);
 
   it('fails clearly and writes nothing when the output folder is missing', async () => {
@@ -87,11 +134,7 @@ describe('scripts while a hot backup restore is pending (HOT-02)', () => {
     const book = await h.createBook('Pending Novel');
     const exported = run('cold-backup.ts', ['--book', book.id, '--out', out]);
     expect(exported.code, exported.out).toBe(0);
-    const folder = path.join(out, fs.readdirSync(out)[0]!);
-    return path.join(
-      folder,
-      fs.readdirSync(folder).find((n) => n.endsWith('.json'))!,
-    );
+    return backupFolderIn(out);
   }
   function stage(): void {
     const name = path.basename(createHotBackup(h.store.db, h.store.paths.backupsDir));

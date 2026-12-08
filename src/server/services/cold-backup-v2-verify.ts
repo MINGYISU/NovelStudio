@@ -39,6 +39,7 @@ import { FolderReader, V2ReadError, type IssueKind } from './cold-backup-v2-read
 export interface V2Issue {
   kind: IssueKind;
   message: string;
+  code?: 'UNSUPPORTED_FORMAT_VERSION';
 }
 
 export interface VerifyV2Result {
@@ -77,8 +78,8 @@ const emptyStats = (): ColdBackupStats => ({
  */
 export async function verifyColdBackupV2(folder: string): Promise<VerifyV2Result> {
   const issues: V2Issue[] = [];
-  const add = (kind: IssueKind, message: string) => {
-    if (issues.length < MAX_ISSUES) issues.push({ kind, message });
+  const add = (kind: IssueKind, message: string, code?: V2Issue['code']) => {
+    if (issues.length < MAX_ISSUES) issues.push(code ? { kind, message, code } : { kind, message });
   };
   const finish = (
     checksum: VerifyV2Result['checksum'],
@@ -104,7 +105,11 @@ export async function verifyColdBackupV2(folder: string): Promise<VerifyV2Result
   try {
     reader = await FolderReader.open(folder);
   } catch (err) {
-    add(err instanceof V2ReadError ? err.kind : 'structure', (err as Error).message);
+    add(
+      err instanceof V2ReadError ? err.kind : 'structure',
+      (err as Error).message,
+      err instanceof V2ReadError ? err.code : undefined,
+    );
     return finish('missing', null);
   }
   const { manifest } = reader;

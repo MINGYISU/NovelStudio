@@ -41,12 +41,15 @@ export class V2ReadError extends Error {
   constructor(
     readonly kind: IssueKind,
     message: string,
+    /** Set when the caller must tell this problem apart (a newer format version). */
+    readonly code?: 'UNSUPPORTED_FORMAT_VERSION',
   ) {
     super(message);
   }
 }
 
-const structure = (message: string) => new V2ReadError('structure', message);
+const structure = (message: string, code?: 'UNSUPPORTED_FORMAT_VERSION') =>
+  new V2ReadError('structure', message, code);
 
 /** Finder adds this file when someone opens the folder; it is never part of a backup and is ignored. */
 const IGNORED_NAMES = new Set(['.DS_Store']);
@@ -156,11 +159,12 @@ export class FolderReader {
     }
     const dispatch = dispatchColdBackupVersion(json);
     if (!dispatch.ok) {
-      throw structure(
-        dispatch.reason === 'unsupported'
-          ? `manifest.json uses format version ${dispatch.formatVersion}, which this app does not support.`
-          : 'manifest.json is not a NovelStudio cold backup manifest.',
-      );
+      throw dispatch.reason === 'unsupported'
+        ? structure(
+            `manifest.json uses format version ${dispatch.formatVersion}, which this app does not support. Update NovelStudio to restore it.`,
+            'UNSUPPORTED_FORMAT_VERSION',
+          )
+        : structure('manifest.json is not a NovelStudio cold backup manifest.');
     }
     if (dispatch.version !== 2) {
       throw structure('A version 1 backup is a single file, not a folder.');

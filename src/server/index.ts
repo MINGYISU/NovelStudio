@@ -60,7 +60,10 @@ async function main(): Promise<void> {
   }
 
   try {
-    const outcome = new ColdBackupService({ db: store.db, paths: store.paths }).runAutoDaily();
+    const outcome = await new ColdBackupService({
+      db: store.db,
+      paths: store.paths,
+    }).runAutoDaily();
     if (outcome) app.log.info(`Automatic cold backup: ${outcome.message}`);
   } catch (err) {
     app.log.error(err, 'Automatic cold backup failed');

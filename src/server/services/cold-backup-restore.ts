@@ -37,7 +37,7 @@ import { countWords } from '../../shared/wordcount.ts';
 import type { DataPaths } from '../config.ts';
 import type { Db } from '../db/connection.ts';
 import { ApiError } from '../errors.ts';
-import { insertAsset } from '../repos/assets.ts';
+import { insertAsset, type AssetRow } from '../repos/assets.ts';
 import { getBook } from '../repos/books.ts';
 import {
   anyIdExists,
@@ -57,7 +57,7 @@ import {
 import { listNodes } from '../repos/nodes.ts';
 import { insertSnapshot } from '../repos/snapshots.ts';
 import { writeFileAtomic } from '../config.ts';
-import { assetFilePath, cleanFileName, sniffImage } from './assets.ts';
+import { assetFilePath, cleanFileName, MAX_IMAGE_BYTES, sniffImage } from './assets.ts';
 
 const TITLE_MAX = 200;
 
@@ -77,6 +77,22 @@ export interface RestoreResult {
 }
 
 const invalid = (message: string) => new ApiError(400, 'INVALID_BACKUP', message);
+
+/** One image of a backup; its bytes are read only when it is staged, so one image is in memory at a time. */
+export interface RestoreAsset {
+  id: string;
+  fileName: string;
+  sha256: string;
+  /** Size the backup declares, when it is known before reading; `null` when the bytes are already in memory. */
+  bytes: number | null;
+  load(): Buffer;
+}
+
+/** What both readers (the v1 file and the v2 folder) hand to the one restore path. */
+export type RestoreDoc = Pick<
+  ColdBackupDoc,
+  'book' | 'manuscript' | 'trash' | 'codex' | 'maps' | 'foreshadows' | 'snapshots'
+> & { assets: RestoreAsset[] };
 
 /** Parses and validates the file; the version check runs first so a newer file gets a clear message. */
 export function parseColdBackup(bytes: Buffer): ColdBackupDoc {
@@ -119,7 +135,7 @@ function restoredTitle(db: Db, title: string, now: Date, locale: Locale): string
   return title.slice(0, TITLE_MAX - suffix.length) + suffix;
 }
 
-function collectIds(doc: ColdBackupDoc): {
+function collectIds(doc: RestoreDoc): {
   nodeIds: string[];
   assetIds: string[];
   snapshotIds: string[];
@@ -176,9 +192,8 @@ function remapBackgroundImage(
 }
 
 /**
- * Restores a cold backup as a NEW book (COLD-07). If any id already exists in this database, every
- * id is regenerated and every reference remapped. Positions come from array order; plain text and
- * word counts are recomputed. Everything is inserted in one transaction; on any error nothing stays.
+ * Restores a v1 cold backup file as a NEW book (COLD-07); see `restoreDocument` for what that means.
+ * The checksum of the file is checked here; the format checks come from `parseColdBackup`.
  */
 export function restoreColdBackup(
   db: Db,
@@ -186,7 +201,6 @@ export function restoreColdBackup(
   bytes: Buffer,
   options: RestoreOptions = {},
 ): RestoreResult {
-  const now = options.now ?? new Date();
   const warnings: string[] = [];
 
   if (options.expectedSha256) {
@@ -204,6 +218,38 @@ export function restoreColdBackup(
   }
 
   const doc = parseColdBackup(bytes);
+  return restoreDocument(
+    db,
+    paths,
+    {
+      ...doc,
+      assets: doc.assets.map((a) => ({
+        id: a.id,
+        fileName: a.fileName,
+        sha256: a.sha256,
+        bytes: null,
+        load: () => Buffer.from(a.dataBase64, 'base64'),
+      })),
+    },
+    options,
+    warnings,
+  );
+}
+
+/**
+ * Restores a backup as a NEW book (COLD-07), whichever format it came from. If any id already exists
+ * in this database, every id is regenerated and every reference remapped. Positions come from array
+ * order; plain text and word counts are recomputed. Images are staged one at a time; everything else
+ * is inserted in one transaction. On any error the rows roll back and only the files staged here go.
+ */
+export function restoreDocument(
+  db: Db,
+  paths: DataPaths,
+  doc: RestoreDoc,
+  options: RestoreOptions,
+  warnings: string[],
+): RestoreResult {
+  const now = options.now ?? new Date();
   const {
     nodeIds,
     assetIds,
@@ -250,310 +296,311 @@ export function restoreColdBackup(
   const mapped = (id: string): string => ids.get(id) as string;
   const bookId = mapped(doc.book.id);
 
-  // Spaced 1 ms apart so the restored images keep the order of the file (assets sort by created_at).
-  const assets = doc.assets.flatMap((asset, index) => {
-    const data = Buffer.from(asset.dataBase64, 'base64');
-    const mime = sniffImage(data);
-    if (!mime) {
-      warnings.push(`Image "${asset.fileName}" is not a supported image type and was skipped.`);
-      return [];
-    }
-    const sha256 = crypto.createHash('sha256').update(data).digest('hex');
-    if (sha256 !== asset.sha256) {
-      warnings.push(`Image "${asset.fileName}" does not match its checksum; restored anyway.`);
-    }
-    return [
-      {
-        data,
-        row: {
-          id: mapped(asset.id),
-          bookId,
-          fileName: cleanFileName(asset.fileName),
-          mime,
-          bytes: data.length,
-          sha256,
-          createdAt: new Date(now.getTime() + index).toISOString(),
-        },
-      },
-    ];
-  });
-  const assetIdSet = new Set(assets.map((a) => a.row.id));
-
-  const nodes: FullNodeRow[] = [];
-  const rebuild = (
-    section: ColdSection,
-  ): { content: string; plainText: string; wordCount: number } => {
-    let content: ContentDoc;
-    const parsed = contentSchema.safeParse(normalizeContent(section.content));
-    if (parsed.success) {
-      content = parsed.data;
-    } else {
-      content = docFromPlainText(section.plainText);
-      warnings.push(
-        `Section "${section.title || section.displayTitle}": its formatting could not be read, so it was rebuilt from plain text.`,
-      );
-    }
-    content = remapAnchorIds(content, (id) => ids.get(id));
-    // An image whose file is not in the backup is kept: it shows as missing (IMG-07).
-    let missingImages = 0;
-    for (const assetId of collectImageAssetIds(content)) {
-      if (!assetIdSet.has(ids.get(assetId) ?? assetId)) missingImages += 1;
-    }
-    if (missingImages > 0) {
-      warnings.push(
-        `Section "${section.title || section.displayTitle}": ${missingImages} image(s) are not in this backup and show as missing.`,
-      );
-    }
-    content = remapImageAssetIds(content, (id) => ids.get(id));
-    const plainText = docToPlainText(content);
-    return { content: JSON.stringify(content), plainText, wordCount: countWords(plainText) };
-  };
-  const addSection = (
-    section: ColdSection,
-    parentId: string | null,
-    position: number,
-    deletedAt: string | null,
-  ): void => {
-    const text = rebuild(section);
-    let headerAssetId: string | null = null;
-    if (section.headerAssetId !== null) {
-      const mappedHeader = ids.get(section.headerAssetId);
-      if (mappedHeader && assetIdSet.has(mappedHeader)) headerAssetId = mappedHeader;
-      else {
-        warnings.push(
-          `Section "${section.title || section.displayTitle}": its header image is not in this backup and was removed.`,
-        );
-      }
-    }
-    nodes.push({
-      id: mapped(section.id),
-      bookId,
-      parentId,
-      kind: section.kind,
-      title: section.title,
-      position,
-      numbered: section.numbered,
-      status: section.status,
-      synopsis: section.synopsis,
-      content: text.content,
-      plainText: text.plainText,
-      wordCount: text.wordCount,
-      rev: section.rev,
-      createdAt: section.createdAt,
-      updatedAt: section.updatedAt,
-      deletedAt,
-      headerAssetId,
-    });
-    section.children.forEach((child, i) => addSection(child, mapped(section.id), i, null));
-  };
-  doc.manuscript.forEach((s, i) => addSection(s, null, i, null));
-
-  const subtreeIds = (section: ColdSection): Set<string> => {
-    const set = new Set<string>();
-    const visit = (s: ColdSection): void => {
-      set.add(s.id);
-      s.children.forEach(visit);
-    };
-    visit(section);
-    return set;
-  };
-  doc.trash.forEach((entry, i) => {
-    let parent: string | null = null;
-    if (entry.originalParentId !== null) {
-      if (ids.has(entry.originalParentId) && !subtreeIds(entry).has(entry.originalParentId)) {
-        parent = mapped(entry.originalParentId);
-      } else {
-        warnings.push(
-          `Trashed section "${entry.title}" lost its original parent and is restored to the book root.`,
-        );
-      }
-    }
-    addSection(entry, parent, i, entry.deletedAt);
-  });
-  const nodeIdSet = new Set(nodes.map((n) => n.id));
-
-  let coverAssetId: string | null = null;
-  if (doc.book.coverAssetId !== null) {
-    const mappedCover = ids.get(doc.book.coverAssetId);
-    if (mappedCover && assetIdSet.has(mappedCover)) coverAssetId = mappedCover;
-    else warnings.push('The cover image was not available and was removed.');
-  }
-  const settings = remapBackgroundImage(doc.book.settings, ids, assetIdSet, warnings);
-
-  const snapshots = (doc.snapshots ?? []).flatMap((s) => {
-    const parsed = contentSchema.safeParse(normalizeContent(s.content));
-    if (!parsed.success || !nodeIdSet.has(mapped(s.nodeId))) {
-      warnings.push('A snapshot could not be restored and was skipped.');
-      return [];
-    }
-    return [
-      {
-        id: mapped(s.id),
-        nodeId: mapped(s.nodeId),
-        content: JSON.stringify(
-          remapImageAssetIds(
-            remapAnchorIds(parsed.data, (id) => ids.get(id)),
-            (id) => ids.get(id),
-          ),
-        ),
-        wordCount: countWords(docToPlainText(parsed.data)),
-        reason: s.reason,
-        createdAt: s.createdAt,
-      },
-    ];
-  });
-
-  const categories = doc.codex.categories.map((c, position) => {
-    const template = repairFields(c.fieldTemplate);
-    for (const problem of template.problems)
-      warnings.push(`Codex category "${c.name}": ${problem}`);
-    return {
-      id: mapped(c.id),
-      bookId,
-      name: c.name.trim().slice(0, 100) || 'Untitled category',
-      position,
-      fieldTemplate: template.items,
-    };
-  });
-  const categoryIdSet = new Set(categories.map((c) => c.id));
-  const entryCounts = new Map<string, number>();
-  const entries = doc.codex.entries.flatMap((e) => {
-    const categoryId = mapped(e.categoryId);
-    if (!categoryIdSet.has(categoryId)) {
-      warnings.push(`Codex entry "${e.title}" has no category in the file and was skipped.`);
-      return [];
-    }
-    const fields = repairFields(e.fields);
-    for (const problem of fields.problems) warnings.push(`Codex entry "${e.title}": ${problem}`);
-    let imageAssetId: string | null = null;
-    if (e.imageAssetId !== null) {
-      const mappedImage = ids.get(e.imageAssetId);
-      if (mappedImage && assetIdSet.has(mappedImage)) imageAssetId = mappedImage;
-      else
-        warnings.push(`The image of codex entry "${e.title}" was not available and was removed.`);
-    }
-    const position = entryCounts.get(categoryId) ?? 0;
-    entryCounts.set(categoryId, position + 1);
-    return [
-      {
-        id: mapped(e.id),
-        bookId,
-        categoryId,
-        title: e.title.trim().slice(0, CODEX_TITLE_MAX) || 'Untitled',
-        summary: e.summary.slice(0, CODEX_SUMMARY_MAX),
-        fields: fields.items,
-        imageAssetId,
-        position,
-        createdAt: e.createdAt,
-        updatedAt: e.updatedAt,
-      },
-    ];
-  });
-
-  const sectionIdSet = new Set(nodes.map((n) => n.id));
-  const entryIdSet = new Set(entries.map((e) => e.id));
-  const maps = doc.maps.map((m, position) => {
-    // MAP-08: a map the exporting app could not fully read comes with its stored text. Restoring
-    // that text keeps every part; the map then opens read-only, as it did before the backup.
-    const raw = m.rawData ?? null;
-    const repaired = raw !== null ? readMapData(raw) : repairMapData(m.data);
-    for (const problem of repaired.problems) warnings.push(`Map "${m.title}": ${problem}`);
-    if (raw !== null && repaired.problems.length > 0) {
-      warnings.push(
-        `Map "${m.title}": restored exactly as it was stored, including the parts this version cannot read; it stays read-only.`,
-      );
-    }
-    let template = m.template;
-    if (!(MAP_TEMPLATES as readonly string[]).includes(template)) {
-      warnings.push(`Map "${m.title}": unknown template "${template}" was changed to blank.`);
-      template = 'blank';
-    }
-    // Links are kept even when their target is not in the file; the map then shows "(missing)".
-    let dangling = 0;
-    for (const node of repaired.data.nodes) {
-      for (const link of node.data.links) {
-        if (!(link.type === 'node' ? sectionIdSet : entryIdSet).has(ids.get(link.id) ?? link.id))
-          dangling += 1;
-      }
-    }
-    if (dangling > 0) {
-      warnings.push(
-        `Map "${m.title}": ${dangling} link(s) point to a section or codex entry that is not in this backup; they are kept and show "(missing)".`,
-      );
-    }
-    return {
-      id: mapped(m.id),
-      bookId,
-      title: m.title.trim().slice(0, MAP_TITLE_MAX) || 'Untitled map',
-      template,
-      data:
-        raw !== null
-          ? remapRawMapLinks(raw, (id) => ids.get(id))
-          : JSON.stringify(remapMapLinks(repaired.data, (id) => ids.get(id))),
-      position,
-      createdAt: m.createdAt,
-      updatedAt: m.updatedAt,
-    };
-  });
-
-  const threads: NewThreadRow[] = [];
-  const occurrences: NewOccurrenceRow[] = [];
-  for (const f of doc.foreshadows) {
-    const label = f.title.trim() || 'Untitled thread';
-    let status = f.status;
-    if (!(FORESHADOW_STATUSES as readonly string[]).includes(status)) {
-      warnings.push(`Foreshadow "${label}": unknown status "${status}" was changed to planned.`);
-      status = 'planned';
-    }
-    let color = f.color;
-    if (!/^#[0-9a-fA-F]{6}$/.test(color)) {
-      warnings.push(`Foreshadow "${label}": invalid color was reset to the default.`);
-      color = DEFAULT_THREAD_COLOR;
-    }
-    const threadId = mapped(f.id);
-    threads.push({
-      id: threadId,
-      bookId,
-      title: label.slice(0, THREAD_TITLE_MAX),
-      description: f.description.slice(0, THREAD_TEXT_MAX),
-      status,
-      color,
-      notes: f.notes.slice(0, THREAD_TEXT_MAX),
-      createdAt: f.createdAt,
-      updatedAt: f.updatedAt,
-    });
-    let unlinked = 0;
-    for (const o of f.occurrences) {
-      const target = o.nodeId === null ? null : (ids.get(o.nodeId) ?? null);
-      const nodeId = target !== null && sectionIdSet.has(target) ? target : null;
-      if (nodeId === null && o.nodeId !== null) unlinked += 1;
-      occurrences.push({
-        id: mapped(o.id),
-        foreshadowId: threadId,
-        nodeId,
-        role: o.role,
-        excerpt: o.excerpt.slice(0, OCCURRENCE_TEXT_MAX),
-        note: o.note.slice(0, OCCURRENCE_TEXT_MAX),
-        anchored: o.anchored,
-        anchorState: o.anchorState,
-        createdAt: o.createdAt,
-      });
-    }
-    if (unlinked > 0) {
-      warnings.push(
-        `Foreshadow "${label}": ${unlinked} occurrence(s) pointed to a section that is not in this backup; they are kept without a section.`,
-      );
-    }
-  }
-
   const writtenFiles: string[] = [];
   try {
-    for (const { data, row } of assets) {
+    // Spaced 1 ms apart so the restored images keep the order of the file (assets sort by created_at).
+    const assets: AssetRow[] = [];
+    doc.assets.forEach((asset, index) => {
+      if (asset.bytes !== null && asset.bytes > MAX_IMAGE_BYTES) {
+        warnings.push(
+          `Image "${asset.fileName}" is larger than NovelStudio allows (${MAX_IMAGE_BYTES / 1024 / 1024} MB) and was skipped.`,
+        );
+        return;
+      }
+      const data = asset.load();
+      const mime = sniffImage(data);
+      if (!mime) {
+        warnings.push(`Image "${asset.fileName}" is not a supported image type and was skipped.`);
+        return;
+      }
+      const sha256 = crypto.createHash('sha256').update(data).digest('hex');
+      if (sha256 !== asset.sha256) {
+        warnings.push(`Image "${asset.fileName}" does not match its checksum; restored anyway.`);
+      }
+      const row: AssetRow = {
+        id: mapped(asset.id),
+        bookId,
+        fileName: cleanFileName(asset.fileName),
+        mime,
+        bytes: data.length,
+        sha256,
+        createdAt: new Date(now.getTime() + index).toISOString(),
+      };
       const file = assetFilePath(paths.assetsDir, row);
       fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
       writeFileAtomic(file, data);
       writtenFiles.push(file);
+      assets.push(row);
+    });
+    const assetIdSet = new Set(assets.map((a) => a.id));
+
+    const nodes: FullNodeRow[] = [];
+    const rebuild = (
+      section: ColdSection,
+    ): { content: string; plainText: string; wordCount: number } => {
+      let content: ContentDoc;
+      const parsed = contentSchema.safeParse(normalizeContent(section.content));
+      if (parsed.success) {
+        content = parsed.data;
+      } else {
+        content = docFromPlainText(section.plainText);
+        warnings.push(
+          `Section "${section.title || section.displayTitle}": its formatting could not be read, so it was rebuilt from plain text.`,
+        );
+      }
+      content = remapAnchorIds(content, (id) => ids.get(id));
+      // An image whose file is not in the backup is kept: it shows as missing (IMG-07).
+      let missingImages = 0;
+      for (const assetId of collectImageAssetIds(content)) {
+        if (!assetIdSet.has(ids.get(assetId) ?? assetId)) missingImages += 1;
+      }
+      if (missingImages > 0) {
+        warnings.push(
+          `Section "${section.title || section.displayTitle}": ${missingImages} image(s) are not in this backup and show as missing.`,
+        );
+      }
+      content = remapImageAssetIds(content, (id) => ids.get(id));
+      const plainText = docToPlainText(content);
+      return { content: JSON.stringify(content), plainText, wordCount: countWords(plainText) };
+    };
+    const addSection = (
+      section: ColdSection,
+      parentId: string | null,
+      position: number,
+      deletedAt: string | null,
+    ): void => {
+      const text = rebuild(section);
+      let headerAssetId: string | null = null;
+      if (section.headerAssetId !== null) {
+        const mappedHeader = ids.get(section.headerAssetId);
+        if (mappedHeader && assetIdSet.has(mappedHeader)) headerAssetId = mappedHeader;
+        else {
+          warnings.push(
+            `Section "${section.title || section.displayTitle}": its header image is not in this backup and was removed.`,
+          );
+        }
+      }
+      nodes.push({
+        id: mapped(section.id),
+        bookId,
+        parentId,
+        kind: section.kind,
+        title: section.title,
+        position,
+        numbered: section.numbered,
+        status: section.status,
+        synopsis: section.synopsis,
+        content: text.content,
+        plainText: text.plainText,
+        wordCount: text.wordCount,
+        rev: section.rev,
+        createdAt: section.createdAt,
+        updatedAt: section.updatedAt,
+        deletedAt,
+        headerAssetId,
+      });
+      section.children.forEach((child, i) => addSection(child, mapped(section.id), i, null));
+    };
+    doc.manuscript.forEach((s, i) => addSection(s, null, i, null));
+
+    const subtreeIds = (section: ColdSection): Set<string> => {
+      const set = new Set<string>();
+      const visit = (s: ColdSection): void => {
+        set.add(s.id);
+        s.children.forEach(visit);
+      };
+      visit(section);
+      return set;
+    };
+    doc.trash.forEach((entry, i) => {
+      let parent: string | null = null;
+      if (entry.originalParentId !== null) {
+        if (ids.has(entry.originalParentId) && !subtreeIds(entry).has(entry.originalParentId)) {
+          parent = mapped(entry.originalParentId);
+        } else {
+          warnings.push(
+            `Trashed section "${entry.title}" lost its original parent and is restored to the book root.`,
+          );
+        }
+      }
+      addSection(entry, parent, i, entry.deletedAt);
+    });
+    const nodeIdSet = new Set(nodes.map((n) => n.id));
+
+    let coverAssetId: string | null = null;
+    if (doc.book.coverAssetId !== null) {
+      const mappedCover = ids.get(doc.book.coverAssetId);
+      if (mappedCover && assetIdSet.has(mappedCover)) coverAssetId = mappedCover;
+      else warnings.push('The cover image was not available and was removed.');
     }
+    const settings = remapBackgroundImage(doc.book.settings, ids, assetIdSet, warnings);
+
+    const snapshots = (doc.snapshots ?? []).flatMap((s) => {
+      const parsed = contentSchema.safeParse(normalizeContent(s.content));
+      if (!parsed.success || !nodeIdSet.has(mapped(s.nodeId))) {
+        warnings.push('A snapshot could not be restored and was skipped.');
+        return [];
+      }
+      return [
+        {
+          id: mapped(s.id),
+          nodeId: mapped(s.nodeId),
+          content: JSON.stringify(
+            remapImageAssetIds(
+              remapAnchorIds(parsed.data, (id) => ids.get(id)),
+              (id) => ids.get(id),
+            ),
+          ),
+          wordCount: countWords(docToPlainText(parsed.data)),
+          reason: s.reason,
+          createdAt: s.createdAt,
+        },
+      ];
+    });
+
+    const categories = doc.codex.categories.map((c, position) => {
+      const template = repairFields(c.fieldTemplate);
+      for (const problem of template.problems)
+        warnings.push(`Codex category "${c.name}": ${problem}`);
+      return {
+        id: mapped(c.id),
+        bookId,
+        name: c.name.trim().slice(0, 100) || 'Untitled category',
+        position,
+        fieldTemplate: template.items,
+      };
+    });
+    const categoryIdSet = new Set(categories.map((c) => c.id));
+    const entryCounts = new Map<string, number>();
+    const entries = doc.codex.entries.flatMap((e) => {
+      const categoryId = mapped(e.categoryId);
+      if (!categoryIdSet.has(categoryId)) {
+        warnings.push(`Codex entry "${e.title}" has no category in the file and was skipped.`);
+        return [];
+      }
+      const fields = repairFields(e.fields);
+      for (const problem of fields.problems) warnings.push(`Codex entry "${e.title}": ${problem}`);
+      let imageAssetId: string | null = null;
+      if (e.imageAssetId !== null) {
+        const mappedImage = ids.get(e.imageAssetId);
+        if (mappedImage && assetIdSet.has(mappedImage)) imageAssetId = mappedImage;
+        else
+          warnings.push(`The image of codex entry "${e.title}" was not available and was removed.`);
+      }
+      const position = entryCounts.get(categoryId) ?? 0;
+      entryCounts.set(categoryId, position + 1);
+      return [
+        {
+          id: mapped(e.id),
+          bookId,
+          categoryId,
+          title: e.title.trim().slice(0, CODEX_TITLE_MAX) || 'Untitled',
+          summary: e.summary.slice(0, CODEX_SUMMARY_MAX),
+          fields: fields.items,
+          imageAssetId,
+          position,
+          createdAt: e.createdAt,
+          updatedAt: e.updatedAt,
+        },
+      ];
+    });
+
+    const sectionIdSet = new Set(nodes.map((n) => n.id));
+    const entryIdSet = new Set(entries.map((e) => e.id));
+    const maps = doc.maps.map((m, position) => {
+      // MAP-08: a map the exporting app could not fully read comes with its stored text. Restoring
+      // that text keeps every part; the map then opens read-only, as it did before the backup.
+      const raw = m.rawData ?? null;
+      const repaired = raw !== null ? readMapData(raw) : repairMapData(m.data);
+      for (const problem of repaired.problems) warnings.push(`Map "${m.title}": ${problem}`);
+      if (raw !== null && repaired.problems.length > 0) {
+        warnings.push(
+          `Map "${m.title}": restored exactly as it was stored, including the parts this version cannot read; it stays read-only.`,
+        );
+      }
+      let template = m.template;
+      if (!(MAP_TEMPLATES as readonly string[]).includes(template)) {
+        warnings.push(`Map "${m.title}": unknown template "${template}" was changed to blank.`);
+        template = 'blank';
+      }
+      // Links are kept even when their target is not in the file; the map then shows "(missing)".
+      let dangling = 0;
+      for (const node of repaired.data.nodes) {
+        for (const link of node.data.links) {
+          if (!(link.type === 'node' ? sectionIdSet : entryIdSet).has(ids.get(link.id) ?? link.id))
+            dangling += 1;
+        }
+      }
+      if (dangling > 0) {
+        warnings.push(
+          `Map "${m.title}": ${dangling} link(s) point to a section or codex entry that is not in this backup; they are kept and show "(missing)".`,
+        );
+      }
+      return {
+        id: mapped(m.id),
+        bookId,
+        title: m.title.trim().slice(0, MAP_TITLE_MAX) || 'Untitled map',
+        template,
+        data:
+          raw !== null
+            ? remapRawMapLinks(raw, (id) => ids.get(id))
+            : JSON.stringify(remapMapLinks(repaired.data, (id) => ids.get(id))),
+        position,
+        createdAt: m.createdAt,
+        updatedAt: m.updatedAt,
+      };
+    });
+
+    const threads: NewThreadRow[] = [];
+    const occurrences: NewOccurrenceRow[] = [];
+    for (const f of doc.foreshadows) {
+      const label = f.title.trim() || 'Untitled thread';
+      let status = f.status;
+      if (!(FORESHADOW_STATUSES as readonly string[]).includes(status)) {
+        warnings.push(`Foreshadow "${label}": unknown status "${status}" was changed to planned.`);
+        status = 'planned';
+      }
+      let color = f.color;
+      if (!/^#[0-9a-fA-F]{6}$/.test(color)) {
+        warnings.push(`Foreshadow "${label}": invalid color was reset to the default.`);
+        color = DEFAULT_THREAD_COLOR;
+      }
+      const threadId = mapped(f.id);
+      threads.push({
+        id: threadId,
+        bookId,
+        title: label.slice(0, THREAD_TITLE_MAX),
+        description: f.description.slice(0, THREAD_TEXT_MAX),
+        status,
+        color,
+        notes: f.notes.slice(0, THREAD_TEXT_MAX),
+        createdAt: f.createdAt,
+        updatedAt: f.updatedAt,
+      });
+      let unlinked = 0;
+      for (const o of f.occurrences) {
+        const target = o.nodeId === null ? null : (ids.get(o.nodeId) ?? null);
+        const nodeId = target !== null && sectionIdSet.has(target) ? target : null;
+        if (nodeId === null && o.nodeId !== null) unlinked += 1;
+        occurrences.push({
+          id: mapped(o.id),
+          foreshadowId: threadId,
+          nodeId,
+          role: o.role,
+          excerpt: o.excerpt.slice(0, OCCURRENCE_TEXT_MAX),
+          note: o.note.slice(0, OCCURRENCE_TEXT_MAX),
+          anchored: o.anchored,
+          anchorState: o.anchorState,
+          createdAt: o.createdAt,
+        });
+      }
+      if (unlinked > 0) {
+        warnings.push(
+          `Foreshadow "${label}": ${unlinked} occurrence(s) pointed to a section that is not in this backup; they are kept without a section.`,
+        );
+      }
+    }
+
     db.transaction(() => {
       db.pragma('defer_foreign_keys = ON');
       insertBookRow(db, {
@@ -567,7 +614,7 @@ export function restoreColdBackup(
         updatedAt: doc.book.updatedAt,
       });
       for (const node of nodes) insertFullNodeRow(db, node);
-      for (const { row } of assets) insertAsset(db, row);
+      for (const row of assets) insertAsset(db, row);
       for (const category of categories) insertCategory(db, category);
       for (const entry of entries) insertEntry(db, entry);
       for (const snapshot of snapshots) insertSnapshot(db, snapshot);

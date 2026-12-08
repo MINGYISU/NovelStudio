@@ -80,6 +80,25 @@ export function useVerifyBackups() {
   });
 }
 
+/** Imports a backup folder that is on this computer; the server reads it where it is. */
+export function useImportColdBackupFolder() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (vars: { path: string; ignoreChecksum?: boolean }) =>
+      importResponseSchema.parse(
+        await apiRequest('/api/import/cold-backup-folder', {
+          method: 'POST',
+          json: {
+            path: vars.path.trim(),
+            ignoreChecksum: vars.ignoreChecksum ? true : undefined,
+            locale: currentLocale(),
+          },
+        }),
+      ),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['books'] }),
+  });
+}
+
 export function useImportColdBackup() {
   const client = useQueryClient();
   return useMutation({

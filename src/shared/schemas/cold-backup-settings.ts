@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { bookSchema } from './book.ts';
 import { statsSchema } from './cold-backup.ts';
 import { autoDailyLastSchema } from './config.ts';
+import { localeSchema } from './locale.ts';
 
 const dir = z.string().trim().min(1).max(4096);
 
@@ -55,10 +56,11 @@ export type ExportBody = z.infer<typeof exportBodySchema>;
 export const exportResultSchema = z.object({
   bookId: z.string(),
   title: z.string(),
-  file: z.string(),
-  checksumFile: z.string(),
+  /** The finished backup folder (cold backup v2). */
+  folder: z.string(),
+  /** Total size of every file in it. */
   bytes: z.number().int().nonnegative(),
-  sha256: z.string(),
+  files: z.number().int().nonnegative(),
   exportedAt: z.string(),
   stats: statsSchema,
   warnings: z.array(z.string()),
@@ -87,6 +89,7 @@ export const exportAllResponseSchema = z.object({
 export type ExportAllResponse = z.infer<typeof exportAllResponseSchema>;
 
 export const verifyResultSchema = z.object({
+  /** The backup that was checked: a v2 folder or a v1 `.novelstudio.json` file. */
   file: z.string(),
   ok: z.boolean(),
   checksum: z.enum(['ok', 'mismatch', 'missing']),
@@ -99,6 +102,14 @@ export const verifyBodySchema = z.object({ bookId: z.uuid().optional() });
 export const verifyResponseSchema = z.object({
   results: z.array(verifyResultSchema.extend({ bookId: z.string() })),
 });
+
+/** Import of a v2 backup folder that is on this computer (the v1 file is uploaded instead). */
+export const importFolderBodySchema = z.object({
+  path: dir,
+  ignoreChecksum: z.boolean().optional(),
+  locale: localeSchema.optional(),
+});
+export type ImportFolderBody = z.infer<typeof importFolderBodySchema>;
 
 export const importResponseSchema = z.object({
   book: bookSchema,

@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { EXPORT_FOLDER_PATTERN, MANIFEST_PATH } from '../../shared/cold-backup-v2-paths.ts';
 import {
   BACKUP_FILE_PATTERN,
   backupFileName,
@@ -27,6 +28,7 @@ import {
   COLD_BACKUP_FORMAT,
   COLD_BACKUP_VERSION,
   coldBackupSchema,
+  type ColdBackupStats,
   type ColdAsset,
   type ColdBackupDoc,
   type ColdSection,
@@ -48,6 +50,8 @@ import { getMapRawData, listMaps } from '../repos/maps.ts';
 import { listThreads } from '../repos/foreshadows.ts';
 import { listBookSnapshots } from '../repos/snapshots.ts';
 import { assetFilePath } from './assets.ts';
+import { exportBookV2 } from './cold-backup-v2-export.ts';
+import { verifyColdBackupV2 } from './cold-backup-v2-verify.ts';
 import {
   assertLocationAllowed,
   checkLocation,
@@ -83,6 +87,19 @@ function tooLarge(title: string, imageBytes: number): ApiError {
 export interface ExportOptions {
   dir?: string;
   includeSnapshots?: boolean;
+}
+
+/** What the deprecated v1 writer returns: one `.novelstudio.json` file and its `.sha256` sidecar. */
+export interface ExportResultV1 {
+  bookId: string;
+  title: string;
+  file: string;
+  checksumFile: string;
+  bytes: number;
+  sha256: string;
+  exportedAt: string;
+  stats: ColdBackupStats;
+  warnings: string[];
 }
 
 export function readAppVersion(repoRoot: string): string {
@@ -436,29 +453,59 @@ export function verifyColdBackup(file: string): VerifyResult {
   return { file, ok: problems.length === 0, checksum, problems, stats: doc?.stats ?? null };
 }
 
-function listBackupFiles(folder: string): string[] {
+/**
+ * Deletes the oldest completed backups beyond `keep`, only among this book's own (COLD-06). A backup
+ * is a v1 file (with its sidecar) or a v2 folder; both count together, newest by their timestamp.
+ * Anything else is left alone: unknown names, a folder still being written (`.…partial-…`), a folder
+ * without a manifest, and symbolic links. Runs only after a successful export, never for the one
+ * just written.
+ */
+function applyRetention(folder: string, keep: number, justWritten: string): void {
   const order = (name: string): [string, number] => {
     const m = /^(\d{4}-\d{2}-\d{2}_\d{6}Z)(?:-(\d+))?__/.exec(name);
     return [m?.[1] ?? name, Number(m?.[2] ?? 1)];
   };
-  return fs
-    .readdirSync(folder)
-    .filter((name) => BACKUP_FILE_PATTERN.test(name))
+  const completed = fs
+    .readdirSync(folder, { withFileTypes: true })
+    .filter((entry) => {
+      if (entry.isFile()) return BACKUP_FILE_PATTERN.test(entry.name);
+      if (!entry.isDirectory() || !EXPORT_FOLDER_PATTERN.test(entry.name)) return false;
+      try {
+        return fs.lstatSync(path.join(folder, entry.name, MANIFEST_PATH)).isFile();
+      } catch {
+        return false;
+      }
+    })
+    .map((entry) => ({ name: entry.name, directory: entry.isDirectory() }))
     .sort((a, b) => {
-      const [sa, na] = order(a);
-      const [sb, nb] = order(b);
+      const [sa, na] = order(a.name);
+      const [sb, nb] = order(b.name);
       return sa === sb ? na - nb : sa < sb ? -1 : 1;
     });
+  for (const { name, directory } of completed.slice(0, Math.max(0, completed.length - keep))) {
+    if (name === justWritten) continue;
+    fs.rmSync(path.join(folder, name), { recursive: directory, force: true });
+    if (!directory) fs.rmSync(path.join(folder, name + CHECKSUM_SUFFIX), { force: true });
+  }
 }
 
-/** Deletes the oldest files beyond `keep`, only among this book's own backups (COLD-06). */
-function applyRetention(folder: string, keep: number, justWritten: string): void {
-  const files = listBackupFiles(folder);
-  for (const name of files.slice(0, Math.max(0, files.length - keep))) {
-    if (name === justWritten) continue;
-    fs.rmSync(path.join(folder, name), { force: true });
-    fs.rmSync(path.join(folder, name + CHECKSUM_SUFFIX), { force: true });
+/** Verifies a backup of either format: a v2 folder or a v1 file. Reads only. */
+export async function verifyColdBackupPath(target: string): Promise<VerifyResult> {
+  let isFolder = false;
+  try {
+    isFolder = fs.lstatSync(target).isDirectory();
+  } catch {
+    // Missing: the v1 verifier reports it as unreadable.
   }
+  if (!isFolder) return verifyColdBackup(target);
+  const result = await verifyColdBackupV2(target);
+  return {
+    file: target,
+    ok: result.ok,
+    checksum: result.checksum,
+    problems: result.problems,
+    stats: result.stats,
+  };
 }
 
 export function findBookFolder(base: string, bookId: string): string | null {
@@ -566,13 +613,23 @@ export class ColdBackupService {
     return dir;
   }
 
-  exportBook(bookId: string, options: ExportOptions = {}): ExportResult {
+  /** Writes one book as a v2 backup folder (COLD-12) and returns where it is. */
+  async exportBook(bookId: string, options: ExportOptions = {}): Promise<ExportResult> {
     const location = checkLocation(this.resolveDir(options.dir), this.ctx);
     return this.writeBook(bookId, location.dir, location.exists, options);
   }
 
+  /**
+   * @deprecated M12: writes the v1 single file. New backups are v2 folders (`exportBook`); this stays
+   * so tests and fixtures can still produce the old format that restore and verify must keep reading.
+   */
+  exportBookV1(bookId: string, options: ExportOptions = {}): ExportResultV1 {
+    const location = checkLocation(this.resolveDir(options.dir), this.ctx);
+    return this.writeBookV1(bookId, location.dir, location.exists, options);
+  }
+
   /** Live books only. The location is checked once up front, so an unavailable one writes nothing. */
-  exportAll(options: ExportOptions = {}): ExportAllResponse {
+  async exportAll(options: ExportOptions = {}): Promise<ExportAllResponse> {
     const location = checkLocation(this.resolveDir(options.dir), this.ctx);
     let exists = location.exists;
     const results: ExportAllResponse['results'] = [];
@@ -582,7 +639,7 @@ export class ColdBackupService {
           ok: true,
           bookId: book.id,
           title: book.title,
-          result: this.writeBook(book.id, location.dir, exists, options),
+          result: await this.writeBook(book.id, location.dir, exists, options),
         });
         exists = true;
       } catch (err) {
@@ -601,11 +658,15 @@ export class ColdBackupService {
     return { results };
   }
 
-  verifyLast(bookId?: string): (VerifyResult & { bookId: string })[] {
+  /** Verifies the newest backup of each book: a v1 file or a v2 folder, whichever was written last. */
+  async verifyLast(bookId?: string): Promise<(VerifyResult & { bookId: string })[]> {
     const { last } = this.settings();
-    return Object.entries(last)
-      .filter(([id]) => bookId === undefined || id === bookId)
-      .map(([id, entry]) => ({ bookId: id, ...verifyColdBackup(entry.file) }));
+    const results: (VerifyResult & { bookId: string })[] = [];
+    for (const [id, entry] of Object.entries(last)) {
+      if (bookId !== undefined && id !== bookId) continue;
+      results.push({ bookId: id, ...(await verifyColdBackupPath(entry.file)) });
+    }
+    return results;
   }
 
   /**
@@ -614,7 +675,7 @@ export class ColdBackupService {
    * writes, never-overwrite and retention rules all apply. A failure is recorded in config.json (and
    * shown in Settings) and retried at the next start; it is never silent.
    */
-  runAutoDaily(): AutoDailyLast | null {
+  async runAutoDaily(): Promise<AutoDailyLast | null> {
     const now = this.now();
     const today = localDateString(now);
     const config = readConfig(this.ctx.paths.dataDir);
@@ -650,7 +711,7 @@ export class ColdBackupService {
     const failures: string[] = [];
     for (const book of changed) {
       try {
-        this.writeBook(book.id, location.dir, exists, {});
+        await this.writeBook(book.id, location.dir, exists, {});
         exists = true;
       } catch (err) {
         failures.push(`"${book.title}": ${(err as Error).message}`);
@@ -668,15 +729,52 @@ export class ColdBackupService {
   }
 
   /**
-   * @deprecated M12: writes the v1 single-file format; the v2 folder writer replaces it (COLD_BACKUP_FORMAT §9).
-   * Kept until v2 export ships.
+   * One book as a v2 folder: written, verified and published by `exportBookV2` (which also records
+   * the time for the reminder badge). Retention runs only after that succeeded and never fails it.
    */
-  private writeBook(
+  private async writeBook(
     bookId: string,
     baseDir: string,
     baseExists: boolean,
     options: ExportOptions,
-  ): ExportResult {
+  ): Promise<ExportResult> {
+    const config = readConfig(this.ctx.paths.dataDir).coldBackup;
+    const done = await exportBookV2(this.ctx, bookId, baseDir, baseExists, {
+      includeSnapshots: options.includeSnapshots ?? config.includeSnapshots,
+    });
+    const warnings = [...done.warnings];
+    if (config.keepNewestPerBook !== null) {
+      try {
+        applyRetention(
+          path.dirname(done.folder),
+          config.keepNewestPerBook,
+          path.basename(done.folder),
+        );
+      } catch (err) {
+        warnings.push(
+          `The backup was written, but older backups could not be removed: ${(err as Error).message}`,
+        );
+      }
+    }
+    return {
+      bookId: done.bookId,
+      title: done.title,
+      folder: done.folder,
+      bytes: done.bytes,
+      files: done.files,
+      exportedAt: done.exportedAt,
+      stats: done.stats,
+      warnings,
+    };
+  }
+
+  /** @deprecated M12: the v1 single-file writer behind `exportBookV1`. */
+  private writeBookV1(
+    bookId: string,
+    baseDir: string,
+    baseExists: boolean,
+    options: ExportOptions,
+  ): ExportResultV1 {
     const now = this.now();
     const config = readConfig(this.ctx.paths.dataDir).coldBackup;
     const doc = buildColdBackup(this.ctx, bookId, {
@@ -741,7 +839,7 @@ export class ColdBackupService {
         );
       }
 
-      const result: ExportResult = {
+      const result: ExportResultV1 = {
         bookId,
         title: doc.book.title,
         file,

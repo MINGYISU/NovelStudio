@@ -233,7 +233,7 @@ describe('cold backup import with a locale (I18N-06)', () => {
       paths: h.store.paths,
       homedir: h.home,
     });
-    return { file: service.exportBook(book.id, { dir }).file, book };
+    return { file: service.exportBookV1(book.id, { dir }).file, book };
   }
 
   it('adds the restored-title suffix in the requested language', async () => {

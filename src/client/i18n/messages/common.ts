@@ -68,7 +68,7 @@ export const en = {
   'errors.BOOK_TRASHED': 'This book is in the trash.',
   'errors.CATEGORY_NOT_EMPTY': 'This category still has entries. Move or delete them first.',
   'errors.CHECKSUM_MISMATCH':
-    'The file does not match its .sha256 checksum. It may be damaged or edited.',
+    'The backup does not match its checksum. It may be damaged or edited.',
   'errors.COLD_BACKUP_DISK_FULL':
     'The disk is full, so the cold backup could not be written. Free some space or choose another folder. Nothing was kept and earlier backups are untouched.',
   'errors.COLD_BACKUP_INCOMPLETE':
@@ -189,7 +189,7 @@ export const zh: Record<keyof typeof en, string> = {
   'errors.BOOK_NOT_TRASHED': '请先将作品移到回收站，再永久删除。',
   'errors.BOOK_TRASHED': '此作品在回收站中。',
   'errors.CATEGORY_NOT_EMPTY': '此分类下仍有条目，请先移走或删除。',
-  'errors.CHECKSUM_MISMATCH': '文件与其 .sha256 校验值不符，可能已损坏或被修改。',
+  'errors.CHECKSUM_MISMATCH': '备份与其校验值不符，可能已损坏或被修改。',
   'errors.COLD_BACKUP_DISK_FULL':
     '磁盘已满，无法写入冷备份。请释放一些空间或选择另一个文件夹。未保留任何内容，之前的备份不受影响。',
   'errors.COLD_BACKUP_INCOMPLETE': '这个冷备份不完整：有文件缺失、重复或顺序不对。未做任何更改。',

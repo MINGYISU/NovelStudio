@@ -1,29 +1,61 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
-import { useImportColdBackup } from '../../api/cold-backup.ts';
+import {
+  chooseFolder,
+  useColdBackupSettings,
+  useImportColdBackup,
+  useImportColdBackupFolder,
+} from '../../api/cold-backup.ts';
 import { ApiRequestError } from '../../api/http.ts';
 import { Button, Dialog, Field, FormError, uiStyles } from '../../components/ui.tsx';
 import { apiErrorMessage, useT } from '../../i18n/index.ts';
 import styles from './settings.module.css';
 
-/** Import a cold backup (.novelstudio.json) as a new book (IMP-01, COLD-07). */
+type Mode = 'folder' | 'file';
+
+/**
+ * Import a cold backup as a new book (IMP-01, COLD-07): a backup folder on this computer (the
+ * current format) or an older single `.novelstudio.json` file, which is uploaded.
+ */
 export function ImportDialog({ onClose }: { onClose: () => void }) {
   const t = useT();
   const navigate = useNavigate();
-  const importBackup = useImportColdBackup();
+  const settings = useColdBackupSettings();
+  const importFile = useImportColdBackup();
+  const importFolder = useImportColdBackupFolder();
+  const [mode, setMode] = useState<Mode>('folder');
+  const [folder, setFolder] = useState('');
+  const [pickerError, setPickerError] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [checksum, setChecksum] = useState<File | null>(null);
+
+  const active = mode === 'folder' ? importFolder : importFile;
   const mismatch =
-    importBackup.error instanceof ApiRequestError &&
-    importBackup.error.code === 'CHECKSUM_MISMATCH';
-  const result = importBackup.data;
+    active.error instanceof ApiRequestError && active.error.code === 'CHECKSUM_MISMATCH';
+  const result = importFolder.data ?? importFile.data;
+  const ready = mode === 'folder' ? folder.trim() !== '' : file !== null;
 
   const run = (ignoreChecksum: boolean) => {
-    if (file) importBackup.mutate({ file, checksum, ignoreChecksum });
+    if (mode === 'folder') importFolder.mutate({ path: folder, ignoreChecksum });
+    else if (file) importFile.mutate({ file, checksum, ignoreChecksum });
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();
     run(false);
+  };
+  const pick = async () => {
+    setPickerError(null);
+    try {
+      const picked = await chooseFolder();
+      if (picked) setFolder(picked);
+    } catch (err) {
+      setPickerError(apiErrorMessage(err));
+    }
+  };
+  const switchMode = (next: Mode) => {
+    setMode(next);
+    importFolder.reset();
+    importFile.reset();
   };
 
   return (
@@ -34,25 +66,65 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
       description={t('settings.import.description')}
     >
       <form onSubmit={submit}>
-        <Field label={t('settings.import.fileLabel')}>
-          <input
-            className={uiStyles.input}
-            type="file"
-            accept=".json,application/json"
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-            aria-label={t('settings.import.fileAria')}
-          />
-        </Field>
-        <Field label={t('settings.import.checksumLabel')}>
-          <input
-            className={uiStyles.input}
-            type="file"
-            accept=".sha256"
-            onChange={(e) => setChecksum(e.target.files?.[0] ?? null)}
-            aria-label={t('settings.import.checksumAria')}
-          />
-        </Field>
-        <FormError message={importBackup.error ? apiErrorMessage(importBackup.error) : null} />
+        <fieldset className={styles.choice} disabled={active.isPending || result !== undefined}>
+          <label>
+            <input
+              type="radio"
+              name="import-mode"
+              checked={mode === 'folder'}
+              onChange={() => switchMode('folder')}
+            />{' '}
+            {t('settings.import.modeFolder')}
+          </label>
+          <label>
+            <input
+              type="radio"
+              name="import-mode"
+              checked={mode === 'file'}
+              onChange={() => switchMode('file')}
+            />{' '}
+            {t('settings.import.modeFile')}
+          </label>
+        </fieldset>
+        {mode === 'folder' ? (
+          <Field label={t('settings.import.folderLabel')}>
+            <div className={styles.row}>
+              <input
+                className={uiStyles.input}
+                value={folder}
+                onChange={(e) => setFolder(e.target.value)}
+                placeholder={t('settings.import.folderPlaceholder')}
+                aria-label={t('settings.import.folderLabel')}
+              />
+              {settings.data?.pickerSupported ? (
+                <Button onClick={() => void pick()}>{t('settings.import.choose')}</Button>
+              ) : null}
+            </div>
+          </Field>
+        ) : (
+          <>
+            <Field label={t('settings.import.fileLabel')}>
+              <input
+                className={uiStyles.input}
+                type="file"
+                accept=".json,application/json"
+                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                aria-label={t('settings.import.fileAria')}
+              />
+            </Field>
+            <Field label={t('settings.import.checksumLabel')}>
+              <input
+                className={uiStyles.input}
+                type="file"
+                accept=".sha256"
+                onChange={(e) => setChecksum(e.target.files?.[0] ?? null)}
+                aria-label={t('settings.import.checksumAria')}
+              />
+            </Field>
+          </>
+        )}
+        <FormError message={pickerError} />
+        <FormError message={active.error ? apiErrorMessage(active.error) : null} />
         {result ? (
           <div role="status">
             <p className={styles.ok}>
@@ -78,12 +150,12 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
               {t('settings.import.openBook')}
             </Button>
           ) : mismatch ? (
-            <Button variant="danger" onClick={() => run(true)} disabled={importBackup.isPending}>
+            <Button variant="danger" onClick={() => run(true)} disabled={active.isPending}>
               {t('settings.import.anyway')}
             </Button>
           ) : (
-            <Button type="submit" variant="primary" disabled={!file || importBackup.isPending}>
-              {importBackup.isPending ? t('settings.import.importing') : t('common.import')}
+            <Button type="submit" variant="primary" disabled={!ready || active.isPending}>
+              {active.isPending ? t('settings.import.importing') : t('common.import')}
             </Button>
           )}
         </div>

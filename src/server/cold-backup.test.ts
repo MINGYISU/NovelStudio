@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Book } from '../shared/schemas/book.ts';
 import type { ContentNode } from '../shared/schemas/content.ts';
 import type { ColdBackupDoc, ColdSection } from '../shared/schemas/cold-backup.ts';
-import type { ExportResult } from '../shared/schemas/cold-backup-settings.ts';
 import { COLD_BACKUP_README } from '../shared/cold-backup.ts';
 import type { Thread } from '../shared/schemas/foreshadow.ts';
 import type { MapData, StoryMap } from '../shared/schemas/map.ts';
@@ -346,7 +345,7 @@ function listTree(root: string): string[] {
 describe('export (COLD-02..04, EXP-02)', () => {
   it('writes a verified file, a shasum sidecar and a per-book folder, with keys in the documented order', async () => {
     const { book } = await buildRichBook();
-    const result = service().exportBook(book.id, { dir: backupDir });
+    const result = service().exportBookV1(book.id, { dir: backupDir });
 
     expect(path.dirname(result.file)).toBe(
       path.join(backupDir, `The-Lantern-Road__${book.id.slice(0, 8)}`),
@@ -393,7 +392,7 @@ describe('export (COLD-02..04, EXP-02)', () => {
 
   it('exports the tree in reading order with display titles, plain text, trash and the cover image', async () => {
     const { book, ids } = await buildRichBook();
-    const doc = readDoc(service().exportBook(book.id, { dir: backupDir }).file);
+    const doc = readDoc(service().exportBookV1(book.id, { dir: backupDir }).file);
 
     expect(doc.book).toMatchObject({
       id: book.id,
@@ -436,7 +435,7 @@ describe('export (COLD-02..04, EXP-02)', () => {
 
   it('reproduces the manuscript with the jq recipe of COLD_BACKUP_FORMAT §7', async () => {
     const { book } = await buildRichBook();
-    const doc = readDoc(service().exportBook(book.id, { dir: backupDir }).file);
+    const doc = readDoc(service().exportBookV1(book.id, { dir: backupDir }).file);
     const walk = (list: ColdSection[]): ColdSection[] =>
       list.flatMap((s) => [s, ...walk(s.children)]);
     const text = walk(doc.manuscript)
@@ -448,10 +447,10 @@ describe('export (COLD-02..04, EXP-02)', () => {
 
   it('includes snapshots only when asked, and the setting is the default', async () => {
     const { book } = await buildRichBook();
-    const without = readDoc(service().exportBook(book.id, { dir: backupDir }).file);
+    const without = readDoc(service().exportBookV1(book.id, { dir: backupDir }).file);
     expect(without.snapshots).toBeNull();
     const withSnaps = readDoc(
-      service().exportBook(book.id, { dir: backupDir, includeSnapshots: true }).file,
+      service().exportBookV1(book.id, { dir: backupDir, includeSnapshots: true }).file,
     );
     expect(withSnaps.snapshots!.length).toBeGreaterThan(0);
     expect(withSnaps.stats.snapshots).toBe(withSnaps.snapshots!.length);
@@ -460,8 +459,8 @@ describe('export (COLD-02..04, EXP-02)', () => {
   it('keeps older backups and never overwrites one made in the same second', async () => {
     const { book } = await buildRichBook();
     const svc = service();
-    const first = svc.exportBook(book.id, { dir: backupDir });
-    const second = svc.exportBook(book.id, { dir: backupDir });
+    const first = svc.exportBookV1(book.id, { dir: backupDir });
+    const second = svc.exportBookV1(book.id, { dir: backupDir });
     expect(second.file).not.toBe(first.file);
     expect(path.basename(second.file)).toContain('184909Z-2__');
     expect(fs.existsSync(first.file) && fs.existsSync(second.file)).toBe(true);
@@ -470,16 +469,16 @@ describe('export (COLD-02..04, EXP-02)', () => {
 
   it('reuses the existing folder for a renamed book', async () => {
     const { book } = await buildRichBook();
-    const first = service().exportBook(book.id, { dir: backupDir });
+    const first = service().exportBookV1(book.id, { dir: backupDir });
     await h.api('PATCH', `/api/books/${book.id}`, { title: 'Renamed' });
-    const second = service(h, () => new Date(T0 + 1000)).exportBook(book.id, { dir: backupDir });
+    const second = service(h, () => new Date(T0 + 1000)).exportBookV1(book.id, { dir: backupDir });
     expect(path.dirname(second.file)).toBe(path.dirname(first.file));
     expect(path.basename(second.file)).toContain('__Renamed.');
   });
 
   it('records the last backup in config.json for the reminder badges', async () => {
     const { book } = await buildRichBook();
-    const result = service().exportBook(book.id, { dir: backupDir });
+    const result = service().exportBookV1(book.id, { dir: backupDir });
     expect(readConfig(h.dataDir).coldBackup.last[book.id]).toEqual({
       at: '2026-10-20T18:49:09.400Z',
       file: result.file,
@@ -517,7 +516,7 @@ describe('safe failure (COLD-04, COLD-05)', () => {
   it('creates the final folder when its parent exists', async () => {
     const { book } = await buildRichBook();
     const target = path.join(h.tmp, 'new-folder');
-    const result = service().exportBook(book.id, { dir: target });
+    const result = service().exportBookV1(book.id, { dir: target });
     expect(fs.existsSync(result.file)).toBe(true);
   });
 
@@ -547,7 +546,7 @@ describe('safe failure (COLD-04, COLD-05)', () => {
       path.join(repoRoot, 'backups'),
       'relative/path',
     ]) {
-      expect(() => svc.exportBook(book.id, { dir })).toThrowError(
+      expect(() => svc.exportBookV1(book.id, { dir })).toThrowError(
         expect.objectContaining({ code: 'COLD_BACKUP_LOCATION_INVALID' }),
       );
     }
@@ -558,7 +557,7 @@ describe('safe failure (COLD-04, COLD-05)', () => {
     const { book } = await buildRichBook();
     const real = path.join(h.home, 'Library', 'Application Support', 'NovelStudio');
     fs.mkdirSync(real, { recursive: true });
-    expect(() => service().exportBook(book.id, { dir: path.join(real, 'cold') })).toThrowError(
+    expect(() => service().exportBookV1(book.id, { dir: path.join(real, 'cold') })).toThrowError(
       expect.objectContaining({ code: 'COLD_BACKUP_LOCATION_INVALID' }),
     );
   });
@@ -569,7 +568,7 @@ describe('safe failure (COLD-04, COLD-05)', () => {
     fs.mkdirSync(readOnly);
     fs.chmodSync(readOnly, 0o500);
     try {
-      expect(() => service().exportBook(book.id, { dir: readOnly })).toThrowError(
+      expect(() => service().exportBookV1(book.id, { dir: readOnly })).toThrowError(
         expect.objectContaining({ code: 'COLD_BACKUP_LOCATION_UNAVAILABLE' }),
       );
     } finally {
@@ -594,7 +593,7 @@ describe('safe failure (COLD-04, COLD-05)', () => {
 describe('verify', () => {
   it('detects a changed file and a stats mismatch', async () => {
     const { book } = await buildRichBook();
-    const { file } = service().exportBook(book.id, { dir: backupDir });
+    const { file } = service().exportBookV1(book.id, { dir: backupDir });
     const original = fs.readFileSync(file, 'utf8');
 
     fs.writeFileSync(file, original.replace('Drip.', 'Drop.'));
@@ -636,7 +635,7 @@ describe('retention (COLD-06)', () => {
   it('never deletes by default', async () => {
     const { book } = await buildRichBook();
     for (let i = 0; i < 4; i++)
-      service(h, () => new Date(T0 + i * 1000)).exportBook(book.id, { dir: backupDir });
+      service(h, () => new Date(T0 + i * 1000)).exportBookV1(book.id, { dir: backupDir });
     const folder = path.join(backupDir, fs.readdirSync(backupDir)[0]!);
     expect(fs.readdirSync(folder)).toHaveLength(8);
   });
@@ -646,7 +645,7 @@ describe('retention (COLD-06)', () => {
     const second = await h.createBook('Another Book');
     await h.api('PUT', '/api/settings/cold-backup', { keepNewestPerBook: 2 });
 
-    service(h, () => new Date(T0 - 5000)).exportBook(second.id, { dir: backupDir });
+    service(h, () => new Date(T0 - 5000)).exportBookV1(second.id, { dir: backupDir });
     const stray = path.join(backupDir, 'notes.txt');
     fs.writeFileSync(stray, 'mine');
 
@@ -655,7 +654,7 @@ describe('retention (COLD-06)', () => {
     for (let i = 0; i < 5; i++) {
       const now = new Date(T0 + (i < 3 ? 0 : i) * 1000);
       written.push(
-        path.basename(service(h, () => now).exportBook(book.id, { dir: backupDir }).file),
+        path.basename(service(h, () => now).exportBookV1(book.id, { dir: backupDir }).file),
       );
     }
 
@@ -678,7 +677,7 @@ describe('retention (COLD-06)', () => {
 describe('round trip (COLD-07, PRD acceptance 13)', () => {
   it('export -> restore into an empty data directory -> export is identical except exportedAt and app', async () => {
     const { book } = await buildRichBook();
-    const exported = service().exportBook(book.id, { dir: backupDir, includeSnapshots: true });
+    const exported = service().exportBookV1(book.id, { dir: backupDir, includeSnapshots: true });
     const original = readDoc(exported.file);
     expect(original.snapshots!.length).toBeGreaterThan(0);
 
@@ -696,7 +695,7 @@ describe('round trip (COLD-07, PRD acceptance 13)', () => {
 
     const backupDir2 = path.join(other.tmp, 'cold');
     fs.mkdirSync(backupDir2);
-    const again = service(other, () => new Date(T0 + 86_400_000)).exportBook(book.id, {
+    const again = service(other, () => new Date(T0 + 86_400_000)).exportBookV1(book.id, {
       dir: backupDir2,
       includeSnapshots: true,
     });
@@ -714,7 +713,7 @@ describe('round trip (COLD-07, PRD acceptance 13)', () => {
 
   it('restores images to disk with the same bytes and serves them', async () => {
     const { book, ids } = await buildRichBook();
-    const { file } = service().exportBook(book.id, { dir: backupDir });
+    const { file } = service().exportBookV1(book.id, { dir: backupDir });
     other = await new Harness().start();
     restoreColdBackup(other.store.db, other.store.paths, fs.readFileSync(file));
     const res = await other.api('GET', `/assets/${book.id}/${ids.asset}`);
@@ -727,7 +726,7 @@ describe('round trip (COLD-07, PRD acceptance 13)', () => {
     await h.api('PATCH', `/api/books/${book.id}`, { structure: CHINESE_STRUCTURE });
     const node = await h.createNode(book.id, 'chapter', null, '重逢');
     await h.saveContent(node.id, paragraphs('她没有抬头。'), 0);
-    const { file } = service().exportBook(book.id, { dir: backupDir });
+    const { file } = service().exportBookV1(book.id, { dir: backupDir });
     other = await new Harness().start();
     restoreColdBackup(other.store.db, other.store.paths, fs.readFileSync(file));
     expect(getBook(other.store.db, book.id)?.structure).toEqual(CHINESE_STRUCTURE);
@@ -738,7 +737,7 @@ describe('round trip (COLD-07, PRD acceptance 13)', () => {
 describe('restore with ID collision (COLD-07)', () => {
   it('regenerates every id and remaps every reference, leaving the original book untouched', async () => {
     const { book, ids } = await buildRichBook();
-    const exported = service().exportBook(book.id, { dir: backupDir, includeSnapshots: true });
+    const exported = service().exportBookV1(book.id, { dir: backupDir, includeSnapshots: true });
     const original = readDoc(exported.file);
     const nodesBefore = listNodes(h.store.db, book.id);
 
@@ -754,7 +753,7 @@ describe('restore with ID collision (COLD-07)', () => {
     expect(getBook(h.store.db, book.id)?.title).toBe('The Lantern Road');
 
     const copyDoc = readDoc(
-      service(h, () => new Date(T0 + 1000)).exportBook(result.book.id, {
+      service(h, () => new Date(T0 + 1000)).exportBookV1(result.book.id, {
         dir: backupDir,
         includeSnapshots: true,
       }).file,
@@ -810,7 +809,7 @@ describe('restore with ID collision (COLD-07)', () => {
 
   it('remaps when only a section id collides', async () => {
     const { book } = await buildRichBook();
-    const { file } = service().exportBook(book.id, { dir: backupDir });
+    const { file } = service().exportBookV1(book.id, { dir: backupDir });
     const doc = readDoc(file);
     // Pretend the file is a different book that happens to reuse one section id.
     doc.book.id = crypto.randomUUID();
@@ -825,7 +824,7 @@ describe('restore validation and safety', () => {
 
   async function exportedDoc(): Promise<ColdBackupDoc> {
     const { book } = await buildRichBook();
-    return readDoc(service().exportBook(book.id, { dir: backupDir }).file);
+    return readDoc(service().exportBookV1(book.id, { dir: backupDir }).file);
   }
   const restore = (doc: unknown, options = {}) =>
     restoreColdBackup(h.store.db, h.store.paths, Buffer.from(JSON.stringify(doc)), options);
@@ -881,7 +880,7 @@ describe('restore validation and safety', () => {
   it('restores a section and a snapshot with 6 nested quotes with their formatting (ED-02)', async () => {
     const { book } = await buildRichBook();
     const doc = readDoc(
-      service().exportBook(book.id, { dir: backupDir, includeSnapshots: true }).file,
+      service().exportBookV1(book.id, { dir: backupDir, includeSnapshots: true }).file,
     );
     let quote: Record<string, unknown> = {
       type: 'blockquote',
@@ -1015,12 +1014,12 @@ describe('codex (COLD-09, CDX-01..06)', () => {
 
   async function exportedCodexDoc(): Promise<ColdBackupDoc> {
     const { book } = await buildRichBook();
-    return readDoc(service().exportBook(book.id, { dir: backupDir }).file);
+    return readDoc(service().exportBookV1(book.id, { dir: backupDir }).file);
   }
 
   it('exports categories and entries in their order, with templates, fields and the image id', async () => {
     const { book, ids } = await buildRichBook();
-    const doc = readDoc(service().exportBook(book.id, { dir: backupDir }).file);
+    const doc = readDoc(service().exportBookV1(book.id, { dir: backupDir }).file);
 
     expect(doc.codex.categories.map((c) => [c.name, c.position])).toEqual([
       ['Characters', 0],
@@ -1077,7 +1076,7 @@ describe('codex (COLD-09, CDX-01..06)', () => {
 
   it('remaps category and image references on an id collision and leaves the original codex alone', async () => {
     const { book } = await buildRichBook();
-    const doc = readDoc(service().exportBook(book.id, { dir: backupDir }).file);
+    const doc = readDoc(service().exportBookV1(book.id, { dir: backupDir }).file);
     const before = (await h.api('GET', `/api/books/${book.id}/codex`)).json();
 
     const result = restoreDoc(doc);
@@ -1112,7 +1111,7 @@ describe('codex (COLD-09, CDX-01..06)', () => {
   it('keeps a book with zero categories at zero through a round trip (CDX-01)', async () => {
     const book = await h.createBook('Plain');
     h.store.db.prepare('DELETE FROM codex_categories WHERE book_id = ?').run(book.id);
-    const doc = readDoc(service().exportBook(book.id, { dir: backupDir }).file);
+    const doc = readDoc(service().exportBookV1(book.id, { dir: backupDir }).file);
     expect(doc.codex).toEqual({ categories: [], entries: [] });
     const result = restoreDoc(doc);
     expect(countRows('codex_categories', result.book.id)).toBe(0);
@@ -1177,7 +1176,7 @@ describe('codex (COLD-09, CDX-01..06)', () => {
 
   it('verify reports a codex stats mismatch', async () => {
     const { book } = await buildRichBook();
-    const { file } = service().exportBook(book.id, { dir: backupDir });
+    const { file } = service().exportBookV1(book.id, { dir: backupDir });
     const tampered = readDoc(file);
     tampered.stats.codexEntries += 1;
     fs.writeFileSync(file, JSON.stringify(tampered));
@@ -1194,12 +1193,12 @@ describe('story maps (COLD-09, MAP-01..08)', () => {
 
   async function exportedMapDoc(): Promise<ColdBackupDoc> {
     const { book } = await buildRichBook();
-    return readDoc(service().exportBook(book.id, { dir: backupDir }).file);
+    return readDoc(service().exportBookV1(book.id, { dir: backupDir }).file);
   }
 
   it('exports maps in order with nodes, edges, links, positions, viewport and the stats count', async () => {
     const { book, ids } = await buildRichBook();
-    const doc = readDoc(service().exportBook(book.id, { dir: backupDir }).file);
+    const doc = readDoc(service().exportBookV1(book.id, { dir: backupDir }).file);
     expect(doc.maps.map((m) => [m.id, m.title, m.template, m.position])).toEqual([
       [ids.mapMain, 'Main plot', 'plot-tree', 0],
       [ids.mapBlank, 'Scratch', 'blank', 1],
@@ -1229,7 +1228,7 @@ describe('story maps (COLD-09, MAP-01..08)', () => {
 
   it('remaps section and codex links on an id collision and leaves the original maps alone', async () => {
     const { book, ids } = await buildRichBook();
-    const doc = readDoc(service().exportBook(book.id, { dir: backupDir }).file);
+    const doc = readDoc(service().exportBookV1(book.id, { dir: backupDir }).file);
     const before = await mapsOf(h, book.id);
 
     const result = restoreDoc(doc);
@@ -1270,7 +1269,7 @@ describe('story maps (COLD-09, MAP-01..08)', () => {
 
     // The links survive another export, so nothing is lost on the way.
     const again = readDoc(
-      service(other, () => new Date(T0 + 1000)).exportBook(result.book.id, {
+      service(other, () => new Date(T0 + 1000)).exportBookV1(result.book.id, {
         dir: path.join(other.tmp, 'cold'),
       }).file,
     );
@@ -1326,7 +1325,7 @@ describe('story maps (COLD-09, MAP-01..08)', () => {
 
     it('exports the stored text unchanged in rawData, only for the damaged map', async () => {
       const { book, stored } = await damagedBook();
-      const doc = readDoc(service().exportBook(book.id, { dir: backupDir }).file);
+      const doc = readDoc(service().exportBookV1(book.id, { dir: backupDir }).file);
       expect(doc.maps[0]!.rawData).toBe(stored);
       expect(doc.maps[1]!).not.toHaveProperty('rawData');
       // The readable part is still there for people and older versions.
@@ -1335,7 +1334,7 @@ describe('story maps (COLD-09, MAP-01..08)', () => {
 
     it('restores rawData byte for byte into an empty data directory; the map stays read-only', async () => {
       const { book, mapId, stored } = await damagedBook();
-      const doc = readDoc(service().exportBook(book.id, { dir: backupDir }).file);
+      const doc = readDoc(service().exportBookV1(book.id, { dir: backupDir }).file);
       other = await new Harness().start();
       const result = restoreDoc(doc, other);
       expect(result.remapped).toBe(false);
@@ -1352,7 +1351,7 @@ describe('story maps (COLD-09, MAP-01..08)', () => {
 
     it('remaps links inside rawData on an id collision and keeps the unknown keys', async () => {
       const { book, ids } = await damagedBook();
-      const doc = readDoc(service().exportBook(book.id, { dir: backupDir }).file);
+      const doc = readDoc(service().exportBookV1(book.id, { dir: backupDir }).file);
       const result = restoreDoc(doc);
       expect(result.remapped).toBe(true);
       const copy = (await mapsOf(h, result.book.id))[0]!;
@@ -1371,7 +1370,7 @@ describe('story maps (COLD-09, MAP-01..08)', () => {
 
     it('a backup without rawData still restores the readable part (older exports)', async () => {
       const { book } = await damagedBook();
-      const doc = readDoc(service().exportBook(book.id, { dir: backupDir }).file);
+      const doc = readDoc(service().exportBookV1(book.id, { dir: backupDir }).file);
       delete doc.maps[0]!.rawData;
       other = await new Harness().start();
       const result = restoreDoc(doc, other);
@@ -1410,7 +1409,7 @@ describe('story maps (COLD-09, MAP-01..08)', () => {
     h.store.db
       .prepare('UPDATE maps SET data = ? WHERE id = ?')
       .run(JSON.stringify({ nodes: [{ id: 'x' }], edges: [] }), ids.mapBlank);
-    const doc = readDoc(service().exportBook(book.id, { dir: backupDir }).file);
+    const doc = readDoc(service().exportBookV1(book.id, { dir: backupDir }).file);
     expect(doc.warnings.join(' ')).toContain('Map "Scratch"');
     expect(doc.maps).toHaveLength(2);
     expect(doc.maps[0]!.data).toMatchObject({ layoutDirection: 'LR' });
@@ -1418,7 +1417,7 @@ describe('story maps (COLD-09, MAP-01..08)', () => {
 
   it('verify reports a map stats mismatch', async () => {
     const { book } = await buildRichBook();
-    const { file } = service().exportBook(book.id, { dir: backupDir });
+    const { file } = service().exportBookV1(book.id, { dir: backupDir });
     const tampered = readDoc(file);
     tampered.stats.maps += 1;
     fs.writeFileSync(file, JSON.stringify(tampered));
@@ -1436,12 +1435,12 @@ describe('foreshadows (COLD-09, FS-01, FS-02)', () => {
 
   async function exportedDoc(): Promise<ColdBackupDoc> {
     const { book } = await buildRichBook();
-    return readDoc(service().exportBook(book.id, { dir: backupDir }).file);
+    return readDoc(service().exportBookV1(book.id, { dir: backupDir }).file);
   }
 
   it('exports threads with their occurrences, including sections that are in the trash', async () => {
     const { book, ids } = await buildRichBook();
-    const doc = readDoc(service().exportBook(book.id, { dir: backupDir }).file);
+    const doc = readDoc(service().exportBookV1(book.id, { dir: backupDir }).file);
     expect(doc.foreshadows.map((f) => [f.id, f.title, f.status, f.color])).toEqual([
       [ids.threadCompass, 'The broken compass', 'planted', '#336699'],
       [ids.threadDoor, 'The red door', 'planned', '#c0841a'],
@@ -1478,7 +1477,7 @@ describe('foreshadows (COLD-09, FS-01, FS-02)', () => {
       .prepare('UPDATE foreshadow_occurrences SET node_id = NULL WHERE foreshadow_id = ?')
       .run(ids.threadDoor);
     h.store.db.pragma('foreign_keys = ON');
-    const exported = service().exportBook(book.id, { dir: backupDir });
+    const exported = service().exportBookV1(book.id, { dir: backupDir });
     expect(readDoc(exported.file).foreshadows[1]!.occurrences.map((o) => o.nodeId)).toEqual([
       null,
       null,
@@ -1489,7 +1488,7 @@ describe('foreshadows (COLD-09, FS-01, FS-02)', () => {
       warnings: [],
     });
     const again = readDoc(
-      service(other, () => new Date(T0 + 1000)).exportBook(book.id, {
+      service(other, () => new Date(T0 + 1000)).exportBookV1(book.id, {
         dir: path.join(other.tmp, 'cold'),
       }).file,
     );
@@ -1498,7 +1497,7 @@ describe('foreshadows (COLD-09, FS-01, FS-02)', () => {
 
   it('remaps thread, occurrence and section ids on an id collision and leaves the original alone', async () => {
     const { book, ids } = await buildRichBook();
-    const doc = readDoc(service().exportBook(book.id, { dir: backupDir }).file);
+    const doc = readDoc(service().exportBookV1(book.id, { dir: backupDir }).file);
     const before = await threadsOf(h, book.id);
 
     const result = restoreDoc(doc);
@@ -1559,7 +1558,7 @@ describe('foreshadows (COLD-09, FS-01, FS-02)', () => {
 
     it('round-trips an anchor unchanged into an empty data directory', async () => {
       const { book, occurrence } = await anchoredBook();
-      const doc = readDoc(service().exportBook(book.id, { dir: backupDir }).file);
+      const doc = readDoc(service().exportBookV1(book.id, { dir: backupDir }).file);
       other = await new Harness().start();
       expect(restoreDoc(doc, other)).toMatchObject({ remapped: false, warnings: [] });
       expect(contentOf(other, book.id, 'Reunion').content).toContain(occurrence.id);
@@ -1570,7 +1569,7 @@ describe('foreshadows (COLD-09, FS-01, FS-02)', () => {
     it('rewrites anchors in sections and snapshots to the new occurrence ids on an id collision', async () => {
       const { book, occurrence } = await anchoredBook();
       const doc = readDoc(
-        service().exportBook(book.id, { dir: backupDir, includeSnapshots: true }).file,
+        service().exportBookV1(book.id, { dir: backupDir, includeSnapshots: true }).file,
       );
       const target = doc.snapshots?.[0];
       expect(target).toBeDefined();
@@ -1602,7 +1601,7 @@ describe('foreshadows (COLD-09, FS-01, FS-02)', () => {
       h.store.db
         .prepare("UPDATE foreshadow_occurrences SET anchor_state = 'missing' WHERE id = ?")
         .run(occurrence.id);
-      const doc = readDoc(service().exportBook(book.id, { dir: backupDir }).file);
+      const doc = readDoc(service().exportBookV1(book.id, { dir: backupDir }).file);
       const result = restoreDoc(doc);
       expect((await threadsOf(h, result.book.id))[0]!.occurrences[0]).toMatchObject({
         anchored: true,
@@ -1664,7 +1663,7 @@ describe('foreshadows (COLD-09, FS-01, FS-02)', () => {
 
   it('verify reports a foreshadow stats mismatch', async () => {
     const { book } = await buildRichBook();
-    const { file } = service().exportBook(book.id, { dir: backupDir });
+    const { file } = service().exportBookV1(book.id, { dir: backupDir });
     const tampered = readDoc(file);
     tampered.stats.occurrences += 1;
     fs.writeFileSync(file, JSON.stringify(tampered));
@@ -1772,7 +1771,9 @@ describe('API', () => {
 
     const one = await h.api('POST', `/api/books/${a.book.id}/cold-backup`, {});
     expect(one.statusCode).toBe(200);
-    expect(one.json<{ result: ExportResult }>().result).toMatchObject({
+    expect(
+      one.json<{ result: { bookId: string; title: string; folder: string } }>().result,
+    ).toMatchObject({
       bookId: a.book.id,
       title: 'The Lantern Road',
     });
@@ -1789,7 +1790,7 @@ describe('API', () => {
 
   it('imports a backup as a new book (IMP-01), with and without a checksum file', async () => {
     const { book } = await buildRichBook();
-    const exported = service().exportBook(book.id, { dir: backupDir });
+    const exported = service().exportBookV1(book.id, { dir: backupDir });
     const bytes = fs.readFileSync(exported.file);
     const sidecar = fs.readFileSync(exported.checksumFile);
 
@@ -1843,7 +1844,7 @@ describe('images and header images (COLD-09, IMG-14, IMG-23)', () => {
 
   async function exported(withSnapshots = false) {
     const rich = await buildRichBook();
-    const result = service().exportBook(rich.book.id, {
+    const result = service().exportBookV1(rich.book.id, {
       dir: backupDir,
       includeSnapshots: withSnapshots,
     });
@@ -1879,7 +1880,7 @@ describe('images and header images (COLD-09, IMG-14, IMG-23)', () => {
 
   it('remaps image nodes, snapshot images and header images on an id collision', async () => {
     const { book, ids } = await exported();
-    const scene = find(readDoc(service().exportBook(book.id, { dir: backupDir }).file), 'Rain');
+    const scene = find(readDoc(service().exportBookV1(book.id, { dir: backupDir }).file), 'Rain');
     h.store.db
       .prepare(
         `INSERT INTO snapshots (id, node_id, content, word_count, reason, created_at)
@@ -1899,7 +1900,7 @@ describe('images and header images (COLD-09, IMG-14, IMG-23)', () => {
           ],
         }),
       );
-    const file = service(h, () => new Date(T0 + 1000)).exportBook(book.id, {
+    const file = service(h, () => new Date(T0 + 1000)).exportBookV1(book.id, {
       dir: backupDir,
       includeSnapshots: true,
     }).file;
@@ -1908,7 +1909,7 @@ describe('images and header images (COLD-09, IMG-14, IMG-23)', () => {
     expect(result.warnings).toEqual([]);
 
     const copy = readDoc(
-      service(h, () => new Date(T0 + 2000)).exportBook(result.book.id, {
+      service(h, () => new Date(T0 + 2000)).exportBookV1(result.book.id, {
         dir: backupDir,
         includeSnapshots: true,
       }).file,
@@ -1938,7 +1939,7 @@ describe('images and header images (COLD-09, IMG-14, IMG-23)', () => {
     };
     const result = restoreColdBackup(h.store.db, h.store.paths, Buffer.from(JSON.stringify(doc)));
     const restored = readDoc(
-      service(h, () => new Date(T0 + 1000)).exportBook(result.book.id, { dir: backupDir }).file,
+      service(h, () => new Date(T0 + 1000)).exportBookV1(result.book.id, { dir: backupDir }).file,
     );
     expect(imageIds(find(restored, 'Rain').content)).toHaveLength(2);
     const sectionWarnings = result.warnings.filter((w) => w.includes('"Rain"'));
@@ -1979,7 +1980,7 @@ describe('images and header images (COLD-09, IMG-14, IMG-23)', () => {
       now: () => new Date(T0),
       maxImageBytes: 100,
     });
-    expect(() => small.exportBook(book.id, { dir: backupDir })).toThrowError(
+    expect(() => small.exportBookV1(book.id, { dir: backupDir })).toThrowError(
       expect.objectContaining({
         code: 'COLD_BACKUP_TOO_LARGE',
         message: expect.stringContaining('The Lantern Road'),
@@ -1997,7 +1998,7 @@ describe('images and header images (COLD-09, IMG-14, IMG-23)', () => {
       return original(value, replacer as never, space);
     });
     try {
-      expect(() => service().exportBook(book.id, { dir: backupDir })).toThrowError(
+      expect(() => service().exportBookV1(book.id, { dir: backupDir })).toThrowError(
         expect.objectContaining({ code: 'COLD_BACKUP_TOO_LARGE' }),
       );
     } finally {

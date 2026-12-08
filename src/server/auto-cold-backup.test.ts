@@ -34,14 +34,15 @@ const service = () =>
 const enable = (extra: object = {}) =>
   h.api('PUT', '/api/settings/cold-backup', { autoDaily: true, dir: coldDir, ...extra });
 
-/** Every `.novelstudio.json` under the cold folder. */
+/** Every completed v2 backup folder (`….novelstudio`) under the cold folder. */
 function backupFiles(): string[] {
   const out: string[] = [];
   const walk = (dir: string) => {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, e.name);
-      if (e.isDirectory()) walk(full);
-      else if (e.name.endsWith('.novelstudio.json')) out.push(full);
+      if (!e.isDirectory()) continue;
+      if (e.name.endsWith('.novelstudio') && !e.name.startsWith('.')) out.push(full);
+      else walk(full);
     }
   };
   walk(coldDir);
@@ -58,7 +59,7 @@ async function bookWithText(title: string, text = 'Words.') {
 describe('automatic daily cold backup (COLD-11)', () => {
   it('is off by default and does nothing', async () => {
     await bookWithText('A');
-    expect(service().runAutoDaily()).toBeNull();
+    expect(await service().runAutoDaily()).toBeNull();
     expect(backupFiles()).toHaveLength(0);
     expect(readConfig(h.dataDir).coldBackup.autoDailyLast).toBeNull();
   });
@@ -76,7 +77,7 @@ describe('automatic daily cold backup (COLD-11)', () => {
     await enable();
     advance(HOUR);
 
-    const first = service().runAutoDaily();
+    const first = await service().runAutoDaily();
     expect(first).toMatchObject({ ok: true, message: 'Backed up 2 changed books.' });
     expect(backupFiles()).toHaveLength(2);
     expect(readConfig(h.dataDir).coldBackup.autoDailyLast).toMatchObject({
@@ -85,7 +86,7 @@ describe('automatic daily cold backup (COLD-11)', () => {
     });
 
     advance(HOUR);
-    expect(service().runAutoDaily()?.date).toBe('2026-10-21');
+    expect((await service().runAutoDaily())?.date).toBe('2026-10-21');
     expect(backupFiles()).toHaveLength(2);
   });
 
@@ -94,11 +95,11 @@ describe('automatic daily cold backup (COLD-11)', () => {
     await bookWithText('B');
     await enable();
     advance(HOUR);
-    service().runAutoDaily();
+    await service().runAutoDaily();
     expect(backupFiles()).toHaveLength(2);
 
     advance(DAY);
-    expect(service().runAutoDaily()).toMatchObject({
+    expect(await service().runAutoDaily()).toMatchObject({
       ok: true,
       message: 'No books changed since their last cold backup.',
     });
@@ -107,7 +108,7 @@ describe('automatic daily cold backup (COLD-11)', () => {
     const rev = (await h.api('GET', `/api/nodes/${a.node.id}`)).json().node.rev as number;
     await h.saveContent(a.node.id, paragraphs('Edited words.'), rev);
     advance(DAY);
-    expect(service().runAutoDaily()).toMatchObject({
+    expect(await service().runAutoDaily()).toMatchObject({
       ok: true,
       message: 'Backed up 1 changed book.',
     });
@@ -123,7 +124,7 @@ describe('automatic daily cold backup (COLD-11)', () => {
     await h.api('DELETE', `/api/books/${a.book.id}`);
     await enable();
     advance(HOUR);
-    service().runAutoDaily();
+    await service().runAutoDaily();
     expect(backupFiles()).toHaveLength(1);
   });
 
@@ -133,7 +134,7 @@ describe('automatic daily cold backup (COLD-11)', () => {
     await enable({ dir: missing });
     advance(HOUR);
 
-    const failed = service().runAutoDaily();
+    const failed = await service().runAutoDaily();
     expect(failed?.ok).toBe(false);
     expect(failed?.message).toContain('Not backed up');
     expect(fs.existsSync(path.join(h.tmp, 'unplugged'))).toBe(false);
@@ -144,14 +145,14 @@ describe('automatic daily cold backup (COLD-11)', () => {
     // Plugging the drive in (here: pointing at a usable folder) succeeds at the next start, same day.
     await enable();
     advance(HOUR);
-    expect(service().runAutoDaily()).toMatchObject({ ok: true });
+    expect(await service().runAutoDaily()).toMatchObject({ ok: true });
     expect(backupFiles()).toHaveLength(1);
   });
 
   it('reports a missing folder setting instead of failing silently', async () => {
     await bookWithText('A');
     await h.api('PUT', '/api/settings/cold-backup', { autoDaily: true });
-    const result = service().runAutoDaily();
+    const result = await service().runAutoDaily();
     expect(result).toMatchObject({ ok: false });
     expect(result?.message).toContain('no cold backup folder');
   });
@@ -165,14 +166,14 @@ describe('automatic daily cold backup (COLD-11)', () => {
     // A plain file where the book's folder should be makes exactly that export fail.
     const blocker = path.join(coldDir, `A__${a.book.id.slice(0, 8)}`);
     fs.writeFileSync(blocker, 'a file where the book folder should be');
-    const result = service().runAutoDaily();
+    const result = await service().runAutoDaily();
     expect(result?.ok).toBe(false);
     expect(result?.message).toContain('"A"');
     expect(backupFiles()).toHaveLength(1);
 
     fs.rmSync(blocker);
     advance(HOUR);
-    expect(service().runAutoDaily()).toMatchObject({
+    expect(await service().runAutoDaily()).toMatchObject({
       ok: true,
       message: 'Backed up 1 changed book.',
     });

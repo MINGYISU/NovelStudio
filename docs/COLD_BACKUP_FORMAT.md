@@ -274,7 +274,7 @@ Any language with a JSON parser can do the same; the structure above is all you 
 
 ## 9. Folder format (v2, `formatVersion: 2`)
 
-**Status:** the format is frozen (M12 group A). The writer and the verifier exist (M12 group B, `services/cold-backup-v2-export.ts`, `cold-backup-v2-verify.ts`); restore, the UI and the CLI arrive in group C, and until then the app still writes v1 files. Sections 1–8 stay the specification of v1 and of every existing backup. v1 files remain importable and verifiable forever; nothing converts an existing export. Requirements: PRD `COLD-12` … `COLD-16`.
+**Status:** the format is frozen (M12 group A) and implemented: the writer and the verifier (group B, `services/cold-backup-v2-export.ts`, `cold-backup-v2-verify.ts`), and restore, the import UI, the CLI and the shared writer for manual, export-all and daily backups (group C, `cold-backup-v2-restore.ts`). The app writes v2 folders only; the v1 writer remains in the code, deprecated, for fixtures and tests. Sections 1–8 stay the specification of v1 and of every existing backup. v1 files remain importable and verifiable forever; nothing converts an existing export. Requirements: PRD `COLD-12` … `COLD-16`.
 
 A v2 backup is a **folder** holding readable JSON and text, ordinary image files and a checksum list. It carries everything v1 carries (same fields, same meaning, same ID rules), distributed over many small files so that no file, and no single line, is large. The golden fixtures in `tests/fixtures/cold-backup-v2/` are real examples of everything below: `ordinary/` uses the default limits and nothing is split; `split/` uses tiny limits so every rule is exercised.
 

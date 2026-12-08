@@ -180,7 +180,7 @@ Pictures of scenes and characters (for example AI-generated ones) can sit betwee
 | IMG-11 | Must | **Text, counts and exports.** Images do not count as words and are not part of a section's plain text. The Markdown/TXT export (EXP-01) writes each image as a line `[Image: <caption>]`, or `[Image]` without a caption, in the export's language (§12.1). The full image is only in the cold backup. |
 | IMG-12 | Should | Display setting **Show images** (DISP, per book, on by default). When off, each image and header image collapses to a thin one-line placeholder showing its caption, for distraction-free drafting. Nothing in the text changes. |
 | IMG-13 | Should | Double-clicking an image opens it full size over the page; `Esc` or a click closes it. |
-| IMG-14 | Must | **Cold backup size guard.** Every image is in the cold backup (COLD-03, COLD-09). A cold backup is a single JSON file, so a book's images have a size ceiling (about 300 MB of image files). An export that would exceed it fails before writing anything, with `COLD_BACKUP_TOO_LARGE` and a message giving the book's image total. The insert dialog warns when the book's images pass 200 MB. |
+| IMG-14 | Must | **Cold backup size.** Every image is in the cold backup (COLD-03, COLD-09). A v2 backup stores each image as an ordinary file and has **no aggregate image ceiling and no 200 MB warning** (COLD-12); only the single-image upload limit applies. The v1 single-file format kept a ceiling of about 300 MB (`COLD_BACKUP_TOO_LARGE`); v1 files remain importable. |
 
 ### 5.3 Section header images
 
@@ -303,7 +303,7 @@ One module for both. A **category** has a field template; an **entry** has a tit
 | 1. Autosave | Live database (SQLite WAL) | ~1 s after typing | data dir | Closing the tab, crashes |
 | 2. Snapshots | Previous versions of each section | On first edit after opening; then at most every 10 min while editing; before replace/restore | database | "I deleted a paragraph yesterday" |
 | 3. Hot backups | Full copy of the database | On server start and hourly if anything changed; keep last 20 | `<data dir>/backups/` | Bad migration, bug corrupting rows |
-| 4. **Cold backup** | Self-contained human-readable JSON per book | Manual (+ optional daily) | **User-chosen folder**, ideally another disk or a synced folder | Corrupt or lost database, lost data dir, the app itself breaking |
+| 4. **Cold backup** | Self-contained human-readable folder of text and JSON files per book | Manual (+ optional daily) | **User-chosen folder**, ideally another disk or a synced folder | Corrupt or lost database, lost data dir, the app itself breaking |
 
 ### 11.3 Snapshots and hot backups
 
@@ -315,25 +315,25 @@ One module for both. A **category** has a field template; an **entry** has a tit
 
 ### 11.4 Cold backup ("last line of defense")
 
-A cold backup is a **plain JSON file** containing everything needed to rebuild one book, with no dependency on SQLite, the app's code, or the data directory. It is deliberately not optimized for size or speed. Full format: [COLD_BACKUP_FORMAT.md](./COLD_BACKUP_FORMAT.md).
+A cold backup is a **folder of plain text and JSON files** (images as ordinary files) containing everything needed to rebuild one book, with no dependency on SQLite, the app's code, or the data directory. It is deliberately not optimized for size or speed. Backups made before M12 are single `.novelstudio.json` files (v1); they stay readable. Full format: [COLD_BACKUP_FORMAT.md](./COLD_BACKUP_FORMAT.md).
 
 | ID | Pri | Requirement |
 |---|---|---|
 | COLD-01 | Must | **Location**: the user sets a cold backup folder in Settings (absolute path; text field with *Validate*, plus a macOS *Choose…* folder picker). The server checks it exists (or can be created), is writable, and is **not inside the data directory or the source folder**. Recommended: an external drive, iCloud Drive, or Dropbox folder. The location is stored in `config.json` in the data directory, outside the database. |
-| COLD-02 | Must | **Export this book** (workspace menu, library card menu) and **Export all books** (library menu). One JSON file per book, inside a per-book subfolder of the chosen location. A one-off *Export to…* path can be given instead of the saved location. |
-| COLD-03 | Must | **Contents**: book metadata and settings; the full manuscript tree in reading order, each section with its rich content **and** a plain-text copy and its display title; trash; Codex; story maps; foreshadow threads and occurrences; all images embedded as base64 with SHA-256 checksums. Snapshots optional (off by default). |
-| COLD-04 | Must | **Safe writing**: data read in a single read transaction (consistent), validated against the format schema, written to a temp file, flushed, then atomically renamed. A `.sha256` sidecar is written (verifiable with `shasum -a 256 -c`). The written file is re-read and verified (parse + counts + checksum) before reporting success. On failure nothing partial remains and existing backups are untouched. |
+| COLD-02 | Must | **Export this book** (workspace menu, library card menu) and **Export all books** (library menu). Each export is one self-contained **folder** (COLD-12) inside a per-book subfolder of the chosen location. A one-off *Export to…* path can be given instead of the saved location. |
+| COLD-03 | Must | **Contents**: book metadata and settings; the full manuscript tree in reading order, each section with its rich content **and** a plain-text copy and its display title; trash; Codex; story maps; foreshadow threads and occurrences; all images as ordinary files with SHA-256 checksums. Snapshots optional (off by default). |
+| COLD-04 | Must | **Safe writing**: data read from one consistent database snapshot, written into a temporary sibling folder with every file and folder flushed, re-read and verified (every file's hash, every record, the counts), and only then published by rename. A `SHA256SUMS` list is written (verifiable with `shasum -a 256 -c SHA256SUMS`). On failure nothing partial remains under the final name and existing backups are untouched. See COLD-13. |
 | COLD-05 | Must | **Never silently redirected**: if the location is unavailable (e.g. drive unplugged), the export fails with a clear message. |
 | COLD-06 | Must | **Retention**: never deletes old cold backups by default. Optional *keep newest N per book* setting. |
-| COLD-07 | Must | **Restore**: import as a new book from the library (IMP-01), and a command-line restore (`npm run restore:cold -- <file>`) that works even if the UI does not. If the book's IDs already exist, all IDs are regenerated and every reference remapped. Checksum mismatches warn but allow continuing. |
-| COLD-08 | Must | **Readable without the app**: every section has `plainText` and `displayTitle`; the file begins with a `_readme` field explaining the structure. |
+| COLD-07 | Must | **Restore**: import as a new book from the library (IMP-01; a backup folder, or an older v1 file), and a command-line restore (`npm run restore:cold -- <folder or file>`) that works even if the UI does not. If the book's IDs already exist, all IDs are regenerated and every reference remapped. A changed file in an otherwise complete backup warns and asks before continuing; a damaged structure never restores (COLD-14, COLD-15). |
+| COLD-08 | Must | **Readable without the app**: every section has a plain-text `text.txt` and a display title in the index; `README.txt` explains the structure and the recovery commands. (A v1 file has `plainText`, `displayTitle` and a `_readme` field.) |
 | COLD-09 | Must | Every new kind of persistent data added to the app is added to the cold backup export, restore and round-trip test in the same milestone. |
 | COLD-10 | Should | Reminder badge when a book's last cold backup is older than N days (default 7) or missing (LIB-08). |
 | COLD-11 | Should | Optional automatic cold backup: once per day on first app start, for books changed since their last cold backup. Off by default. |
 
-### 11.5 Folder cold backups (M12 — scheduled, not implemented)
+### 11.5 Folder cold backups (M12 — implemented, awaiting acceptance)
 
-The current contract in §11.4 remains v1 until M12 ships. M12 replaces the single JSON file/base64 representation in COLD-02/03/04/07/08 and the aggregate image ceiling/warning in IMG-14 with the following contract; all other safety requirements remain. Existing v1 files stay importable. See ROADMAP M12 and COLD_BACKUP_FORMAT §9.
+M12 replaced the single JSON file/base64 representation of COLD-02/03/04/07/08 and the aggregate image ceiling/warning of IMG-14 with the contract below (the rows in §11.4 already describe the new behavior); all other safety requirements remain. Existing v1 files stay importable and verifiable. See ROADMAP M12 and COLD_BACKUP_FORMAT §9.
 
 | ID | Pri | Requirement |
 |---|---|---|
