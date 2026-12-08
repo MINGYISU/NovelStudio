@@ -5,7 +5,7 @@ Agreed plan for implementing ROADMAP M12 (COLD-12..16; preserves COLD-01..11, IM
 Task / requirement IDs: M12, COLD-12..16.
 Contributing tool(s): Claude Code (plan drafted in a Sonnet 5.5 session, reviewed and revised in an Opus 5.5 session; decisions by the user).
 Branch / worktree: `claude/m12-cold-backup-v2`, created from `706afc9`; /Users/mingyisu/Developer/NovelStudio.
-Status: plan approved. Group A done and reviewed (commits e80c999, 62b2c85). Group B done and reviewed (commits bee3d6d, 100ddee), see [m12-group-b.md](./m12-group-b.md). Group C implemented, see [m12-group-c.md](./m12-group-c.md); awaiting review.
+Status: plan approved. Group A done and reviewed (commits e80c999, 62b2c85). Group B done and reviewed (commits bee3d6d, 100ddee), see [m12-group-b.md](./m12-group-b.md). Group C done and reviewed (commits aa9ec5c, d7c097b, c6e9f2f), see [m12-group-c.md](./m12-group-c.md). Whole milestone handed to Codex for review: [m12-review.md](./m12-review.md).
 Plan correction found in group B: the only code that deletes asset files is `LibraryService.purge` (images are never replaced or removed one by one), so the asset lock guards that one site and documents the rule for any future deletion.
 
 ## Decisions
