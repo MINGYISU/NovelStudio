@@ -21,6 +21,7 @@ Specs: [PRD.md](./PRD.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [COLD_BACKU
 | M11 | Images: illustrations and section header images | IMG-01..14, IMG-20..23, COLD-09 | ☑ |
 | M12 | Cold backup folder format (v2) | COLD-12..16, COLD-02..09/11, IMG-14, IMP-01, EXP-02 | ☐ Implemented; in review, not accepted |
 | M13 | Private passage notes | NOTE-01..10, ED-12, COLD-09, I18N-01..10 | ☐ After M12; not implemented |
+| M14 | Settings and manuscript sidebar polish | TREE-05/06/11, DISP-01/03, I18N-01/02, COLD-01/06/10/11, HOT-02 | ☐ After M13; not implemented |
 
 **Before writing real chapters**, set a cold backup folder and make sure one export has succeeded. (M9 fixed the ways typed text could be lost that the post-M8 review found; see M9 group A.)
 
@@ -775,6 +776,33 @@ Work in group order. Several commits (`M11: …`) are fine; the milestone is acc
 - [ ] User manual check: annotate overlapping English/Chinese passages, edit and hide markers, navigate via the panel, delete/recover a passage, and reattach a missing note.
 - [ ] User manual check: copy prose into an external editor, inspect TXT/Markdown exports, then restore a cold backup and confirm the private notes return only in the author workspace.
 - [ ] User accepts M13 before its summary status is marked complete.
+
+## M14 — Settings and manuscript sidebar polish
+
+**Goal.** Make app-wide preferences easier to find and let the writer add sections where they are working in the manuscript tree.
+
+### Settings categories
+
+- Put a vertical category list on the left of the app-wide **Settings** page and show only the selected category in the main panel. Use **Language**, **Appearance**, and **Backups**. Keep the bilingual **Language · 语言** label and make the active category clear.
+- Group cold backup settings, export and verification actions, and hot backup and restore controls under **Backups**. Switching categories keeps unsaved backup form edits available when the writer returns. Keep the existing explicit Save action and restore confirmations.
+
+### Interface font
+
+- Add **Interface font** under **Appearance**. Apply the choice immediately to app text such as headings, menus, buttons, dialogs, and sidebar labels. The manuscript body still uses its per-book editor font (DISP-01).
+- Offer a short list of fonts available offline (DISP-03), with fallbacks for English and Simplified Chinese. Default to the current interface typography and include a way to return to that default. Remember the choice in the same browser across reloads, like the language preference.
+
+### Quick add in the manuscript sidebar
+
+- On hover or keyboard focus, reveal actions at the right edge of the section row. A downward chevron means **Add after** and inserts a section of the same kind immediately after that row under the same parent. A plus sign means **Add inside** and appends the next kind as a direct child. Give both buttons localized tooltips and accessible names, and keep the existing context-menu actions available.
+- For example, on **Chapter 45**, the chevron inserts a new chapter between it and the next chapter in the same part. Chapter numbers update according to the book’s numbering rules. The plus sign adds a scene inside Chapter 45 and expands the chapter so the scene is visible. A scene row offers only **Add after**, since there is no lower section kind.
+- Reuse the existing section creation commands, including their inline naming flow. Keep the left-side expand/collapse control distinct from the right-side **Add after** action, and keep the word count and warning badges readable when the buttons appear.
+
+### Done when
+
+- [ ] Category navigation works with the mouse and keyboard, shows one panel at a time, and preserves an unsaved backup form when switching away and back. Check that export, verification, and hot restore are still reachable in **Backups**.
+- [ ] Switching the interface font updates app text immediately, survives a reload, and can be reset. Verify both interface languages and confirm that the manuscript body keeps its per-book font.
+- [ ] E2E covers inserting a chapter immediately after an existing chapter and adding a scene inside a collapsed chapter. Verify the new section’s parent, order, and visibility, then reload to confirm the changes persist. Verify keyboard access and that scene rows omit **Add inside**.
+- [ ] Typecheck, lint, unit/API tests, and serialized E2E tests pass with temporary data. Update the PRD, architecture, and user guide to reflect the implemented behavior, and complete the user’s manual check before marking M14 accepted.
 
 ## Later (not scheduled)
 
