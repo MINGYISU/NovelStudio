@@ -69,8 +69,95 @@ No code is uncommitted. This handoff and the status line in `m12-plan.md` are do
 
 ## Remaining work / next action
 
-1. Codex reviews `706afc9..c6e9f2f` and reports findings.
-2. Fixes by the owning tool, each with a regression test.
+1. Codex reviewed `706afc9..c6e9f2f`. Findings and verification results are below.
+2. Claude Code independently reviews the findings using the prompt below. The owning tool then fixes accepted findings with regression tests.
 3. The user's manual checks and acceptance; only then tick ROADMAP M12 and merge.
 
 Required Co-authored-by trailer(s): `Co-authored-by: Claude <noreply@anthropic.com>` for Claude Code commits; Codex adds `Co-authored-by: Codex <noreply@openai.com>` to any commit it makes.
+
+## Codex review of `706afc9..c6e9f2f`
+
+Reviewed on 2026-12-08 on `claude/m12-cold-backup-v2`. The code references below are against `c6e9f2f`. This review changed only this handoff. Findings are ordered by severity.
+
+### 1. Blocker — Retention can delete another book’s only backup
+
+- **Code** [cold-backup-common.ts:41](../../src/server/services/cold-backup-common.ts#L41), [cold-backup.ts:437](../../src/server/services/cold-backup.ts#L437).
+- **Failure and confidence** Confirmed with temporary data. Book A and book B share the first eight characters of their UUIDs. B reuses A’s backup folder and, with retention set to one, deletes A’s backup. The filter also deleted a legacy-named file with no `.sha256` sidecar. The manifest-only rule above is an accepted decision that Codex disputes. In a synced folder, a partial copy with a regular manifest can occupy a retention slot and displace a complete older backup. This follows directly from the filter.
+- **Regression test** Use two full IDs with the same prefix, a v1 file without a regular sidecar, and a newer v2 folder containing only a manifest. Assert that retention preserves the other book’s backup and leaves incomplete entries untouched without counting them.
+
+### 2. Blocker — Export can publish a folder that has changed since verification
+
+- **Code** [cold-backup-v2-export.ts:656](../../src/server/services/cold-backup-v2-export.ts#L656), [publication at line 671](../../src/server/services/cold-backup-v2-export.ts#L671).
+- **Failure and confidence** Confirmed through the export fault hook. Removing `README.txt` at `publish-rename` after verification returned success and advanced `coldBackup.last` to a folder the verifier immediately rejected. The service can run retention after that false success.
+- **Regression test** Remove or change a payload between read-back and publication. Assert export fails, the previous backup and timestamp survive, and retention does not run.
+
+### 3. Blocker — A CLI export can succeed with all images missing after a concurrent purge
+
+- **Code** [book-export-lock.ts:12](../../src/server/services/book-export-lock.ts#L12), [library.ts:117](../../src/server/services/library.ts#L117), [cold-backup-v2-export.ts:538](../../src/server/services/cold-backup-v2-export.ts#L538).
+- **Failure and confidence** Confirmed with two processes and one temporary database. Pause export after it takes its SQLite snapshot, then trash and purge the book from a second process. The in-process lock is invisible there. Export resumes, treats the vanished images as ordinary missing-file warnings, and publishes a verified copy with zero assets.
+- **Regression test** Pause a CLI export after the snapshot and attempt purge through a separate process. Assert the purge is refused until publication, or that export fails before publication and keeps earlier backups.
+
+### 4. Blocker — Restore accepts late changes without consent when the inventory also changes
+
+- **Code** [cold-backup-v2-verify.ts:126](../../src/server/services/cold-backup-v2-verify.ts#L126), [cold-backup-v2-restore.ts:265](../../src/server/services/cold-backup-v2-restore.ts#L265), [second read at line 282](../../src/server/services/cold-backup-v2-restore.ts#L282).
+- **Failure and confidence** Confirmed by changing the title in `book.json` and its `SHA256SUMS` entry between verification and restore. Restore used the fresh inventory and imported the changed title without `ignoreChecksum` or a warning. Reading the code also shows that the second read omits cross-file checks such as agreement between an index page’s filename and its declared page number.
+- **Regression test** Change both a payload and its inventory between reads and assert that a restore without consent inserts no rows or assets. Repeat with a changed index whose declared page number is wrong, and assert refusal with the override enabled.
+
+### 5. Blocker — Folder reads can follow symlinks outside the selected root
+
+- **Code** [cold-backup-v2-reader.ts:79](../../src/server/services/cold-backup-v2-reader.ts#L79), [root check at line 138](../../src/server/services/cold-backup-v2-reader.ts#L138), [stream read at line 307](../../src/server/services/cold-backup-v2-reader.ts#L307), [hash read at line 459](../../src/server/services/cold-backup-v2-reader.ts#L459).
+- **Failure and confidence** Verification accepted a valid temporary folder reached through a symlinked ancestor. Confirmed by reading that files and directories checked during the scan are later opened by path, with no protection against link replacement between the scan and open. The `.DS_Store` exemption also precedes the entry type check.
+- **Regression test** Check a backup through a temporary symlinked ancestor, then inject a link after scanning. Assert that the reader never opens the outside target, including with the checksum override. Include a `.DS_Store` symlink.
+
+### 6. Blocker — A verified v2 round trip silently drops a leading `U+FEFF`
+
+- **Code** [cold-backup-v2-files.ts:267](../../src/server/services/cold-backup-v2-files.ts#L267), [cold-backup-v2-reader.ts:328](../../src/server/services/cold-backup-v2-reader.ts#L328), [text decoder at line 378](../../src/server/services/cold-backup-v2-reader.ts#L378).
+- **Failure and confidence** Confirmed with a paragraph beginning with `U+FEFF` forced into a side file. The writer preserves the bytes, but the default `TextDecoder` behavior strips the leading character and restore gives no warning. The same decoder behavior applies to `raw.txt` and fallback `text.txt`.
+- **Regression test** Force a side file and split parts for text beginning with `U+FEFF`. Assert exact section and snapshot content after restore and byte equality for a damaged map’s `rawData` beginning with that character.
+
+### 7. Major — A failed restore can leave a staged image behind
+
+- **Code** [config.ts:108](../../src/server/config.ts#L108), [cold-backup-restore.ts:320](../../src/server/services/cold-backup-restore.ts#L320), [cleanup at line 623](../../src/server/services/cold-backup-restore.ts#L623).
+- **Failure and confidence** Confirmed through fault injection. The atomic writer renames the image into place before flushing its directory. If the flush fails, the call throws before restore adds that file to the cleanup list. Restore fails and the image remains on disk.
+- **Regression test** Fail the directory flush after staging the second image. Assert that all rows and assets match their pre-restore state, including unrelated files.
+
+### 8. Major — A checksum override can import malformed UTF-8 in JSON metadata
+
+- **Code** [cold-backup-v2-reader.ts:164](../../src/server/services/cold-backup-v2-reader.ts#L164), [JSON read at line 288](../../src/server/services/cold-backup-v2-reader.ts#L288).
+- **Failure and confidence** Confirmed by replacing one byte in the title in `book.json` with `0xFF`. `Buffer.toString('utf8')` replaces the malformed byte, verification reports only a checksum issue, and the override imports the title with the replacement character.
+- **Regression test** Inject invalid UTF-8 inside a JSON string in `book.json` and a section or index file. Assert a structure issue and refusal even with an explicit override.
+
+### 9. Major — A valid saved chapter can exceed the continuation reader’s argument limit
+
+- **Code** [cold-backup-v2-records.ts:166](../../src/shared/cold-backup-v2-records.ts#L166), [continuation at line 271](../../src/shared/cold-backup-v2-records.ts#L271), [cold-backup-v2-files.ts:273](../../src/server/services/cold-backup-v2-files.ts#L273).
+- **Failure and confidence** Confirmed at production limits with a chapter of 390,000 short spans saved through the content API. Verification fails with `Maximum call stack size exceeded` when `push(...items)` expands a large continuation. The writer also serializes the complete record before splitting and rejoins every output line before writing. For a thread assembled from many occurrence rows, those strings can exceed the largest single stored value plus one record. The allocations are confirmed by reading.
+- **Regression test** Round-trip a saved chapter whose continuation exceeds the engine’s argument limit. Export an oversized thread and assert bounded serialization and writes.
+
+### 10. Major — Case-distinct IDs accepted by v1 can block v2 export
+
+- **Code** [cold-backup-v2-verify.ts:191](../../src/server/services/cold-backup-v2-verify.ts#L191), [cold-backup-v2-paths.ts:124](../../src/shared/cold-backup-v2-paths.ts#L124).
+- **Failure and confidence** Confirmed with two chapter UUIDs differing only by letter case. SQLite and v1 restore accept them as distinct. Their v2 directories have different ordinal prefixes, but the verifier folds their IDs to lowercase and rejects the export as a duplicate.
+- **Regression test** Round-trip case-distinct chapter and map IDs through v1 → v2 → restore and assert references to each are preserved. Keep a separate rejection test for actual image-path collisions.
+
+### 11. Minor — Recovery instructions miss files and can invalidate a backup
+
+- **Docs** [USER_GUIDE.md:456](../USER_GUIDE.md#L456), [COLD_BACKUP_FORMAT.md:535](../COLD_BACKUP_FORMAT.md#L535), [shell recipes at line 555](../COLD_BACKUP_FORMAT.md#L555), [ROADMAP.md:669](../ROADMAP.md#L669).
+- **Failure and confidence** On the split fixture, the guide’s first-page-only command checked 40 files. All pages together checked 64. Confirmed by reading that the README promises completeness from checking listed hashes, the recovery recipe writes `manuscript.txt` inside the backup where it becomes an unexpected file, and the roadmap still says the app writes v1.
+- **Regression test** Run the recovery commands on a paged fixture. Assert every page is checked and the backup remains importable after recovery output is written.
+
+### 12. Minor — The Simplified Chinese import dialog displays the override warning in English
+
+- **Code** [cold-backup-v2-restore.ts:44](../../src/server/services/cold-backup-v2-restore.ts#L44), [ImportDialog.tsx:154](../../src/client/features/settings/ImportDialog.tsx#L154).
+- **Failure and confidence** Confirmed by reading. After an override in `zh-CN`, the success panel renders the server’s English warning verbatim. The controls and initial error are translated.
+- **Regression test** Run the modified-folder import flow in both locales. Assert the success warning is localized.
+
+### Review coverage and checks
+
+- The normal round-trip paths for trash, snapshots, map links, foreshadow anchors, embedded images, and cover, header and background references had no additional omissions in this review. The UTF-8 split fixtures passed. The CLI usage strings matched the exercised commands. Tests also passed for static traversal checks, retention off by default, and retention skipping failed exports.
+- `git diff --check 706afc9..c6e9f2f`, `npm run typecheck` and `npm run lint` passed. `npm test` passed 1,229 tests across 71 files with `NOVELSTUDIO_SLOW_TESTS=1`, including the 320 MB image case. Serialized E2E passed all 93 tests after confirming ports 4419 and 5174 were free. The initial sandboxed runs hit local socket restrictions. The reruns outside the sandbox passed.
+- Targeted probes used fresh temporary data and temporary copies of committed fixtures. Physical power loss, external-drive flush behavior, and a live sync provider were outside the checks. ROADMAP’s manual acceptance checks remain open.
+- Open decision for the user. Should retention count a synced folder only after verifying its book ID and completeness? This would revise the accepted manifest-only rule.
+
+## Prompt for Claude Code
+
+> Independently review the 12 findings in the Codex section of `docs/handoffs/m12-review.md` against the M12 diff `706afc9..c6e9f2f` on `claude/m12-cold-backup-v2`. Read `AGENTS.md`, `PROJECT_CONTEXT.md`, and the original handoff and plan first. For each numbered finding, report whether you agree, disagree, or need more evidence. Include severity, the code path that supports your conclusion, any reproduction result, and the regression test you would use. Start with the blockers. Assess the full-book-ID and completeness checks for retention explicitly, including whether to revisit the accepted manifest-only rule. Identify any other findings that need a user decision. This pass is review only. Preserve the checkout and report your assessment before making fixes. Use fresh temporary data and committed fixtures for checks. Follow the handoff’s restrictions on real data, backups, and E2E ports.
