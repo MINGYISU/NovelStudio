@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { inventoryLine } from '../shared/cold-backup-v2-paths.ts';
+import { entryDirName, inventoryLine } from '../shared/cold-backup-v2-paths.ts';
 import { imageIndexPageSchema, sectionIndexPageSchema } from '../shared/schemas/cold-backup-v2.ts';
 import { verifyColdBackupV2, type VerifyV2Result } from './services/cold-backup-v2-verify.ts';
 
@@ -550,5 +550,65 @@ describe('verifyColdBackupV2: rules that span several files', () => {
       'ordinary',
     );
     expect(messages(result)).toMatch(/unexpected folder name/);
+  });
+});
+
+describe('verifyColdBackupV2: review follow-up (Opus 5.5)', () => {
+  it('a section id in both the manuscript and the trash', async () => {
+    const root = copyOf('ordinary');
+    const manuscript = sectionIndexPageSchema.parse(json(root, 'manuscript/index.json'));
+    const trash = sectionIndexPageSchema.parse(json(root, 'trash/index.json'));
+    const taken = manuscript.entries[0]!.id;
+    const entry = trash.entries[0]!;
+    const newDir = entryDirName(1, trash.entries.length, taken);
+    fs.renameSync(path.join(root, 'trash', entry.dir), path.join(root, 'trash', newDir));
+    const sectionRel = `trash/${newDir}/section.json`;
+    const section = json(root, sectionRel);
+    set(section, ['id'], taken);
+    writeJson(root, sectionRel, section);
+    entry.id = taken;
+    entry.dir = newDir;
+    writeJson(root, 'trash/index.json', trash);
+    const manifest = json(root, 'manifest.json');
+    set(manifest, ['files', 'trash', 'bytes'], read(root, 'trash/index.json').length);
+    writeJson(root, 'manifest.json', manifest);
+    resign(root);
+    expect(messages(await verifyColdBackupV2(root))).toMatch(/trash: an id appears twice/);
+  });
+
+  it('two image ids that differ only in case (one file for both)', async () => {
+    const root = copyOf('ordinary');
+    const page = imageIndexPageSchema.parse(json(root, 'images/index.json'));
+    const [first, second] = page.entries;
+    second!.id = first!.id.toUpperCase();
+    second!.mime = first!.mime;
+    second!.bytes = first!.bytes;
+    second!.sha256 = first!.sha256;
+    second!.file = first!.file;
+    writeJson(root, 'images/index.json', page);
+    const manifest = json(root, 'manifest.json');
+    set(manifest, ['files', 'images', 'bytes'], read(root, 'images/index.json').length);
+    writeJson(root, 'manifest.json', manifest);
+    resign(root);
+    expect(messages(await verifyColdBackupV2(root))).toMatch(/images: an id appears twice/);
+  });
+
+  it('looks for the manifest before walking the folder', async () => {
+    const root = path.join(tmp, 'not-a-backup');
+    fs.mkdirSync(path.join(root, 'locked'), { recursive: true });
+    fs.chmodSync(path.join(root, 'locked'), 0o000);
+    try {
+      const result = await verifyColdBackupV2(root);
+      expect(result.problems).toEqual(['manifest.json is missing.']);
+    } finally {
+      fs.chmodSync(path.join(root, 'locked'), 0o700);
+    }
+  });
+
+  it('a manifest that is a symbolic link', async () => {
+    const root = copyOf('ordinary');
+    fs.renameSync(path.join(root, 'manifest.json'), path.join(tmp, 'manifest.json'));
+    fs.symlinkSync(path.join(tmp, 'manifest.json'), path.join(root, 'manifest.json'));
+    expect(messages(await verifyColdBackupV2(root))).toMatch(/manifest\.json is a symbolic link/);
   });
 });

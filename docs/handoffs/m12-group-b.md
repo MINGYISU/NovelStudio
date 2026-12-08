@@ -66,3 +66,25 @@ Suggested subject: `M12: safe v2 folder export with snapshot read, verified publ
 - The verifier reads the whole folder twice (hash pass, structure pass) except images (hashed once). For a backup of many GB that doubles the read time; acceptable, but worth knowing when it becomes `verify:cold`.
 - Index entries (not bodies) are kept in memory per collection; 100,000 sections would be about 15 MB.
 - A leftover `.partial-…` folder after a crash is never removed (as specified); retention in group C must keep ignoring it.
+
+## Review follow-up (Claude Code, Opus 5.5)
+
+The group B code (commit `bee3d6d`, by Sonnet 5.5) was reviewed. These 7 findings were fixed, each with a regression test. 8 of the 9 new tests fail on the old code. The ninth (symlinked manifest) was already caught later in the walk; it now pins the earlier and clearer message.
+
+1. **Keys dropped by Zod.** `checked()` returned `schema.parse`'s rebuilt copy, which silently drops a top-level `__proto__` key in blocks, snapshot content and book settings. v1 keeps the key. `checked()` now returns the original value once validation succeeds.
+2. **Clean-up could hide the error.** If removing the partial folder threw, that error replaced the original one. The clean-up is now best effort, and the original error is the one thrown.
+3. **Created folders were not durable.** The parents of the backup and book folders that the export created are now flushed, as well as the book folder.
+4. **Snapshot held during read-back.** The read-only snapshot was held through the verifier's read-back, which blocks a full WAL checkpoint for the whole verify. It is now closed after the last read. The schema version is read before it closes.
+5. **Duplicate ids missed.** The verifier missed ids repeated between the manuscript and the trash, and ids differing only in letter case (images share one file on a case-insensitive disk). Ids are now unique across both, compared case-insensitively.
+6. **Unreadable image reported as a write failure.** An image that the data folder could not read was reported as a write failure to the backup disk. It is now `EXPORT_FAILED`, naming the image and the data folder.
+7. **Manifest checked late.** `FolderReader.open` walked the whole folder before looking for `manifest.json`, so a folder without one reported unrelated walk errors. It now checks the manifest first: missing, a symbolic link, or not a regular file.
+
+Docs: ARCHITECTURE §10.2 "v2 folder export" covers items 1, 2, 3, 4 and 6.
+
+Checks after the follow-up (temporary `NOVEL_DATA_DIR`):
+- typecheck: passed.
+- lint: passed.
+- `npm test`: 69 files, **1,197 passed, 1 skipped**.
+- `npm run test:e2e`: **90 passed**.
+
+Still open for the user: ARCHITECTURE's DISP-02 says a replaced background image is deleted, but no code deletes it (only purge deletes asset files). Either the doc or the code needs to change; this was not touched here.

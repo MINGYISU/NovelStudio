@@ -179,13 +179,20 @@ export async function verifyColdBackupV2(folder: string): Promise<VerifyV2Result
     return entries;
   };
 
-  const uniqueIds = (what: string, entries: readonly { id: string }[]) => {
-    const seen = new Set<string>();
+  /** Ids are compared lowercased: paths are built from lowercased ids, and restore must not collide. */
+  const uniqueIds = (
+    what: string,
+    entries: readonly { id: string }[],
+    seen: Set<string> = new Set<string>(),
+  ) => {
     for (const entry of entries) {
-      if (seen.has(entry.id)) throw new V2ReadError('structure', `${what}: an id appears twice.`);
-      seen.add(entry.id);
+      const key = entry.id.toLowerCase();
+      if (seen.has(key)) throw new V2ReadError('structure', `${what}: an id appears twice.`);
+      seen.add(key);
     }
   };
+  // A section may be in the manuscript or in the trash, never in both.
+  const sectionIds = new Set<string>();
 
   await stage(async () => {
     await reader.json(BOOK_PATH, bookFileSchema, manifest.files.book);
@@ -199,7 +206,7 @@ export async function verifyColdBackupV2(folder: string): Promise<VerifyV2Result
       >['entries'];
       const dirs = entryDirsProblem(entries) ?? sectionDepthsProblem(entries);
       if (dirs) throw new V2ReadError('structure', `${collection}: ${dirs}`);
-      uniqueIds(collection, entries);
+      uniqueIds(collection, entries, sectionIds);
       for (const entry of entries) {
         const section = await reader.json(
           sectionFilePath(collection, entry.dir, 'section.json'),

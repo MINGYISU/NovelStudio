@@ -149,7 +149,12 @@ function fsyncDirectory(dir: string): void {
   }
 }
 
-/** Parses or fails with a message naming the offending record, so a bug is visible and never a half-valid file. */
+/**
+ * Validates a record and returns the **original** value, never Zod's parsed copy: parsing rebuilds
+ * objects and silently drops a key such as `__proto__` (and `z.object` strips unknown keys), while
+ * the backup must keep everything the database holds, as v1 does. Fails with a message naming the
+ * offending record, so a bug is visible and never a half-valid file.
+ */
 function checked<S extends z.ZodType>(schema: S, value: unknown, what: string): z.output<S> {
   const result = schema.safeParse(value);
   if (!result.success) {
@@ -158,7 +163,16 @@ function checked<S extends z.ZodType>(schema: S, value: unknown, what: string): 
       `${what}: ${issue?.path.join('.') ?? ''} ${issue?.message ?? ''}`.trim(),
     );
   }
-  return result.data;
+  return value as z.output<S>;
+}
+
+/** An image in the data folder that could not be read: the data folder's problem, not the backup folder's. */
+function unreadableImage(asset: { id: string; fileName: string }, err: unknown): ApiError {
+  return new ApiError(
+    500,
+    'EXPORT_FAILED',
+    `Image ${asset.id} (${asset.fileName}) could not be read from the NovelStudio data folder: ${(err as Error).message}`,
+  );
 }
 
 /**
@@ -526,7 +540,7 @@ export async function exportBookV2(
       try {
         handle = await fs.promises.open(assetFilePath(ctx.paths.assetsDir, asset), 'r');
       } catch (err) {
-        if ((err as { code?: string }).code !== 'ENOENT') throw err;
+        if ((err as { code?: string }).code !== 'ENOENT') throw unreadableImage(asset, err);
         warnings.push(
           `Image ${asset.id} (${asset.fileName}) is missing on disk and was not included.`,
         );
@@ -536,7 +550,12 @@ export async function exportBookV2(
       try {
         target = await w.open(imagePath(asset.id, asset.mime));
         for (;;) {
-          const { bytesRead } = await handle.read(chunk, 0, COPY_CHUNK_BYTES, null);
+          let bytesRead: number;
+          try {
+            ({ bytesRead } = await handle.read(chunk, 0, COPY_CHUNK_BYTES, null));
+          } catch (err) {
+            throw unreadableImage(asset, err);
+          }
           if (bytesRead === 0) break;
           w.stats.largestRead = Math.max(w.stats.largestRead, bytesRead);
           await target.write(chunk.subarray(0, bytesRead));
@@ -590,6 +609,11 @@ export async function exportBookV2(
 
     // The manifest names the number of checksum pages and the checksum pages list the manifest, so
     // find the number that is consistent with both (it settles after one or two rounds).
+    const dbSchemaVersion = getSchemaVersion(db);
+    // Every database read is done: let SQLite checkpoint again while the files are flushed and verified.
+    snapshot.close();
+    snapshot = null;
+
     let inventoryPages = 1;
     let manifestText = '';
     let pages: string[][] = [];
@@ -602,7 +626,7 @@ export async function exportBookV2(
         app: {
           name: 'NovelStudio',
           version: readAppVersion(ctx.repoRoot ?? defaultRepoRoot()),
-          dbSchemaVersion: getSchemaVersion(db),
+          dbSchemaVersion,
         },
         limits,
         snapshotsIncluded: includeSnapshots,
@@ -655,6 +679,8 @@ export async function exportBookV2(
     ownFolder = finalFolder;
     await w.trip('fsync-parent', bookFolder);
     fsyncDirectory(bookFolder);
+    // A folder this export created is only durable once its own parent is flushed too.
+    for (const d of createdDirs) fsyncDirectory(path.dirname(d));
 
     await w.trip('record-last', finalFolder);
     const resultWarnings = [...warnings];
@@ -680,7 +706,11 @@ export async function exportBookV2(
     };
   } catch (err) {
     await writer?.abort();
-    if (ownFolder) fs.rmSync(ownFolder, { recursive: true, force: true });
+    try {
+      if (ownFolder) fs.rmSync(ownFolder, { recursive: true, force: true });
+    } catch {
+      // The drive may be gone; the original error below is what the user must see.
+    }
     for (const d of createdDirs.reverse()) {
       try {
         fs.rmdirSync(d);

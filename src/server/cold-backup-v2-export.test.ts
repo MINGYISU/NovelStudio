@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   COLD_BACKUP_V2_README,
   entryDirName,
@@ -802,6 +802,122 @@ describe('permanent deletion waits for a running export', () => {
     );
     expect(res.statusCode).toBe(204);
   });
+});
+
+describe('review follow-up (Opus 5.5)', () => {
+  it('keeps a key Zod would drop (__proto__) in blocks, snapshot content and book settings, as v1 does', async () => {
+    const book = await h.createBook('Odd keys');
+    const chapter = await h.createNode(book.id, 'chapter', null, 'One');
+    const stored =
+      '{"type":"doc","content":[{"type":"paragraph","__proto__":{"keep":1},"content":[{"type":"text","text":"x"}]}]}';
+    h.store.db.prepare('UPDATE nodes SET content = ? WHERE id = ?').run(stored, chapter.id);
+    h.store.db
+      .prepare(
+        `INSERT INTO snapshots (id, node_id, content, word_count, reason, created_at)
+         VALUES ('22222222-2222-4222-8222-222222222222', ?, ?, 1, 'open', ?)`,
+      )
+      .run(chapter.id, '{"__proto__":{"snap":1},"type":"doc","content":[]}', T0.toISOString());
+    h.store.db
+      .prepare('UPDATE books SET settings = ? WHERE id = ?')
+      .run('{"__proto__":{"setting":1}}', book.id);
+    const expected = v1Reference(book.id);
+    const result = await exportBookV2(ctx(), book.id, cold, true, { includeSnapshots: true });
+    const dir = readFirstId(result.folder);
+    const content = fs.readFileSync(
+      path.join(result.folder, `manuscript/0001__${dir}/content.jsonl`),
+      'utf8',
+    );
+    expect(content).toContain('"__proto__":{"keep":1}');
+    expect(fs.readFileSync(path.join(result.folder, 'snapshots.jsonl'), 'utf8')).toContain(
+      '"__proto__":{"snap":1}',
+    );
+    expect(fs.readFileSync(path.join(result.folder, 'book.json'), 'utf8')).toContain('"__proto__"');
+    // v1 keeps the same keys (its builder writes the document it validated, not a parsed copy).
+    expect(JSON.stringify(expected.manuscript)).toContain('"__proto__":{"keep":1}');
+    expect((await verifyColdBackupV2(result.folder)).ok).toBe(true);
+  });
+
+  it.skipIf(process.getuid?.() === 0)(
+    'a cleanup that itself fails does not hide the original error',
+    async () => {
+      const book = await h.createBook('Stuck');
+      let bookFolder = '';
+      await expect(
+        exportBookV2(ctx(), book.id, cold, true, {
+          includeSnapshots: false,
+          fault: (at, detail) => {
+            if (at === 'verify') {
+              bookFolder = path.dirname(detail);
+              fs.chmodSync(bookFolder, 0o500); // the partial folder can no longer be removed
+              throw new Error('injected');
+            }
+          },
+        }),
+      ).rejects.toThrow('injected');
+      fs.chmodSync(bookFolder, 0o700);
+    },
+  );
+
+  it('flushes the parents of the folders it created, so a new backup tree survives a crash', async () => {
+    const book = await h.createBook('Durable');
+    const target = path.join(h.tmp, 'new-cold');
+    const opened: string[] = [];
+    const original = fs.openSync.bind(fs);
+    const spy = vi.spyOn(fs, 'openSync').mockImplementation(((
+      file: fs.PathLike,
+      flags?: fs.OpenMode,
+      mode?: fs.Mode,
+    ) => {
+      if (flags === 'r') opened.push(String(file));
+      return original(file, flags ?? 'r', mode);
+    }) as typeof fs.openSync);
+    try {
+      const result = await exportBookV2(ctx(), book.id, target, false, { includeSnapshots: false });
+      expect(opened).toContain(h.tmp); // the parent of the new cold backup folder
+      expect(opened).toContain(target); // the parent of the new book folder
+      expect(opened).toContain(path.dirname(result.folder));
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('closes its database snapshot before the read-back, so SQLite can checkpoint fully', async () => {
+    const book = await h.createBook('Checkpoint');
+    const chapter = await h.createNode(book.id, 'chapter', null, 'One');
+    let busy: number | null = null;
+    await exportBookV2(ctx(), book.id, cold, true, {
+      includeSnapshots: false,
+      fault: async (at) => {
+        if (at === 'verify') {
+          await h.saveContent(chapter.id, paragraphs('Saved during the read-back.'), 0);
+          const [row] = h.store.db.pragma('wal_checkpoint(TRUNCATE)') as { busy: number }[];
+          busy = row!.busy;
+        }
+      },
+    });
+    expect(busy).toBe(0);
+  });
+
+  it.skipIf(process.getuid?.() === 0)(
+    'an image the data folder cannot read is reported as a data-folder problem, not a write failure',
+    async () => {
+      const book = await h.createBook('Locked picture');
+      const image = await upload(book.id);
+      const file = path.join(h.store.paths.assetsDir, book.id, `${image.id}.png`);
+      fs.chmodSync(file, 0o000);
+      try {
+        await expect(
+          exportBookV2(ctx(), book.id, cold, true, { includeSnapshots: false }),
+        ).rejects.toMatchObject({
+          code: 'EXPORT_FAILED',
+          message: expect.stringContaining('could not be read from the NovelStudio data folder'),
+        });
+      } finally {
+        fs.chmodSync(file, 0o600);
+      }
+      expect(exportersFolders(cold)).toEqual([]);
+    },
+  );
 });
 
 describe('the format as seen from a shell', () => {

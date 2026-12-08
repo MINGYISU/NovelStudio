@@ -132,6 +132,16 @@ export class FolderReader {
     if (stat.isSymbolicLink()) throw structure('The backup folder is a symbolic link.');
     if (!stat.isDirectory()) throw structure('This is not a folder.');
 
+    // Look for the manifest before walking the folder, so a wrong folder is refused at once.
+    let manifestStat: fs.Stats;
+    try {
+      manifestStat = await fs.promises.lstat(path.join(root, MANIFEST_PATH));
+    } catch {
+      throw structure('manifest.json is missing.');
+    }
+    if (manifestStat.isSymbolicLink()) throw structure('manifest.json is a symbolic link.');
+    if (!manifestStat.isFile()) throw structure('manifest.json is missing.');
+
     const scan = await scanFolder(root);
     if (scan.unsafe.length > 0) throw structure(scan.unsafe[0]!);
 
