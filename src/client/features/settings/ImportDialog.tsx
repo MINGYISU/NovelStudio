@@ -151,6 +151,9 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
             {result.remapped ? (
               <p className={styles.hint}>{t('settings.import.remapped')}</p>
             ) : null}
+            {result.checksumOverridden ? (
+              <p className={styles.warning}>{t('settings.import.checksumOverridden')}</p>
+            ) : null}
             {result.warnings.map((w) => (
               <p key={w} className={styles.warning}>
                 {w}

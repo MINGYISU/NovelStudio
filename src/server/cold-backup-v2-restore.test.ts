@@ -2,14 +2,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { sectionFilePath, type V2Limits } from '../shared/cold-backup-v2-paths.ts';
+import { BOOK_PATH, sectionFilePath, type V2Limits } from '../shared/cold-backup-v2-paths.ts';
+import { bookFileSchema } from '../shared/schemas/cold-backup-v2.ts';
 import { ApiError } from './errors.ts';
 import { buildColdBackup } from './services/cold-backup.ts';
 import { restoreColdBackup } from './services/cold-backup-restore.ts';
 import { insertAsset } from './repos/assets.ts';
 import { assetFilePath } from './services/assets.ts';
 import { exportBookV2 } from './services/cold-backup-v2-export.ts';
-import { FolderReader } from './services/cold-backup-v2-reader.ts';
+import { FolderReader, V2ReadError } from './services/cold-backup-v2-reader.ts';
 import { verifyColdBackupV2 } from './services/cold-backup-v2-verify.ts';
 import { restoreColdBackupFolder } from './services/cold-backup-v2-restore.ts';
 import { Harness, paragraphs, TINY_PNG } from './test-support.ts';
@@ -223,7 +224,8 @@ describe('restoreColdBackupFolder: failure and override rules (COLD-15)', () => 
     const result = await restoreColdBackupFolder(target.store.db, target.store.paths, folder, {
       ignoreChecksum: true,
     });
-    expect(result.warnings[0]).toContain('SHA256SUMS');
+    expect(result.checksumOverridden).toBe(true);
+    expect(result.warnings.join(' ')).not.toContain('SHA256SUMS');
     expect(count(target, 'books')).toBe(1);
   });
 
@@ -351,7 +353,7 @@ describe('restoreColdBackupFolder: review follow-up (Opus 5.5)', () => {
     });
   }
 
-  it('a text file changed after the verification needs the same consent', async () => {
+  it('a text file changed after the verification is never restored, even with the override', async () => {
     const { folder } = await exportFixture(V1_FILE);
     const dir = fs
       .readdirSync(path.join(folder, 'manuscript'))
@@ -361,36 +363,54 @@ describe('restoreColdBackupFolder: review follow-up (Opus 5.5)', () => {
           fs.readFileSync(path.join(folder, sectionFilePath('manuscript', d, 'text.txt')), 'utf8'),
         ),
       )!;
-    const file = path.join(folder, sectionFilePath('manuscript', dir, 'text.txt'));
+    const rel = sectionFilePath('manuscript', dir, 'text.txt');
+    const file = path.join(folder, rel);
     const original = fs.readFileSync(file, 'utf8');
     const at = original.search(/[a-z]/);
     const edited =
       original.slice(0, at) + (original[at] === 'q' ? 'z' : 'q') + original.slice(at + 1);
 
-    const spy = changeAfterVerification(() => fs.writeFileSync(file, edited));
+    for (const ignoreChecksum of [false, true]) {
+      fs.writeFileSync(file, original);
+      const spy = changeAfterVerification(() => fs.writeFileSync(file, edited));
+      try {
+        const error = await refused(
+          restoreColdBackupFolder(target.store.db, target.store.paths, folder, { ignoreChecksum }),
+        );
+        expect(error.message).toContain('changed while the backup was being read');
+        expect(error.code).toBe('BACKUP_CHANGED_WHILE_READING');
+        expect(error.statusCode).toBe(409);
+      } finally {
+        spy.mockRestore();
+      }
+      expect(count(target, 'books')).toBe(0);
+    }
+  });
+
+  it('a late change with a matching new SHA256SUMS line is refused too (Codex review #4)', async () => {
+    const { folder } = await exportFixture(V1_FILE);
+    const bookFile = path.join(folder, 'book.json');
+    const sums = path.join(folder, 'SHA256SUMS');
+    const spy = changeAfterVerification(() => {
+      const before = fs.readFileSync(bookFile);
+      // Same length, so only the hash can tell (a size change is refused earlier).
+      const after = Buffer.from(before.toString('utf8').replace('Lantern', 'Lanterm'), 'utf8');
+      expect(after.length).toBe(before.length);
+      const sha = (b: Buffer) => crypto.createHash('sha256').update(b).digest('hex');
+      fs.writeFileSync(bookFile, after);
+      fs.writeFileSync(sums, fs.readFileSync(sums, 'utf8').replace(sha(before), sha(after)));
+    });
     try {
       const error = await refused(
         restoreColdBackupFolder(target.store.db, target.store.paths, folder),
       );
-      expect(error.message).toContain('changed while it was being restored');
-      expect(error.code).toBe('CHECKSUM_MISMATCH');
-      expect(count(target, 'books')).toBe(0);
+      expect(error.code).toBe('BACKUP_CHANGED_WHILE_READING');
     } finally {
       spy.mockRestore();
     }
-
-    fs.writeFileSync(file, original);
-    const again = changeAfterVerification(() => fs.writeFileSync(file, edited));
-    try {
-      const result = await restoreColdBackupFolder(target.store.db, target.store.paths, folder, {
-        ignoreChecksum: true,
-      });
-      expect(result.warnings).toContain(
-        'The backup folder does not match its SHA256SUMS; restored anyway.',
-      );
-    } finally {
-      again.mockRestore();
-    }
+    expect(count(target, 'books')).toBe(0);
+    expect(count(target, 'assets')).toBe(0);
+    expect(filesUnder(target.store.paths.assetsDir)).toEqual([]);
   });
 
   it('an image changed after the verification stops the restore and leaves no staged files', async () => {
@@ -406,7 +426,7 @@ describe('restoreColdBackupFolder: review follow-up (Opus 5.5)', () => {
       const error = await refused(
         restoreColdBackupFolder(target.store.db, target.store.paths, folder),
       );
-      expect(error.code).toBe('CHECKSUM_MISMATCH');
+      expect(error.code).toBe('BACKUP_CHANGED_WHILE_READING');
     } finally {
       spy.mockRestore();
     }
@@ -440,4 +460,138 @@ describe('restoreColdBackupFolder: review follow-up (Opus 5.5)', () => {
     const restored = assetFilePath(target.store.paths.assetsDir, row);
     expect(fs.readFileSync(restored).equals(data)).toBe(true);
   }, 60_000);
+});
+
+describe('restoreColdBackupFolder: Codex review follow-up', () => {
+  /** The v1 fixture with a leading U+FEFF in a long paragraph and in a map's stored data. */
+  function fixtureWithLeadingFeff(): string {
+    const doc = JSON.parse(fs.readFileSync(V1_FILE, 'utf8'));
+    type Node = { content?: Node[]; type?: string; text?: string };
+    type Section = { content: Node | null; children: Section[] };
+    const firstText = (sections: Section[]): Node | undefined => {
+      for (const s of sections) {
+        const text = s.content?.content?.[0]?.content?.find((n) => n.type === 'text');
+        if (text) return text;
+        const deeper = firstText(s.children);
+        if (deeper) return deeper;
+      }
+      return undefined;
+    };
+    // Long enough to move to a side file under SPLIT_LIMITS.
+    firstText(doc.manuscript)!.text = '﻿' + 'The rain had stopped. '.repeat(100);
+    doc.maps[0].rawData = '﻿' + doc.maps[0].rawData;
+    const file = path.join(source.tmp, 'feff.novelstudio.json');
+    fs.writeFileSync(file, JSON.stringify(doc));
+    return file;
+  }
+
+  it('keeps a leading U+FEFF in side files and map data (#6)', async () => {
+    const { folder, id } = await exportFixture(fixtureWithLeadingFeff(), SPLIT_LIMITS);
+    expect(fs.readdirSync(path.join(folder, 'blobs')).length).toBeGreaterThan(0);
+    await restoreColdBackupFolder(target.store.db, target.store.paths, folder);
+    const restored = docOf(target, id);
+    expect(restored).toEqual(docOf(source, id));
+    expect(JSON.stringify(restored.manuscript)).toContain('\uFEFFThe rain had stopped.');
+    const map = restored.maps.find((m: { rawData?: string }) => m.rawData !== undefined);
+    expect(map.rawData.startsWith('﻿')).toBe(true);
+  });
+
+  it('leaves no image behind when the folder flush after an image fails (#7)', async () => {
+    const { folder } = await exportFixture(V1_FILE);
+    const assetsDir = target.store.paths.assetsDir;
+    let renamed = 0;
+    let armed = false;
+    const realRename = fs.renameSync.bind(fs);
+    const realFsync = fs.fsyncSync.bind(fs);
+    const rename = vi.spyOn(fs, 'renameSync').mockImplementation((from, to) => {
+      realRename(from, to);
+      if (String(to).startsWith(assetsDir) && ++renamed === 2) armed = true;
+    });
+    const fsync = vi.spyOn(fs, 'fsyncSync').mockImplementation((fd) => {
+      if (armed) {
+        armed = false;
+        throw Object.assign(new Error('injected flush failure'), { code: 'EIO' });
+      }
+      realFsync(fd);
+    });
+    try {
+      await expect(
+        restoreColdBackupFolder(target.store.db, target.store.paths, folder),
+      ).rejects.toThrow('injected flush failure');
+    } finally {
+      rename.mockRestore();
+      fsync.mockRestore();
+    }
+    expect(renamed).toBe(2);
+    expect(count(target, 'books')).toBe(0);
+    expect(count(target, 'assets')).toBe(0);
+    expect(filesUnder(assetsDir)).toEqual([]);
+  });
+
+  it('never reads through a file swapped for a symbolic link after the scan (#5)', async () => {
+    const { folder } = await exportFixture(V1_FILE);
+    const outside = path.join(source.tmp, 'outside.json');
+    fs.copyFileSync(path.join(folder, BOOK_PATH), outside);
+    const reader = await FolderReader.open(folder);
+    fs.rmSync(path.join(folder, BOOK_PATH));
+    fs.symlinkSync(outside, path.join(folder, BOOK_PATH));
+    const error = await reader.json(BOOK_PATH, bookFileSchema, reader.manifest.files.book).then(
+      () => null,
+      (err: unknown) => err,
+    );
+    expect(error).toBeInstanceOf(V2ReadError);
+    expect((error as V2ReadError).kind).toBe('structure');
+    expect((error as V2ReadError).message).toContain('symbolic link');
+  });
+
+  it('reports a .DS_Store symbolic link instead of skipping it (#5)', async () => {
+    const { folder } = await exportFixture(V1_FILE);
+    fs.symlinkSync(path.join(source.tmp), path.join(folder, 'manuscript', '.DS_Store'));
+    const verified = await verifyColdBackupV2(folder);
+    expect(verified.issues.some((i) => i.kind === 'structure')).toBe(true);
+    expect(verified.problems.join(' ')).toContain('.DS_Store is a symbolic link');
+    fs.rmSync(path.join(folder, 'manuscript', '.DS_Store'));
+    fs.writeFileSync(path.join(folder, 'manuscript', '.DS_Store'), 'Finder');
+    expect((await verifyColdBackupV2(folder)).ok).toBe(true);
+  });
+
+  it('round-trips ids that differ only in letter case, as v1 does (#10)', async () => {
+    let text = fs.readFileSync(V1_FILE, 'utf8');
+    const doc = JSON.parse(text);
+    const [s1, s2] = doc.manuscript as { id: string }[];
+    const [m1, m2] = doc.maps as { id: string }[];
+    // Every reference follows: the ids are replaced throughout the file.
+    text = text.replaceAll(s2!.id, s1!.id.toUpperCase()).replaceAll(m2!.id, m1!.id.toUpperCase());
+    const file = path.join(source.tmp, 'case.novelstudio.json');
+    fs.writeFileSync(file, text);
+
+    const { folder, id } = await exportFixture(file, SPLIT_LIMITS);
+    await restoreColdBackupFolder(target.store.db, target.store.paths, folder);
+    const restored = docOf(target, id);
+    expect(restored).toEqual(docOf(source, id));
+    const sectionIds = restored.manuscript.map((s: { id: string }) => s.id);
+    expect(sectionIds).toContain(s1!.id);
+    expect(sectionIds).toContain(s1!.id.toUpperCase());
+    expect(restored.maps.map((m: { id: string }) => m.id)).toEqual(
+      expect.arrayContaining([m1!.id, m1!.id.toUpperCase()]),
+    );
+  });
+
+  it('refuses invalid UTF-8 in a JSON file, even with the override (#8)', async () => {
+    const { folder } = await exportFixture(V1_FILE);
+    const bookFile = path.join(folder, 'book.json');
+    const bytes = fs.readFileSync(bookFile);
+    bytes[bytes.indexOf('Lantern') + 1] = 0xff;
+    fs.writeFileSync(bookFile, bytes);
+    const verified = await verifyColdBackupV2(folder);
+    expect(verified.issues.some((i) => i.kind === 'structure')).toBe(true);
+    expect(verified.problems.join(' ')).toContain('book.json is not valid UTF-8');
+    const error = await refused(
+      restoreColdBackupFolder(target.store.db, target.store.paths, folder, {
+        ignoreChecksum: true,
+      }),
+    );
+    expect(error.code).toBe('INVALID_BACKUP');
+    expect(count(target, 'books')).toBe(0);
+  });
 });

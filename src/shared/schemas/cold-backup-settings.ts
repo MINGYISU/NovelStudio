@@ -115,5 +115,7 @@ export const importResponseSchema = z.object({
   book: bookSchema,
   warnings: z.array(z.string()),
   remapped: z.boolean(),
+  /** Restored although the backup did not match its checksums, because the user chose "Import anyway". */
+  checksumOverridden: z.boolean(),
 });
 export type ImportResponse = z.infer<typeof importResponseSchema>;

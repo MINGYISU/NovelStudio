@@ -74,7 +74,16 @@ export interface RestoreResult {
   book: Book;
   warnings: string[];
   remapped: boolean;
+  /**
+   * The backup did not match its checksums and was restored because the user said so. A flag, not
+   * a warning sentence, so each interface can say it in its own language.
+   */
+  checksumOverridden: boolean;
 }
+
+/** What the command line prints for `checksumOverridden`. */
+export const CHECKSUM_OVERRIDDEN_MESSAGE =
+  'The backup does not match its checksums; it was restored anyway, as asked.';
 
 const invalid = (message: string) => new ApiError(400, 'INVALID_BACKUP', message);
 
@@ -200,6 +209,7 @@ export function restoreColdBackup(
   options: RestoreOptions = {},
 ): RestoreResult {
   const warnings: string[] = [];
+  let checksumOverridden = false;
 
   if (options.expectedSha256) {
     const actual = crypto.createHash('sha256').update(bytes).digest('hex');
@@ -211,12 +221,12 @@ export function restoreColdBackup(
           'The file does not match its .sha256 checksum. It may be damaged or edited.',
         );
       }
-      warnings.push('The file does not match its .sha256 checksum; restored anyway.');
+      checksumOverridden = true;
     }
   }
 
   const doc = parseColdBackup(bytes);
-  return restoreDocument(
+  const result = restoreDocument(
     db,
     paths,
     {
@@ -231,6 +241,7 @@ export function restoreColdBackup(
     options,
     warnings,
   );
+  return { ...result, checksumOverridden };
 }
 
 /**
@@ -319,8 +330,11 @@ export function restoreDocument(
       };
       const file = assetFilePath(paths.assetsDir, row);
       fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+      // Listed before writing: the atomic write can fail after the file is already in place (the
+      // directory flush comes after the rename), and a failed restore must leave no file behind.
+      // A file that was already there is not this restore's to remove.
+      if (!fs.existsSync(file)) writtenFiles.push(file);
       writeFileAtomic(file, data);
-      writtenFiles.push(file);
       assets.push(row);
     });
     const assetIdSet = new Set(assets.map((a) => a.id));
@@ -632,5 +646,5 @@ export function restoreDocument(
 
   const book = getBook(db, bookId);
   if (!book) throw new ApiError(500, 'RESTORE_FAILED', 'The restored book could not be read back.');
-  return { book, warnings, remapped };
+  return { book, warnings, remapped, checksumOverridden: false };
 }

@@ -4,7 +4,7 @@ import { parseArgs } from 'node:util';
 import { openDataStore, PendingRestoreError } from '../bootstrap.ts';
 import { DataDirError } from '../config.ts';
 import { ApiError } from '../errors.ts';
-import { restoreColdBackup } from '../services/cold-backup-restore.ts';
+import { CHECKSUM_OVERRIDDEN_MESSAGE, restoreColdBackup } from '../services/cold-backup-restore.ts';
 import { restoreColdBackupFolder } from '../services/cold-backup-v2-restore.ts';
 
 // `npm run restore:cold -- <backup folder or file> [--data-dir <dir>] [--ignore-checksum]`
@@ -50,6 +50,7 @@ async function main(): Promise<void> {
       : await restoreColdBackupFolder(store.db, store.paths, path.resolve(target), options);
     console.log(`Restored "${result.book.title}" (${result.book.id}) into ${store.paths.dataDir}`);
     if (result.remapped) console.log('Some ids already existed, so every id was regenerated.');
+    if (result.checksumOverridden) console.warn(`  warning: ${CHECKSUM_OVERRIDDEN_MESSAGE}`);
     for (const w of result.warnings) console.warn(`  warning: ${w}`);
   } finally {
     store.close();

@@ -34,12 +34,17 @@ import {
   warningRecordSchema,
   type FileInfo,
 } from '../../shared/schemas/cold-backup-v2.ts';
-import { FolderReader, V2ReadError, type IssueKind } from './cold-backup-v2-reader.ts';
+import {
+  FolderReader,
+  V2ReadError,
+  type IssueKind,
+  type V2ReadErrorCode,
+} from './cold-backup-v2-reader.ts';
 
 export interface V2Issue {
   kind: IssueKind;
   message: string;
-  code?: 'UNSUPPORTED_FORMAT_VERSION';
+  code?: V2ReadErrorCode;
 }
 
 export interface VerifyV2Result {
@@ -52,6 +57,11 @@ export interface VerifyV2Result {
   problems: string[];
   /** What was actually counted, or `null` if the structure could not be read completely. */
   stats: ColdBackupStats | null;
+  /**
+   * SHA-256 of every physical file the hash pass read (checksum pages excepted), or `null` if that
+   * pass did not finish. Restore reads exactly these bytes again (`FolderReader.expectHashes`).
+   */
+  fileHashes: ReadonlyMap<string, string> | null;
 }
 
 const MAX_ISSUES = 25;
@@ -78,6 +88,7 @@ const emptyStats = (): ColdBackupStats => ({
  */
 export async function verifyColdBackupV2(folder: string): Promise<VerifyV2Result> {
   const issues: V2Issue[] = [];
+  let fileHashes: ReadonlyMap<string, string> | null = null;
   // The list is capped, but never at the cost of hiding the kind of problem: the first structure
   // problem is always kept, so a folder full of changed files cannot pass as "checksum only".
   const add = (kind: IssueKind, message: string, code?: V2Issue['code']) => {
@@ -95,12 +106,13 @@ export async function verifyColdBackupV2(folder: string): Promise<VerifyV2Result
     issues,
     problems: issues.map((i) => i.message),
     stats: issues.some((i) => i.kind === 'structure') ? null : stats,
+    fileHashes,
   });
   const stage = async (run: () => Promise<void>) => {
     try {
       await run();
     } catch (err) {
-      if (err instanceof V2ReadError) add(err.kind, err.message);
+      if (err instanceof V2ReadError) add(err.kind, err.message, err.code);
       else add('structure', `A file could not be read: ${(err as Error).message}`);
     }
   };
@@ -137,6 +149,9 @@ export async function verifyColdBackupV2(folder: string): Promise<VerifyV2Result
     }
     const actual = await reader.hashAll();
     imageHashes = actual.logical;
+    fileHashes = actual.files;
+    // The structure pass below must read the very bytes that were just hashed.
+    reader.expectHashes(actual.files);
     for (const [rel, hash] of actual.files) {
       const expected = listed.get(rel);
       if (expected === undefined) add('structure', `${rel} is not listed in ${INVENTORY_PATH}.`);
@@ -182,20 +197,25 @@ export async function verifyColdBackupV2(folder: string): Promise<VerifyV2Result
           `${indexPagePath(collection, page)} lists too many entries.`,
         );
       }
-      entries.push(...parsed.entries);
+      for (const entry of parsed.entries) entries.push(entry);
       info = parsed.next;
     }
     return entries;
   };
 
-  /** Ids are compared lowercased: paths are built from lowercased ids, and restore must not collide. */
+  /**
+   * Ids are unique as the database compares them (exactly). Image ids are also compared lowercased:
+   * an image's file name is its id, and two names differing only in case are one file on a
+   * case-insensitive disk. Section and map folders carry their position, so they never collide.
+   */
   const uniqueIds = (
     what: string,
     entries: readonly { id: string }[],
     seen: Set<string> = new Set<string>(),
+    foldCase = false,
   ) => {
     for (const entry of entries) {
-      const key = entry.id.toLowerCase();
+      const key = foldCase ? entry.id.toLowerCase() : entry.id;
       if (seen.has(key)) throw new V2ReadError('structure', `${what}: an id appears twice.`);
       seen.add(key);
     }
@@ -309,7 +329,7 @@ export async function verifyColdBackupV2(folder: string): Promise<VerifyV2Result
     const entries = (await readPages('images', manifest.files.images)) as ReturnType<
       typeof imageIndexPageSchema.parse
     >['entries'];
-    uniqueIds('images', entries);
+    uniqueIds('images', entries, new Set<string>(), true);
     for (const entry of entries) {
       if (entry.file.bytes !== entry.bytes) {
         throw new V2ReadError('structure', `images: ${entry.id} has two different sizes.`);

@@ -534,6 +534,7 @@ export async function exportBookV2(
 
     // Images: copied in chunks, never read whole.
     const imageEntries: unknown[] = [];
+    let missingImages = 0;
     const chunk = Buffer.allocUnsafeSlow(COPY_CHUNK_BYTES);
     for (const asset of listBookAssets(db, bookId)) {
       let handle: fs.promises.FileHandle;
@@ -541,6 +542,7 @@ export async function exportBookV2(
         handle = await fs.promises.open(assetFilePath(ctx.paths.assetsDir, asset), 'r');
       } catch (err) {
         if ((err as { code?: string }).code !== 'ENOENT') throw unreadableImage(asset, err);
+        missingImages += 1;
         warnings.push(
           `Image ${asset.id} (${asset.fileName}) is missing on disk and was not included.`,
         );
@@ -578,6 +580,16 @@ export async function exportBookV2(
         file,
       });
       stats.assets += 1;
+    }
+    // The in-process lock cannot see a purge by another process (the CLI next to the running app).
+    // Purge commits the deletion before it removes the files, so a missing image of a book that is
+    // gone from the live database means this backup would be the book without its pictures.
+    if (missingImages > 0 && !getBookExportRow(ctx.db, bookId)) {
+      throw new ApiError(
+        404,
+        'NOT_FOUND',
+        'The book was permanently deleted while it was being backed up, so this backup was not kept.',
+      );
     }
 
     // Warnings, then the indexes, which need every size.

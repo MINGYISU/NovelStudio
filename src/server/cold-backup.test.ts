@@ -860,7 +860,8 @@ describe('restore validation and safety', () => {
     );
     expect(booksBefore()).toBe(before);
     const result = restore(doc, { expectedSha256: wrong, ignoreChecksum: true });
-    expect(result.warnings.join(' ')).toContain('checksum');
+    expect(result.checksumOverridden).toBe(true);
+    expect(result.warnings.join(' ')).not.toContain('.sha256');
     expect(booksBefore()).toBe(before + 1);
   });
 
@@ -1825,7 +1826,7 @@ describe('API', () => {
       ...forced,
     });
     expect(allowed.statusCode).toBe(201);
-    expect(allowed.json().warnings.join(' ')).toContain('checksum');
+    expect(allowed.json().checksumOverridden).toBe(true);
 
     const garbage = multipartBody([{ name: 'file', filename: 'x.json', data: 'nope' }]);
     expect(

@@ -7,6 +7,7 @@ import {
 } from '../shared/schemas/cold-backup-settings.ts';
 import { readConfig } from './config.ts';
 import { ColdBackupService, verifyColdBackupPath } from './services/cold-backup.ts';
+import { restoreColdBackup } from './services/cold-backup-restore.ts';
 import { Harness, paragraphs } from './test-support.ts';
 
 const T0 = Date.parse('2026-10-20T18:49:09.400Z');
@@ -179,6 +180,41 @@ describe('retention counts v1 files and v2 folders together (COLD-06)', () => {
     expect(fs.existsSync(fresh.folder)).toBe(true);
   });
 
+  it("never counts or deletes another book's backups, or ones it cannot identify (Codex review #1)", async () => {
+    const { book: a } = await bookWithText('First Book');
+    // A second book whose id shares the first eight characters, so both use one book folder.
+    const doc = JSON.parse(
+      fs.readFileSync(
+        path.resolve(
+          import.meta.dirname,
+          '../../tests/fixtures/cold-backup-v1/2026-10-20_184909Z__The-Lantern-Road.novelstudio.json',
+        ),
+        'utf8',
+      ),
+    );
+    doc.book.id = `${a.id.slice(0, 8)}-0000-4000-8000-000000000000`;
+    const b = restoreColdBackup(h.store.db, h.store.paths, Buffer.from(JSON.stringify(doc))).book;
+    expect(b.id).not.toBe(a.id);
+    await h.api('PUT', '/api/settings/cold-backup', { dir: cold, keepNewestPerBook: 1 });
+
+    const ofA = await service(mark(0)).exportBook(a.id);
+    // B's old v1 file whose sidecar is gone, and a newer folder holding only a manifest (a partial copy).
+    const legacy = service(mark(1)).exportBookV1(b.id);
+    fs.rmSync(legacy.checksumFile);
+    const ofB = await service(mark(2)).exportBook(b.id);
+    expect(path.dirname(ofB.folder)).toBe(path.dirname(ofA.folder));
+    const copy = path.join(path.dirname(ofB.folder), '2026-10-21_000000Z__Copy.novelstudio');
+    fs.mkdirSync(copy);
+    fs.copyFileSync(path.join(ofB.folder, 'manifest.json'), path.join(copy, 'manifest.json'));
+
+    const latest = await service(mark(3)).exportBook(b.id);
+    expect(fs.existsSync(ofA.folder)).toBe(true); // the other book's only backup
+    expect(fs.existsSync(legacy.file)).toBe(true); // cannot be identified without its sidecar
+    expect(fs.existsSync(copy)).toBe(true); // incomplete: neither counted nor deleted
+    expect(fs.existsSync(ofB.folder)).toBe(false); // B's own older backup
+    expect(fs.existsSync(latest.folder)).toBe(true);
+  });
+
   it('does not delete anything when the export fails', async () => {
     const { book } = await bookWithText('Safe');
     await h.api('PUT', '/api/settings/cold-backup', { dir: cold, keepNewestPerBook: 1 });
@@ -267,7 +303,9 @@ describe('importing a backup folder from this computer (IMP-01, COLD-07)', () =>
       ignoreChecksum: true,
     });
     expect(forced.statusCode).toBe(201);
-    expect(forced.json().warnings.join(' ')).toContain('SHA256SUMS');
+    // A flag, so the dialog can say it in the user's language (Codex review #12).
+    expect(forced.json().checksumOverridden).toBe(true);
+    expect(forced.json().warnings.join(' ')).not.toContain('SHA256SUMS');
   });
 
   it('refuses a relative path, a missing folder, a file and a folder that is not a backup', async () => {

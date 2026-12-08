@@ -453,7 +453,7 @@ The folder cannot be inside NovelStudio’s own app or data folders. If **Choose
 3. Decide whether to include snapshots, then click **Export**.
 4. Wait for the result to say **Verified** and show the folder location. Read any warnings before closing the dialog.
 
-A cold backup is written to the selected folder; it is not a normal browser download. Each export is one folder named with the date and time, for example `2026-10-20_184909Z__My-Novel.novelstudio`. Keep the whole folder together: its `SHA256SUMS` file lets NovelStudio, or the `shasum -a 256 -c SHA256SUMS` command, check that no file has changed or gone missing. While a backup is being written it is in a hidden folder whose name starts with a dot; that folder only gets its final name once it has been checked, and an earlier backup is never overwritten.
+A cold backup is written to the selected folder; it is not a normal browser download. Each export is one folder named with the date and time, for example `2026-10-20_184909Z__My-Novel.novelstudio`. Keep the whole folder together: its `SHA256SUMS` file lets NovelStudio, or the command `cat SHA256SUMS* | shasum -a 256 -c` run inside the folder, check that no file has changed or gone missing (a large backup has more than one `SHA256SUMS` file, hence the `*`). Do not save anything else into a backup folder: an extra file makes it fail that check. While a backup is being written it is in a hidden folder whose name starts with a dot; that folder only gets its final name once it has been checked, and an earlier backup is never overwritten.
 
 For every book at once, use **Settings → Export all books…**, or the same command in the Library menu. Check each book’s result: one book can succeed while another fails.
 

@@ -5,6 +5,7 @@
  * `BOOK_EXPORT_RUNNING`.
  */
 export const ERROR_CODES = [
+  'BACKUP_CHANGED_WHILE_READING',
   'BACKUP_INVALID',
   'BACKUP_UNUSABLE',
   'BACKUP_VERIFY_FAILED',
@@ -66,6 +67,7 @@ export type ClientErrorCode = (typeof CLIENT_ERROR_CODES)[number];
  * the reason a backup is unusable). The client shows its sentence followed by the server's detail.
  */
 export const ERROR_CODES_WITH_DETAIL: ReadonlySet<string> = new Set<ErrorCode>([
+  'BACKUP_CHANGED_WHILE_READING',
   'BACKUP_INVALID',
   'BACKUP_UNUSABLE',
   'BACKUP_VERIFY_FAILED',

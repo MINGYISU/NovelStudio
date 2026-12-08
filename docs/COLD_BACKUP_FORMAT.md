@@ -531,7 +531,7 @@ This folder is a complete, self-contained copy of one book. Nothing here needs N
 - codex/ holds characters and worldbuilding, maps/ the story diagrams, foreshadows.jsonl the setup/payoff threads.
 - images/ holds the pictures as ordinary files; images/index.json lists their original names.
   Sections refer to images by asset id ('image' blocks in content.jsonl, 'headerAssetId' in section.json).
-- A file over 64 MiB is stored in parts. Join them in order: cat name.part-* > name
+- A file over 64 MiB is stored in parts. Join them in order, into a file outside this folder: cat name.part-* > ~/name
 - Check that nothing is missing or changed, inside this folder: cat SHA256SUMS* | shasum -a 256 -c
 - Restore with NovelStudio: Library > New > Import, or `npm run restore:cold -- <this folder>`.
 - Format specification: docs/COLD_BACKUP_FORMAT.md in the NovelStudio repository.
@@ -540,18 +540,18 @@ This folder is a complete, self-contained copy of one book. Nothing here needs N
 ### 9.10 Reading rules, versions and safety
 
 1. Read `manifest.json` first. Refuse anything whose `format` is not `novelstudio.cold-backup`; a `formatVersion` newer than the app knows is refused (`UNSUPPORTED_FORMAT_VERSION`) before anything is read further or changed. A *file* with `formatVersion: 1` is read as v1 (§5); a *folder* with `formatVersion: 2` as described here. Any other combination is refused.
-2. A reader accepts only the paths of §9.2–9.4 and never follows a symbolic link (a link anywhere in the folder, or a folder that is itself a link, stops reading before any file is opened). The one file it ignores is Finder's `.DS_Store`, which is never part of a backup. A path with `..`, an absolute path, a backslash, an unknown name, a part number on a file that is never split, or part `0000` makes the backup invalid; so do duplicate, missing or out-of-order parts, and a file that exists both whole and in parts.
-3. Checksum mismatches on otherwise complete and readable data warn and ask before continuing, as in v1 (§5 rule 1). Structural problems (missing parts, unsafe paths, unsupported version, unreadable structure, a file the checksum list does not name or a listed file that is missing) can never be overridden. The verifier reports every problem with its kind, `checksum` or `structure`; a changed file that also breaks the structure (for example JSON that no longer parses) reports both and is therefore not overridable.
+2. A reader accepts only the paths of §9.2–9.4 and never follows a symbolic link (a link anywhere in the folder, or a folder that is itself a link, stops reading before any file is opened). The one file it ignores is Finder's `.DS_Store` when it is a regular file; it is never part of a backup and never read (a `.DS_Store` link is refused like any link). Every file is opened without following a link, so a file replaced by a link after the folder was scanned is refused too. All text, JSON included, must be valid UTF-8 (invalid bytes are a structural problem, never replaced), and a leading U+FEFF is part of the text, not a byte-order mark to drop. Ids are unique exactly as stored; image ids must also be unique ignoring letter case, because an image's file name is its id. A path with `..`, an absolute path, a backslash, an unknown name, a part number on a file that is never split, or part `0000` makes the backup invalid; so do duplicate, missing or out-of-order parts, and a file that exists both whole and in parts.
+3. Checksum mismatches on otherwise complete and readable data warn and ask before continuing, as in v1 (§5 rule 1). Structural problems (missing parts, unsafe paths, unsupported version, unreadable structure, a file the checksum list does not name or a listed file that is missing) can never be overridden. The verifier reports every problem with its kind, `checksum` or `structure`; a changed file that also breaks the structure (for example JSON that no longer parses) reports both and is therefore not overridable. A restore reads only the bytes the verification read: a file that changes in between (even with a matching new `SHA256SUMS` line) stops the restore, and no override applies.
 4. Restore and verification process records one line at a time and never join a whole backup, a whole logical file or a whole `.jsonl` file into one string. A single value too long for a record is read from its side file; the largest string held at once is the largest single value the app itself stores.
 5. Unknown *additional* keys in a pretty JSON file follow §8 (an optional key with a default keeps the version). A renamed, removed or re-purposed key, or a changed rule above, needs `formatVersion: 3` and an upgrader.
 
 ### 9.11 Publication and failure
 
-Export reads the database in one consistent snapshot, writes into a new `.<name>.partial-<hex>` sibling folder of the final name, flushes every file, validates schemas, references, counts and part sizes, re-reads and hashes every physical file against the inventory, and only then renames the folder to its final name and flushes the parent. Existing exports are never touched. While it runs, permanently deleting that book is refused (`BOOK_EXPORT_RUNNING`), so no image file can disappear after the snapshot lists it. A failure leaves previous exports and the book's last-backup time unchanged and removes only this export's own partial folder (and the cold backup or book folders this export created). A partial folder left by a crash is never counted as a backup and never removed automatically.
+Export reads the database in one consistent snapshot, writes into a new `.<name>.partial-<hex>` sibling folder of the final name, flushes every file, validates schemas, references, counts and part sizes, re-reads and hashes every physical file against the inventory, and only then renames the folder to its final name and flushes the parent. Existing exports are never touched. While it runs, permanently deleting that book in the same app is refused (`BOOK_EXPORT_RUNNING`). A purge by another process (the command line next to the running app) cannot be refused that way; if an image the snapshot lists is then missing and the book is gone, the export fails instead of publishing the book without its pictures. A failure leaves previous exports and the book's last-backup time unchanged and removes only this export's own partial folder (and the cold backup or book folders this export created). A partial folder left by a crash is never counted as a backup and never removed automatically.
 
 ### 9.12 Recovering without the app
 
-Run these inside the backup folder. They work for unsplit and split backups alike (`jq` from Homebrew).
+Run these inside the backup folder. They work for unsplit and split backups alike (`jq` from Homebrew). Write any output **outside** the folder (the examples use `~/`): an extra file inside makes the backup fail its own check, because verification also refuses files the format does not list.
 
 Check that nothing is missing or changed:
 
@@ -566,7 +566,7 @@ jq -rs 'sort_by(.page) | .[].entries[] | "\(.dir)\t\(.displayTitle)"' manuscript
   while IFS=$'\t' read -r dir title; do
     printf '\n\n## %s\n\n' "$title"
     cat manuscript/"$dir"/text.txt*
-  done > manuscript.txt
+  done > ~/manuscript.txt
 ```
 
 (`text.txt*` also picks up `text.txt.part-0001`, … in order. For the trash, use `trash` instead of `manuscript`. `jq -s` reads every index page and `sort_by(.page)` puts them in order, because the file name `index-0002.json` sorts before `index.json`.)
@@ -577,7 +577,7 @@ List the images, and open or rebuild one:
 jq -rs 'sort_by(.page) | .[].entries[] | "\(.id)  \(.fileName)  \(.mime)  parts=\(.file.parts)"' images/index*.json
 
 open images/<id>.png                          # an unsplit image is an ordinary file
-cat images/<id>.png.part-* > cover.png        # a split image: join the parts
+cat images/<id>.png.part-* > ~/cover.png      # a split image: join the parts
 ```
 
 Read the formatted text of one section (each line is one block; long text may be a `$blob` reference to `blobs/NNNNNNNN.txt`, and a block too long for one line continues in `$cont` lines, §9.4):

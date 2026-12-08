@@ -32,6 +32,7 @@ import {
 import { ApiError } from './errors.ts';
 import { readConfig } from './config.ts';
 import { insertAsset } from './repos/assets.ts';
+import { deleteBook } from './repos/books.ts';
 import { buildColdBackup } from './services/cold-backup.ts';
 import { restoreColdBackup } from './services/cold-backup-restore.ts';
 import { exportBookV2, mapExportError } from './services/cold-backup-v2-export.ts';
@@ -548,6 +549,47 @@ describe('failure leaves nothing behind (fault injection at every stage)', () =>
       }),
     ).rejects.toMatchObject({ code: 'BACKUP_INVALID' });
     expect(exportersFolders(cold)).toEqual([]);
+  });
+});
+
+describe('a purge by another process during the export (Codex review #3)', () => {
+  it('fails instead of publishing the book without its images', async () => {
+    const book = await h.createBook('Purged elsewhere');
+    const chapter = await h.createNode(book.id, 'chapter', null, 'One');
+    await h.saveContent(chapter.id, paragraphs('Some text.'), 0);
+    await upload(book.id);
+    const earlier = await exportBookV2(ctx(), book.id, cold, true, { includeSnapshots: false });
+    const before = exportersFolders(cold);
+    const lastBefore = readConfig(h.store.paths.dataDir).coldBackup.last[book.id];
+
+    let purged = false;
+    await expect(
+      exportBookV2(
+        ctx(() => new Date(T0.getTime() + 5000)),
+        book.id,
+        cold,
+        true,
+        {
+          includeSnapshots: false,
+          fault: (at) => {
+            // After the snapshot: what another process's purge does, past this process's lock.
+            if (at === 'create-folder' && !purged) {
+              purged = true;
+              h.store.db.transaction(() => deleteBook(h.store.db, book.id))();
+              fs.rmSync(path.join(h.store.paths.assetsDir, book.id), {
+                recursive: true,
+                force: true,
+              });
+            }
+          },
+        },
+      ),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+
+    expect(purged).toBe(true);
+    expect(exportersFolders(cold)).toEqual(before);
+    expect(fs.existsSync(earlier.folder)).toBe(true);
+    expect(readConfig(h.store.paths.dataDir).coldBackup.last[book.id]).toEqual(lastBefore);
   });
 });
 

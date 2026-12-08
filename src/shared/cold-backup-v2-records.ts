@@ -286,7 +286,8 @@ function applyContinuation(base: unknown, cont: unknown): void {
     target = next;
   }
   if (!Array.isArray(target)) throw new RecordFormatError('A continuation path is not an array.');
-  target.push(...(cont['items'] as unknown[]));
+  // One at a time: a spread of a few hundred thousand items overflows the call stack.
+  for (const item of cont['items'] as unknown[]) target.push(item);
 }
 
 /**
@@ -351,7 +352,7 @@ export function* readRecords(
 export class JsonlLineReader {
   private pieces: Uint8Array[] = [];
   private size = 0;
-  private readonly decoder = new TextDecoder('utf-8', { fatal: true });
+  private readonly decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
   constructor(private readonly maxRecordBytes: number) {}
 

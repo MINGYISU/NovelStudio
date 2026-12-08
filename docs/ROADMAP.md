@@ -19,7 +19,7 @@ Specs: [PRD.md](./PRD.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [COLD_BACKU
 | M9 | Review fixes | TREE-08, ED-02/04/05/10/12, HOT-02, WS-01/02, CDX-01, MOVE-11, MAP-08, EXP-01, COLD-02, IMP-02 | ☑ |
 | M10 | Interface language (English / 简体中文) | I18N-01..10 | ☑ |
 | M11 | Images: illustrations and section header images | IMG-01..14, IMG-20..23, COLD-09 | ☑ |
-| M12 | Cold backup folder format (v2) | COLD-12..16, COLD-02..09/11, IMG-14, IMP-01, EXP-02 | ☐ Scheduled; not implemented |
+| M12 | Cold backup folder format (v2) | COLD-12..16, COLD-02..09/11, IMG-14, IMP-01, EXP-02 | ☐ Implemented; in review, not accepted |
 | M13 | Private passage notes | NOTE-01..10, ED-12, COLD-09, I18N-01..10 | ☐ After M12; not implemented |
 
 **Before writing real chapters**, set a cold backup folder and make sure one export has succeeded. (M9 fixed the ways typed text could be lost that the post-M8 review found; see M9 group A.)
@@ -666,7 +666,7 @@ Work in group order. Several commits (`M11: …`) are fine; the milestone is acc
 
 **Goal:** a book with many illustrations can be backed up and recovered without building one enormous JSON string. An export is a self-contained folder with readable JSON, ordinary image files, integrity checks, and a maximum size for every physical file.
 
-**Status:** scheduled, not implemented or accepted. The current app still writes v1. PRD §11.5 and COLD_BACKUP_FORMAT §9 define the future contract; the existing v1 documentation remains valid for existing backups. Complete M12 before starting M13.
+**Status:** implemented on `claude/m12-cold-backup-v2` and in review; not accepted. New backups are v2 folders; v1 files are still verified and restored. PRD §11.5 and COLD_BACKUP_FORMAT §9 define the contract; the v1 documentation remains valid for existing backups. Complete M12 before starting M13.
 
 **Requirements:** COLD-12..16; preserve COLD-01..11, IMP-01 and EXP-02 except the explicitly superseded single-file/base64 behavior. IMG-14's aggregate limit and 200 MB warning are retired only when v2 export is working.
 

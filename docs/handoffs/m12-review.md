@@ -161,3 +161,24 @@ Reviewed on 2026-12-08 on `claude/m12-cold-backup-v2`. The code references below
 ## Prompt for Claude Code
 
 > Independently review the 12 findings in the Codex section of `docs/handoffs/m12-review.md` against the M12 diff `706afc9..c6e9f2f` on `claude/m12-cold-backup-v2`. Read `AGENTS.md`, `PROJECT_CONTEXT.md`, and the original handoff and plan first. For each numbered finding, report whether you agree, disagree, or need more evidence. Include severity, the code path that supports your conclusion, any reproduction result, and the regression test you would use. Start with the blockers. Assess the full-book-ID and completeness checks for retention explicitly, including whether to revisit the accepted manifest-only rule. Identify any other findings that need a user decision. This pass is review only. Preserve the checkout and report your assessment before making fixes. Use fresh temporary data and committed fixtures for checks. Follow the handoff’s restrictions on real data, backups, and E2E ports.
+
+## Claude Code assessment and fixes (Opus 5.5)
+
+Each finding was checked against the code; the BOM, invalid-UTF-8 and argument-limit claims were also reproduced in Node. The user approved the recommendations below ("go with your recommendations, fix them all"). Every code fix has a regression test that fails on `0c2c3e3`'s code and passes now (most test names carry the finding number). #11 is documentation; its commands were not run as a test.
+
+| # | Verdict | Fix |
+|---|---|---|
+| 1 | Agree (major; the 8-character folder rule and the sidecar-less deletion predate M12) | Retention counts a backup only if it names this book's **full id**: a v2 folder needs a regular `manifest.json`, `SHA256SUMS` and `book.json` (≤ 1 MiB) whose `id` matches; a v1 file needs its `.sha256` and the id in its first MiB. Everything else is neither counted nor deleted. Full verification before counting was rejected (it re-reads every backup on every export). |
+| 2 | Disagree | Between the verification and the rename there is no I/O in production; the window Codex used exists only through the test-only fault hook, and a change right after the rename is equally possible and equally undetectable. No change. |
+| 3 | Partly agree (minor: warnings were shown, but a backup without its pictures was published) | An export that finds an image missing re-checks the live database; if the book is gone (purge commits rows before removing files) it fails with `NOT_FOUND`, nothing is published, `coldBackup.last` is unchanged. |
+| 4 | Agree (major) | The verifier returns `fileHashes` (what its hash pass read). Its own structure pass and the restore's second read must hash to exactly those bytes, not to `SHA256SUMS`. Any difference is the new `409 BACKUP_CHANGED_WHILE_READING` (en and zh-CN), which no override skips. This replaces the earlier "late change needs consent" rule. |
+| 5 | Partly agree (minor) | Every file is opened with `O_NOFOLLOW` and must be a regular file once open; `.DS_Store` is skipped only when it is a regular file. A symlinked *ancestor* of the chosen folder is still accepted: refusing it would break `/tmp` and `/Volumes` paths and it does not escape the selected root. |
+| 6 | Agree (major) | All v2 text decoding uses `fatal: true, ignoreBOM: true`. |
+| 7 | Agree (minor) | A staged image is put on the clean-up list before it is written (unless a file was already there). |
+| 8 | Agree (major) | JSON files and the manifest are decoded as strict UTF-8; invalid bytes are a structure problem. |
+| 9 | Agree (major) | Continuations and index pages are appended in a loop, not with a spread. The writer's whole-record serialization before splitting is left as is and noted here. |
+| 10 | Agree (minor) | Ids are unique as stored; only image ids are also compared lowercased (their file names). |
+| 11 | Agree (minor) | USER_GUIDE uses `cat SHA256SUMS* \| shasum -a 256 -c`; §9.12 and the README write output outside the folder (golden fixtures regenerated: only `README.txt` and its `SHA256SUMS` line changed); ROADMAP status prose updated (no box ticked); §9.11 states the cross-process purge rule. |
+| 12 | Agree, partly fixed | The override is now a `checksumOverridden` flag on the import result, shown translated in the dialog and printed by the CLI. The other restore warnings (repairs of damaged items) remain English sentences built on the server; translating them needs structured warnings and is left as a later I18N item (ARCHITECTURE notes it). |
+
+Checks after the fixes (temporary `NOVEL_DATA_DIR`): `npm run typecheck` and `npm run lint` passed; `npm test` 71 files, 1,239 passed, 1 skipped; `npm run test:e2e` 93 passed (ports 4419/5174 free). `src/client/i18n/messages/common.ts` still fails `prettier --check`, as before M12.

@@ -41,8 +41,6 @@ import {
   type RestoreResult,
 } from './cold-backup-restore.ts';
 
-const CHANGED_WARNING = 'The backup folder does not match its SHA256SUMS; restored anyway.';
-
 /** A problem found while reading: a changed file asks for consent, anything else is refused. */
 function readError(err: V2ReadError): ApiError {
   if (err.kind === 'checksum') {
@@ -51,6 +49,9 @@ function readError(err: V2ReadError): ApiError {
       'CHECKSUM_MISMATCH',
       `The backup folder does not match its checksums (SHA256SUMS): ${err.message}`,
     );
+  }
+  if (err.code === 'BACKUP_CHANGED_WHILE_READING') {
+    return new ApiError(409, err.code, err.message);
   }
   return new ApiError(400, err.code ?? 'INVALID_BACKUP', err.message);
 }
@@ -71,7 +72,7 @@ async function pagesOf<T>(
       schema,
       info,
     );
-    entries.push(...parsed.entries);
+    for (const entry of parsed.entries) entries.push(entry);
     info = parsed.next;
   }
   return entries;
@@ -263,10 +264,11 @@ export async function restoreColdBackupFolder(
   options: RestoreOptions = {},
 ): Promise<RestoreResult> {
   const warnings: string[] = [];
+  let checksumOverridden = false;
   const verified = await verifyColdBackupV2(folder);
   const blocking = verified.issues.find((issue) => issue.kind === 'structure');
   if (blocking) {
-    throw new ApiError(400, blocking.code ?? 'INVALID_BACKUP', blocking.message);
+    throw readError(new V2ReadError('structure', blocking.message, blocking.code));
   }
   if (verified.issues.length > 0) {
     if (!options.ignoreChecksum) {
@@ -276,25 +278,24 @@ export async function restoreColdBackupFolder(
         `The backup folder does not match its checksums (SHA256SUMS). It may be damaged or edited. ${verified.problems[0] ?? ''}`.trim(),
       );
     }
-    warnings.push(CHANGED_WARNING);
+    checksumOverridden = true;
   }
 
-  // The folder is read a second time below. Every file is hashed again as it is read, so a file
-  // that changed after the verification needs the same consent as one that changed before it.
-  let reader: FolderReader;
+  if (!verified.fileHashes) {
+    throw new ApiError(400, 'INVALID_BACKUP', 'The backup folder could not be read completely.');
+  }
+
+  // The folder is read a second time below. Every file is hashed again as it is read and must be
+  // byte for byte what the verifier read, so nothing that changed after the verification (even with
+  // a matching new SHA256SUMS line, and even with the override) is ever restored.
   let doc: RestoreDoc;
   try {
-    reader = await FolderReader.open(folder);
-    reader.expectHashes(await reader.readInventory(), !options.ignoreChecksum);
+    const reader = await FolderReader.open(folder);
+    reader.expectHashes(verified.fileHashes);
     doc = await readRestoreDoc(reader);
   } catch (err) {
     if (err instanceof V2ReadError) throw readError(err);
     throw err;
   }
-  const result = restoreDocument(db, paths, doc, options, warnings);
-  // Images are read inside the restore; their changes are known only now.
-  if (reader.changed.length > 0 && verified.issues.length === 0) {
-    result.warnings.push(CHANGED_WARNING);
-  }
-  return result;
+  return { ...restoreDocument(db, paths, doc, options, warnings), checksumOverridden };
 }

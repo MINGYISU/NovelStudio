@@ -36,13 +36,15 @@ import {
 /** `structure`: a problem that can never be overridden. `checksum`: a complete, readable file whose bytes changed. */
 export type IssueKind = 'structure' | 'checksum';
 
+export type V2ReadErrorCode = 'UNSUPPORTED_FORMAT_VERSION' | 'BACKUP_CHANGED_WHILE_READING';
+
 export class V2ReadError extends Error {
   override name = 'V2ReadError';
   constructor(
     readonly kind: IssueKind,
     message: string,
-    /** Set when the caller must tell this problem apart (a newer format version). */
-    readonly code?: 'UNSUPPORTED_FORMAT_VERSION',
+    /** Set when the caller must tell this problem apart. */
+    readonly code?: V2ReadErrorCode,
   ) {
     super(message);
   }
@@ -51,8 +53,60 @@ export class V2ReadError extends Error {
 const sha256Hex = (data: Uint8Array): string =>
   crypto.createHash('sha256').update(data).digest('hex');
 
-const structure = (message: string, code?: 'UNSUPPORTED_FORMAT_VERSION') =>
+const structure = (message: string, code?: V2ReadErrorCode) =>
   new V2ReadError('structure', message, code);
+
+/**
+ * Opens a file for reading without following a symbolic link in its last component, and refuses
+ * anything that is not a regular file once open. The scan already refused links; this closes the gap
+ * of a file swapped for a link after the scan.
+ */
+const NO_FOLLOW = fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0);
+
+async function openRegular(file: string): Promise<fs.promises.FileHandle> {
+  let handle: fs.promises.FileHandle;
+  try {
+    handle = await fs.promises.open(file, NO_FOLLOW);
+  } catch (err) {
+    if ((err as { code?: string }).code === 'ELOOP') {
+      throw structure(`${path.basename(file)} is a symbolic link.`);
+    }
+    throw err;
+  }
+  if (!(await handle.stat()).isFile()) {
+    await handle.close();
+    throw structure(`${path.basename(file)} is not a regular file.`);
+  }
+  return handle;
+}
+
+async function readRegular(file: string): Promise<Buffer> {
+  const handle = await openRegular(file);
+  try {
+    return await handle.readFile();
+  } finally {
+    await handle.close();
+  }
+}
+
+function readRegularSync(file: string): Buffer {
+  let fd: number;
+  try {
+    fd = fs.openSync(file, NO_FOLLOW);
+  } catch (err) {
+    if ((err as { code?: string }).code === 'ELOOP') {
+      throw structure(`${path.basename(file)} is a symbolic link.`);
+    }
+    throw err;
+  }
+  try {
+    if (!fs.fstatSync(fd).isFile())
+      throw structure(`${path.basename(file)} is not a regular file.`);
+    return fs.readFileSync(fd);
+  } finally {
+    fs.closeSync(fd);
+  }
+}
 
 /** Finder adds this file when someone opens the folder; it is never part of a backup and is ignored. */
 const IGNORED_NAMES = new Set(['.DS_Store']);
@@ -65,6 +119,14 @@ interface LogicalEntry {
   whole: number | null;
   /** part number to size */
   parts: Map<number, number>;
+}
+
+/**
+ * Strict UTF-8: invalid bytes are an error (never silently replaced), and a leading U+FEFF is kept
+ * because it is part of the stored text, not a byte-order mark the app wrote.
+ */
+export function utf8Decoder(): TextDecoder {
+  return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 }
 
 export interface ScanResult {
@@ -83,7 +145,7 @@ export async function scanFolder(root: string): Promise<ScanResult> {
     entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
     for (const entry of entries) {
       const rel = prefix === '' ? entry.name : `${prefix}/${entry.name}`;
-      if (IGNORED_NAMES.has(entry.name)) continue;
+      if (IGNORED_NAMES.has(entry.name) && entry.isFile()) continue;
       if (entry.isSymbolicLink()) {
         result.unsafe.push(`${rel} is a symbolic link.`);
       } else if (entry.isDirectory()) {
@@ -108,9 +170,6 @@ export class FolderReader {
 
   /** Set by `expectHashes`: what every physical file must hash to while it is read. */
   private expected: ReadonlyMap<string, string> | null = null;
-  private strictHashes = true;
-  /** Files whose bytes differed from `SHA256SUMS` while read (only when not strict). */
-  readonly changed: string[] = [];
 
   private constructor(
     readonly root: string,
@@ -164,8 +223,8 @@ export class FolderReader {
     let json: unknown;
     let manifestBytes: Buffer;
     try {
-      manifestBytes = await fs.promises.readFile(path.join(root, MANIFEST_PATH));
-      json = JSON.parse(manifestBytes.toString('utf8'));
+      manifestBytes = await readRegular(path.join(root, MANIFEST_PATH));
+      json = JSON.parse(utf8Decoder().decode(manifestBytes));
     } catch {
       throw structure('manifest.json is not valid JSON.');
     }
@@ -194,32 +253,29 @@ export class FolderReader {
   }
 
   /**
-   * From now on, every physical file this reader reads is hashed as it is read and compared with
-   * `listed` (the folder's `SHA256SUMS`). Restore uses this so a file that changes after the
-   * verification is never taken on trust. A file that is not listed is a structure problem; a
-   * different hash is a `checksum` problem when `strict`, otherwise it is noted in `changed`. The
-   * manifest, already read, is checked now.
+   * From now on, every physical file this reader reads is hashed as it is read and must match
+   * `hashes`: the bytes an earlier pass actually hashed (the verifier's hash pass), not what
+   * `SHA256SUMS` says. So the bytes that are checked for structure, or restored, are exactly the
+   * bytes that were verified. Any difference, or a file that was not there, is a structure problem
+   * (`BACKUP_CHANGED_WHILE_READING`) that no override can skip. The manifest is checked now.
    */
-  expectHashes(listed: ReadonlyMap<string, string>, strict: boolean): void {
-    this.expected = listed;
-    this.strictHashes = strict;
+  expectHashes(hashes: ReadonlyMap<string, string>): void {
+    this.expected = hashes;
     this.checkHash(MANIFEST_PATH, sha256Hex(this.manifestBytes));
   }
 
   private checkHash(relative: string, hash: string): void {
     if (!this.expected) return;
-    const want = this.expected.get(relative);
-    if (want === undefined) throw structure(`${relative} is not listed in ${INVENTORY_PATH}.`);
-    if (want === hash) return;
-    if (this.strictHashes) {
-      throw new V2ReadError('checksum', `${relative} changed while it was being restored.`);
-    }
-    this.changed.push(relative);
+    if (this.expected.get(relative) === hash) return;
+    throw structure(
+      `${relative} changed while the backup was being read.`,
+      'BACKUP_CHANGED_WHILE_READING',
+    );
   }
 
   /** A small physical file, whole, checked against `expectHashes` when that is set. */
   private readChecked(relative: string): Buffer {
-    const data = fs.readFileSync(this.absolute(relative));
+    const data = readRegularSync(this.absolute(relative));
     this.checkHash(relative, sha256Hex(data));
     return data;
   }
@@ -286,11 +342,17 @@ export class FolderReader {
     info: FileInfo = this.wholeInfo(logical),
   ): Promise<z.output<S>> {
     this.describe(logical, info);
-    const data = await fs.promises.readFile(this.absolute(logical));
+    const data = await readRegular(this.absolute(logical));
     this.checkHash(logical, sha256Hex(data));
+    let text: string;
+    try {
+      text = utf8Decoder().decode(data);
+    } catch {
+      throw structure(`${logical} is not valid UTF-8.`);
+    }
     let value: unknown;
     try {
-      value = JSON.parse(data.toString('utf8'));
+      value = JSON.parse(text);
     } catch {
       throw structure(`${logical} is not valid JSON.`);
     }
@@ -307,7 +369,7 @@ export class FolderReader {
   /** The chunks of a logical file in part order, each in a fresh buffer. */
   async *chunks(logical: string, info: FileInfo): AsyncGenerator<Buffer> {
     for (const rel of this.describe(logical, info)) {
-      const handle = await fs.promises.open(this.absolute(rel), 'r');
+      const handle = await openRegular(this.absolute(rel));
       const hash = this.expected ? crypto.createHash('sha256') : null;
       try {
         for (;;) {
@@ -331,7 +393,7 @@ export class FolderReader {
     const paths = this.describe(logical, { bytes: ref.bytes, parts: ref.parts });
     const data = Buffer.concat(paths.map((p) => this.readChecked(p)));
     try {
-      return new TextDecoder('utf-8', { fatal: true }).decode(data);
+      return utf8Decoder().decode(data);
     } catch {
       throw structure(`${logical} is not valid UTF-8.`);
     }
@@ -377,7 +439,7 @@ export class FolderReader {
 
   /** The text of a logical file, decoded as UTF-8. Only for values the app itself holds in memory. */
   async text(logical: string, info: FileInfo): Promise<string> {
-    const decoder = new TextDecoder('utf-8', { fatal: true });
+    const decoder = utf8Decoder();
     let out = '';
     try {
       for await (const chunk of this.chunks(logical, info))
@@ -392,7 +454,7 @@ export class FolderReader {
 
   /** Streams a text file to check it is valid UTF-8 (and ends with a newline) without holding it. */
   async checkText(logical: string, info: FileInfo, endsWithNewline: boolean): Promise<void> {
-    const decoder = new TextDecoder('utf-8', { fatal: true });
+    const decoder = utf8Decoder();
     let last = -1;
     try {
       for await (const chunk of this.chunks(logical, info)) {
@@ -421,7 +483,7 @@ export class FolderReader {
         page === 1 ? INVENTORY_PATH : `${INVENTORY_PATH}-${String(page).padStart(4, '0')}`;
       const info = this.wholeInfo(logical);
       this.describe(logical, info);
-      const text = await fs.promises.readFile(this.absolute(logical), 'utf8');
+      const text = (await readRegular(this.absolute(logical))).toString('utf8');
       const lines = text.split('\n');
       if (lines.pop() !== '') throw structure(`${logical} does not end with a newline.`);
       for (const line of lines) {
@@ -456,7 +518,7 @@ export class FolderReader {
         whole = logicalHashes.get(parsed.logical) ?? crypto.createHash('sha256');
         logicalHashes.set(parsed.logical, whole);
       }
-      const handle = await fs.promises.open(this.absolute(rel), 'r');
+      const handle = await openRegular(this.absolute(rel));
       try {
         for (;;) {
           const { bytesRead } = await handle.read(buffer, 0, READ_CHUNK, null);

@@ -9,7 +9,7 @@ This folder is a complete, self-contained copy of one book. Nothing here needs N
 - codex/ holds characters and worldbuilding, maps/ the story diagrams, foreshadows.jsonl the setup/payoff threads.
 - images/ holds the pictures as ordinary files; images/index.json lists their original names.
   Sections refer to images by asset id ('image' blocks in content.jsonl, 'headerAssetId' in section.json).
-- A file over 64 MiB is stored in parts. Join them in order: cat name.part-* > name
+- A file over 64 MiB is stored in parts. Join them in order, into a file outside this folder: cat name.part-* > ~/name
 - Check that nothing is missing or changed, inside this folder: cat SHA256SUMS* | shasum -a 256 -c
 - Restore with NovelStudio: Library > New > Import, or `npm run restore:cold -- <this folder>`.
 - Format specification: docs/COLD_BACKUP_FORMAT.md in the NovelStudio repository.

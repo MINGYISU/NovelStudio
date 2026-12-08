@@ -1,7 +1,12 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { EXPORT_FOLDER_PATTERN, MANIFEST_PATH } from '../../shared/cold-backup-v2-paths.ts';
+import {
+  BOOK_PATH,
+  EXPORT_FOLDER_PATTERN,
+  INVENTORY_PATH,
+  MANIFEST_PATH,
+} from '../../shared/cold-backup-v2-paths.ts';
 import {
   BACKUP_FILE_PATTERN,
   backupFileName,
@@ -427,14 +432,61 @@ export function verifyColdBackup(file: string): VerifyResult {
   return { file, ok: problems.length === 0, checksum, problems, stats: doc?.stats ?? null };
 }
 
+/** How much of a v1 file is searched for its book id; it sits near the top, after the warnings. */
+const V1_ID_SEARCH_BYTES = 1024 * 1024;
+const V2_BOOK_FILE_MAX_BYTES = 1024 * 1024;
+
+const isRegularFile = (file: string): boolean => {
+  try {
+    return fs.lstatSync(file).isFile();
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * The book id a completed backup belongs to, or `null` when that cannot be told cheaply and for
+ * sure. A v1 file needs its `.sha256` sidecar and names the id near its top; a v2 folder needs a
+ * regular `manifest.json`, `SHA256SUMS` and `book.json`, which holds the id.
+ */
+function backupBookId(file: string, directory: boolean): string | null {
+  try {
+    if (directory) {
+      const bookFile = path.join(file, BOOK_PATH);
+      if (!isRegularFile(path.join(file, MANIFEST_PATH))) return null;
+      if (!isRegularFile(path.join(file, INVENTORY_PATH))) return null;
+      const stat = fs.lstatSync(bookFile);
+      if (!stat.isFile() || stat.size > V2_BOOK_FILE_MAX_BYTES) return null;
+      const id = (JSON.parse(fs.readFileSync(bookFile, 'utf8')) as { id?: unknown }).id;
+      return typeof id === 'string' ? id : null;
+    }
+    if (!isRegularFile(file + CHECKSUM_SUFFIX)) return null;
+    const fd = fs.openSync(file, 'r');
+    try {
+      const head = Buffer.alloc(V1_ID_SEARCH_BYTES);
+      const read = fs.readSync(fd, head, 0, head.length, 0);
+      const match = /"book":\s*\{\s*"id":\s*"([^"\\]+)"/.exec(
+        head.subarray(0, read).toString('utf8'),
+      );
+      return match ? match[1]! : null;
+    } finally {
+      fs.closeSync(fd);
+    }
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Deletes the oldest completed backups beyond `keep`, only among this book's own (COLD-06). A backup
  * is a v1 file (with its sidecar) or a v2 folder; both count together, newest by their timestamp.
- * Anything else is left alone: unknown names, a folder still being written (`.…partial-…`), a folder
- * without a manifest, and symbolic links. Runs only after a successful export, never for the one
- * just written.
+ * Only backups that name this book's full id count (two books whose ids share the first eight
+ * characters share a book folder). Anything else is left alone and not counted: unknown names, a
+ * folder still being written (`.…partial-…`), a folder without a manifest, `SHA256SUMS` or
+ * `book.json`, a v1 file without its sidecar, and symbolic links. Runs only after a successful
+ * export, never for the one just written.
  */
-function applyRetention(folder: string, keep: number, justWritten: string): void {
+function applyRetention(folder: string, keep: number, justWritten: string, bookId: string): void {
   const order = (name: string): [string, number] => {
     const m = /^(\d{4}-\d{2}-\d{2}_\d{6}Z)(?:-(\d+))?__/.exec(name);
     return [m?.[1] ?? name, Number(m?.[2] ?? 1)];
@@ -442,13 +494,12 @@ function applyRetention(folder: string, keep: number, justWritten: string): void
   const completed = fs
     .readdirSync(folder, { withFileTypes: true })
     .filter((entry) => {
-      if (entry.isFile()) return BACKUP_FILE_PATTERN.test(entry.name);
-      if (!entry.isDirectory() || !EXPORT_FOLDER_PATTERN.test(entry.name)) return false;
-      try {
-        return fs.lstatSync(path.join(folder, entry.name, MANIFEST_PATH)).isFile();
-      } catch {
+      if (entry.isFile()) {
+        if (!BACKUP_FILE_PATTERN.test(entry.name)) return false;
+      } else if (!entry.isDirectory() || !EXPORT_FOLDER_PATTERN.test(entry.name)) {
         return false;
       }
+      return backupBookId(path.join(folder, entry.name), entry.isDirectory()) === bookId;
     })
     .map((entry) => ({ name: entry.name, directory: entry.isDirectory() }))
     .sort((a, b) => {
@@ -691,6 +742,7 @@ export class ColdBackupService {
           path.dirname(done.folder),
           config.keepNewestPerBook,
           path.basename(done.folder),
+          bookId,
         );
       } catch (err) {
         warnings.push(
@@ -793,7 +845,8 @@ export class ColdBackupService {
         warnings: [...doc.warnings],
       };
       this.recordLast(bookId, now, file, result.warnings);
-      if (config.keepNewestPerBook !== null) applyRetention(folder, config.keepNewestPerBook, name);
+      if (config.keepNewestPerBook !== null)
+        applyRetention(folder, config.keepNewestPerBook, name, bookId);
       return result;
     } catch (err) {
       for (const f of written) fs.rmSync(f, { force: true });

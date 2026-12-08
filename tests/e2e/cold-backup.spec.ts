@@ -191,7 +191,9 @@ test.describe('cold backup', () => {
     await expect(again.getByRole('alert')).toContainText('does not match');
 
     await again.getByRole('button', { name: 'Import anyway' }).click();
-    await expect(again.getByRole('status')).toContainText('SHA256SUMS');
+    await expect(again.getByRole('status')).toContainText(
+      'The backup did not match its checksums. It was imported anyway',
+    );
   });
 
   test('a folder that is not a backup is refused with a clear message', async ({ page }) => {
@@ -234,6 +236,8 @@ test.describe('cold backup', () => {
     await again.getByRole('button', { name: 'Import', exact: true }).click();
     await expect(again.getByRole('alert')).toContainText('does not match');
     await again.getByRole('button', { name: 'Import anyway' }).click();
-    await expect(again.getByRole('status')).toContainText('checksum');
+    await expect(again.getByRole('status')).toContainText(
+      'The backup did not match its checksums. It was imported anyway',
+    );
   });
 });

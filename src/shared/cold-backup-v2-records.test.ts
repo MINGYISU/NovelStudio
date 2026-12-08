@@ -322,3 +322,26 @@ describe('JsonlLineReader', () => {
     expect(() => readAll([new Uint8Array([0x7b, 0xff, 0x7d, 0x0a])])).toThrow(RecordFormatError);
   });
 });
+
+describe('large continuations (Codex review #9)', () => {
+  it('appends a continuation of half a million items without overflowing the call stack', () => {
+    const items = Array.from({ length: 500_000 }, (_, i) => i % 10);
+    const lines = [
+      JSON.stringify({ content: [] }),
+      JSON.stringify({ $cont: { path: ['content'], items } }),
+    ];
+    const [record] = [...readRecords(lines, () => '')] as { content: number[] }[];
+    expect(record!.content.length).toBe(500_000);
+    expect(record!.content[499_999]).toBe(9);
+  });
+});
+
+describe('a leading U+FEFF is text, not a byte-order mark (Codex review #6)', () => {
+  it('keeps it at the start of a line', () => {
+    const reader = new JsonlLineReader(1024);
+    const bytes = encoder.encode('﻿{"a":1}\n');
+    // The line itself is not valid JSON with the character in front, which is what proves it was kept.
+    const lines = reader.push(bytes);
+    expect(lines).toEqual(['﻿{"a":1}']);
+  });
+});

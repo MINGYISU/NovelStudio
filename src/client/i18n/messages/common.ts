@@ -58,6 +58,8 @@ export const en = {
   'font.cjk-serif': 'Songti (Chinese serif)',
   'font.cjk-sans': 'PingFang (Chinese sans)',
 
+  'errors.BACKUP_CHANGED_WHILE_READING':
+    'A file in the backup changed while it was being read, so nothing was imported. Make sure nothing else is writing to the folder, then try again.',
   'errors.BACKUP_INVALID': 'The backup could not be built.',
   'errors.BACKUP_UNUSABLE': 'This backup cannot be used.',
   'errors.BACKUP_VERIFY_FAILED': 'The backup was written but did not verify, so it was removed.',
@@ -181,6 +183,7 @@ export const zh: Record<keyof typeof en, string> = {
   'font.cjk-serif': '宋体（中文衬线）',
   'font.cjk-sans': '苹方（中文无衬线）',
 
+  'errors.BACKUP_CHANGED_WHILE_READING': '读取备份时其中的文件发生了变化，因此没有导入任何内容。请确认没有其他程序正在写入该文件夹，然后重试。',
   'errors.BACKUP_INVALID': '无法生成备份。',
   'errors.BACKUP_UNUSABLE': '此备份无法使用。',
   'errors.BACKUP_VERIFY_FAILED': '备份已写入，但校验未通过，因此已被删除。',

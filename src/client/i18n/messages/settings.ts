@@ -74,6 +74,8 @@ export const en = {
   'settings.import.checksumAria': 'Checksum file',
   'settings.import.imported': 'Imported “{title}”.',
   'settings.import.remapped': 'Some ids already existed, so new ones were created.',
+  'settings.import.checksumOverridden':
+    'The backup did not match its checksums. It was imported anyway, as you chose; check the book before relying on it.',
   'settings.import.openBook': 'Open book',
   'settings.import.anyway': 'Import anyway',
   'settings.import.importing': 'Importing…',
@@ -200,6 +202,8 @@ export const zh: Record<keyof typeof en, string> = {
   'settings.import.checksumAria': '校验文件',
   'settings.import.imported': '已导入《{title}》。',
   'settings.import.remapped': '部分 ID 已存在，因此创建了新的 ID。',
+  'settings.import.checksumOverridden':
+    '备份与其校验值不符。已按你的选择继续导入；请先检查这本作品，再依赖它。',
   'settings.import.openBook': '打开作品',
   'settings.import.anyway': '仍然导入',
   'settings.import.importing': '正在导入…',
