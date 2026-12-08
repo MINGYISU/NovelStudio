@@ -213,6 +213,8 @@ The API `index` is the final position **after** the moved node is removed from i
 
 Entry points: [cold-backup.ts](../src/server/services/cold-backup.ts), [cold-backup-restore.ts](../src/server/services/cold-backup-restore.ts), [cold-backup-location.ts](../src/server/services/cold-backup-location.ts). The API and the CLI scripts share these services. Format: [COLD_BACKUP_FORMAT.md](./COLD_BACKUP_FORMAT.md).
 
+The v2 folder format (M12) has its own modules; the app still writes v1 until group C wires them in. Pure helpers live in `src/shared/` ([paths](../src/shared/cold-backup-v2-paths.ts), [records](../src/shared/cold-backup-v2-records.ts), [index pages](../src/shared/cold-backup-v2-index.ts), [schemas](../src/shared/schemas/cold-backup-v2.ts)). On the server: [cold-backup-v2-export.ts](../src/server/services/cold-backup-v2-export.ts) (the writer: snapshot read, streaming, publication), [cold-backup-v2-files.ts](../src/server/services/cold-backup-v2-files.ts) (part splitting, hashing, `fsync`), [cold-backup-v2-reader.ts](../src/server/services/cold-backup-v2-reader.ts) and [cold-backup-v2-verify.ts](../src/server/services/cold-backup-v2-verify.ts) (the safe folder reader and the one shared verifier), [db/snapshot-reader.ts](../src/server/db/snapshot-reader.ts) and [book-export-lock.ts](../src/server/services/book-export-lock.ts). See ARCHITECTURE §10.2.
+
 ```mermaid
 flowchart TD
     subgraph Export

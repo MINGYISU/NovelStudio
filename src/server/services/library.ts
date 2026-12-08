@@ -15,6 +15,7 @@ import {
   setBookDeletedAt,
   updateBookFields,
 } from '../repos/books.ts';
+import { assertBookNotExporting } from './book-export-lock.ts';
 import { createHotBackup } from './hot-backup.ts';
 
 export class LibraryService {
@@ -113,6 +114,7 @@ export class LibraryService {
         'Type the exact book title to delete it permanently.',
       );
     }
+    assertBookNotExporting(book.id);
     createHotBackup(this.db, this.paths.backupsDir);
     this.db.transaction(() => deleteBook(this.db, id))();
     fs.rmSync(path.join(this.paths.assetsDir, book.id), { recursive: true, force: true });

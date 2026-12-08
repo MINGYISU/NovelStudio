@@ -274,7 +274,7 @@ Any language with a JSON parser can do the same; the structure above is all you 
 
 ## 9. Folder format (v2, `formatVersion: 2`)
 
-**Status:** the format is frozen (M12 group A). The writer, verifier and restore arrive in M12 groups B and C; until then the app still writes v1. Sections 1–8 stay the specification of v1 and of every existing backup. v1 files remain importable and verifiable forever; nothing converts an existing export. Requirements: PRD `COLD-12` … `COLD-16`.
+**Status:** the format is frozen (M12 group A). The writer and the verifier exist (M12 group B, `services/cold-backup-v2-export.ts`, `cold-backup-v2-verify.ts`); restore, the UI and the CLI arrive in group C, and until then the app still writes v1 files. Sections 1–8 stay the specification of v1 and of every existing backup. v1 files remain importable and verifiable forever; nothing converts an existing export. Requirements: PRD `COLD-12` … `COLD-16`.
 
 A v2 backup is a **folder** holding readable JSON and text, ordinary image files and a checksum list. It carries everything v1 carries (same fields, same meaning, same ID rules), distributed over many small files so that no file, and no single line, is large. The golden fixtures in `tests/fixtures/cold-backup-v2/` are real examples of everything below: `ordinary/` uses the default limits and nothing is split; `split/` uses tiny limits so every rule is exercised.
 
@@ -437,7 +437,7 @@ for `maps`, and
   "sha256": "4977…", "file": { "bytes": 70, "parts": 1 } }
 ```
 
-for `images`. An image is stored as `images/<id>.<ext>` (`png`, `jpg`, `webp` or `gif`, from `mime`), as parts when over the limit. `sha256` is the hash of the whole logical file. In `trash`, the entries are the trashed subtrees in order (by `deletedAt`, then id), each followed by its descendants.
+for `images`. An image is stored as `images/<id>.<ext>` (`png`, `jpg`, `webp` or `gif`, from `mime`), as parts when over the limit. `sha256` is the hash of the whole logical file, and `bytes` its size, as exported: an image whose bytes no longer match the checksum the app recorded is exported as found, with a warning in `warnings.jsonl` (as in v1). In `trash`, the entries are the trashed subtrees in order (by `deletedAt`, then id), each followed by its descendants.
 
 **`section.json`** (in `manuscript/<dir>/` and `trash/<dir>/`). Pretty-printed:
 
@@ -540,14 +540,14 @@ This folder is a complete, self-contained copy of one book. Nothing here needs N
 ### 9.10 Reading rules, versions and safety
 
 1. Read `manifest.json` first. Refuse anything whose `format` is not `novelstudio.cold-backup`; a `formatVersion` newer than the app knows is refused (`UNSUPPORTED_FORMAT_VERSION`) before anything is read further or changed. A *file* with `formatVersion: 1` is read as v1 (§5); a *folder* with `formatVersion: 2` as described here. Any other combination is refused.
-2. A reader accepts only the paths of §9.2–9.4 and never follows a symbolic link. A path with `..`, an absolute path, a backslash, an unknown name, a part number on a file that is never split, or part `0000` makes the backup invalid; so do duplicate, missing or out-of-order parts, and a file that exists both whole and in parts.
-3. Checksum mismatches on otherwise complete and readable data warn and ask before continuing, as in v1 (§5 rule 1). Structural problems (missing parts, unsafe paths, unsupported version, unreadable structure) can never be overridden.
+2. A reader accepts only the paths of §9.2–9.4 and never follows a symbolic link (a link anywhere in the folder, or a folder that is itself a link, stops reading before any file is opened). The one file it ignores is Finder's `.DS_Store`, which is never part of a backup. A path with `..`, an absolute path, a backslash, an unknown name, a part number on a file that is never split, or part `0000` makes the backup invalid; so do duplicate, missing or out-of-order parts, and a file that exists both whole and in parts.
+3. Checksum mismatches on otherwise complete and readable data warn and ask before continuing, as in v1 (§5 rule 1). Structural problems (missing parts, unsafe paths, unsupported version, unreadable structure, a file the checksum list does not name or a listed file that is missing) can never be overridden. The verifier reports every problem with its kind, `checksum` or `structure`; a changed file that also breaks the structure (for example JSON that no longer parses) reports both and is therefore not overridable.
 4. Restore and verification process records one line at a time and never join a whole backup, a whole logical file or a whole `.jsonl` file into one string. A single value too long for a record is read from its side file; the largest string held at once is the largest single value the app itself stores.
 5. Unknown *additional* keys in a pretty JSON file follow §8 (an optional key with a default keeps the version). A renamed, removed or re-purposed key, or a changed rule above, needs `formatVersion: 3` and an upgrader.
 
 ### 9.11 Publication and failure
 
-Export reads the database in one consistent snapshot, writes into a new `.<name>.partial-<hex>` sibling folder of the final name, flushes every file, validates schemas, references, counts and part sizes, re-reads and hashes every physical file against the inventory, and only then renames the folder to its final name and flushes the parent. Existing exports are never touched. A failure leaves previous exports and the book's last-backup time unchanged and removes only this export's own partial folder. A partial folder left by a crash is never counted as a backup and never removed automatically.
+Export reads the database in one consistent snapshot, writes into a new `.<name>.partial-<hex>` sibling folder of the final name, flushes every file, validates schemas, references, counts and part sizes, re-reads and hashes every physical file against the inventory, and only then renames the folder to its final name and flushes the parent. Existing exports are never touched. While it runs, permanently deleting that book is refused (`BOOK_EXPORT_RUNNING`), so no image file can disappear after the snapshot lists it. A failure leaves previous exports and the book's last-backup time unchanged and removes only this export's own partial folder (and the cold backup or book folders this export created). A partial folder left by a crash is never counted as a backup and never removed automatically.
 
 ### 9.12 Recovering without the app
 

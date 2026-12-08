@@ -85,7 +85,7 @@ export interface ExportOptions {
   includeSnapshots?: boolean;
 }
 
-function readAppVersion(repoRoot: string): string {
+export function readAppVersion(repoRoot: string): string {
   try {
     const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8')) as {
       version?: unknown;
@@ -96,7 +96,7 @@ function readAppVersion(repoRoot: string): string {
   }
 }
 
-function parseJsonObject(text: string): Record<string, unknown> | null {
+export function parseJsonObject(text: string): Record<string, unknown> | null {
   try {
     const parsed: unknown = JSON.parse(text);
     return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
@@ -461,7 +461,7 @@ function applyRetention(folder: string, keep: number, justWritten: string): void
   }
 }
 
-function findBookFolder(base: string, bookId: string): string | null {
+export function findBookFolder(base: string, bookId: string): string | null {
   const suffix = bookFolderSuffix(bookId);
   const match = fs
     .readdirSync(base, { withFileTypes: true })
@@ -469,6 +469,28 @@ function findBookFolder(base: string, bookId: string): string | null {
     .map((e) => e.name)
     .sort()[0];
   return match ? path.join(base, match) : null;
+}
+
+/** The backup itself already succeeded; a failure to remember it only costs the reminder badge. */
+export function recordColdBackupLast(
+  ctx: Pick<ColdBackupContext, 'paths'>,
+  bookId: string,
+  at: Date,
+  file: string,
+  warnings: string[],
+): void {
+  try {
+    const config = readConfig(ctx.paths.dataDir);
+    writeConfig(ctx.paths.dataDir, {
+      ...config,
+      coldBackup: {
+        ...config.coldBackup,
+        last: { ...config.coldBackup.last, [bookId]: { at: at.toISOString(), file } },
+      },
+    });
+  } catch {
+    warnings.push('The backup was written, but the backup time could not be saved to config.json.');
+  }
 }
 
 export class ColdBackupService {
@@ -746,21 +768,7 @@ export class ColdBackupService {
     }
   }
 
-  /** The backup itself already succeeded; a failure to remember it only costs the reminder badge. */
   private recordLast(bookId: string, at: Date, file: string, warnings: string[]): void {
-    try {
-      const config = readConfig(this.ctx.paths.dataDir);
-      writeConfig(this.ctx.paths.dataDir, {
-        ...config,
-        coldBackup: {
-          ...config.coldBackup,
-          last: { ...config.coldBackup.last, [bookId]: { at: at.toISOString(), file } },
-        },
-      });
-    } catch {
-      warnings.push(
-        'The backup was written, but the backup time could not be saved to config.json.',
-      );
-    }
+    recordColdBackupLast(this.ctx, bookId, at, file, warnings);
   }
 }

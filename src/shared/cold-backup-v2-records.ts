@@ -290,18 +290,20 @@ function applyContinuation(base: unknown, cont: unknown): void {
 }
 
 /**
- * Reads logical records from lines: parses each, appends continuation records to the record they
- * follow, and resolves side-file markers once a record is complete. Continuation paths refer to the
- * record as written (markers still in place), so they are applied before resolving. A continuation
- * first in the file is an error.
+ * Assembles logical records from lines, one line at a time (so a caller can feed it from an async
+ * stream): parses each line, appends continuation records to the record they follow, and resolves
+ * side-file markers once a record is complete. Continuation paths refer to the record as written
+ * (markers still in place), so they are applied before resolving. A continuation first in the file
+ * is an error.
  */
-export function* readRecords(
-  lines: Iterable<string>,
-  loadBlob: (ref: BlobRef) => string,
-): Generator<unknown> {
-  let pending: unknown;
-  let hasPending = false;
-  for (const line of lines) {
+export class RecordReader {
+  private pending: unknown;
+  private hasPending = false;
+
+  constructor(private readonly loadBlob: (ref: BlobRef) => string) {}
+
+  /** Feeds one line; returns the record that this line completed, if any (at most one). */
+  push(line: string): unknown[] {
     let parsed: unknown;
     try {
       parsed = JSON.parse(line);
@@ -309,17 +311,36 @@ export function* readRecords(
       throw new RecordFormatError('A record is not valid JSON.');
     }
     if (soleKey(parsed) === CONT_KEY) {
-      if (!hasPending) {
+      if (!this.hasPending) {
         throw new RecordFormatError('A continuation record has nothing to continue.');
       }
-      applyContinuation(pending, (parsed as Record<string, unknown>)[CONT_KEY]);
-      continue;
+      applyContinuation(this.pending, (parsed as Record<string, unknown>)[CONT_KEY]);
+      return [];
     }
-    if (hasPending) yield resolveMarkers(pending, loadBlob);
-    pending = parsed;
-    hasPending = true;
+    const done = this.hasPending ? [resolveMarkers(this.pending, this.loadBlob)] : [];
+    this.pending = parsed;
+    this.hasPending = true;
+    return done;
   }
-  if (hasPending) yield resolveMarkers(pending, loadBlob);
+
+  /** Call after the last line: returns the record still being assembled, if any. */
+  finish(): unknown[] {
+    if (!this.hasPending) return [];
+    const last = resolveMarkers(this.pending, this.loadBlob);
+    this.pending = undefined;
+    this.hasPending = false;
+    return [last];
+  }
+}
+
+/** Reads logical records from lines already in memory (see `RecordReader`). */
+export function* readRecords(
+  lines: Iterable<string>,
+  loadBlob: (ref: BlobRef) => string,
+): Generator<unknown> {
+  const reader = new RecordReader(loadBlob);
+  for (const line of lines) yield* reader.push(line);
+  yield* reader.finish();
 }
 
 /**
