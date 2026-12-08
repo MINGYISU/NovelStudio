@@ -117,9 +117,12 @@ export function dirNumberWidth(count: number): number {
   return Math.max(4, String(Math.max(count, 1)).length);
 }
 
-/** `0003__3c9e1a2f`: the 1-based position in reading order and the first 8 characters of the id. */
+/**
+ * `0003__3c9e1a2f`: the 1-based position in reading order and the first 8 characters of the id,
+ * lowercased (a restored backup may carry uppercase UUIDs; paths are always lowercase).
+ */
 export function entryDirName(position: number, count: number, id: string): string {
-  return `${pad(position, dirNumberWidth(count))}__${id.slice(0, 8)}`;
+  return `${pad(position, dirNumberWidth(count))}__${id.slice(0, 8).toLowerCase()}`;
 }
 
 export const ENTRY_DIR_PATTERN = /^\d{4,}__[0-9a-f]{8}$/;
@@ -147,9 +150,11 @@ export const IMAGE_EXTENSIONS = {
 } as const;
 export type ImageMime = keyof typeof IMAGE_EXTENSIONS;
 
-/** Named by the asset id only; the original file name stays in the images index. */
+/**
+ * Named by the asset id only, lowercased; the index keeps the id unchanged and the original file name.
+ */
 export function imagePath(assetId: string, mime: ImageMime): string {
-  return `images/${assetId}.${IMAGE_EXTENSIONS[mime]}`;
+  return `images/${assetId.toLowerCase()}.${IMAGE_EXTENSIONS[mime]}`;
 }
 
 /** Side file for one very long string (COLD_BACKUP_FORMAT §9.5): `blobs/00000007.txt`. */

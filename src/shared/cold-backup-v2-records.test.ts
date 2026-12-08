@@ -17,8 +17,9 @@ function blobStore() {
   const blobs: string[] = [];
   return {
     blobs,
-    alloc: (text: string) => blobs.push(text) - 1,
-    load: (ref: BlobRef) => blobs[ref.id]!,
+    /** Side files are numbered from 1, as in a backup. */
+    alloc: (text: string) => blobs.push(text),
+    load: (ref: BlobRef) => blobs[ref.id - 1]!,
   };
 }
 
@@ -67,7 +68,7 @@ describe('splitRecord / readRecords', () => {
     const text = 'x'.repeat(2000);
     const { lines } = roundTrip({ text }, 512, 700);
     const ref = JSON.parse(lines[0]!).text.$blob as BlobRef;
-    expect(ref).toEqual({ id: 0, bytes: 2000, parts: 3 });
+    expect(ref).toEqual({ id: 1, bytes: 2000, parts: 3 });
   });
 
   it('continues a long array in the next records', () => {
@@ -198,11 +199,32 @@ describe('splitRecord / readRecords', () => {
     }
   });
 
+  it('keeps a "__proto__" key, whether the record fits or is split', () => {
+    const small = JSON.parse('{"attrs":{"__proto__":{"x":1},"ok":2}}') as unknown;
+    expect(roundTrip(small, 4096).back).toEqual([small]);
+    expect(roundTrip(small, 4096).lines[0]).toContain('"__proto__"');
+    const large = JSON.parse(
+      `{"__proto__":"kept","list":[${Array.from({ length: 30 }, (_, i) => `{"__proto__":${i}}`).join(',')}]}`,
+    ) as unknown;
+    const { back, lines } = roundTrip(large, 256);
+    expect(lines.length).toBeGreaterThan(1);
+    expect(JSON.stringify(back[0])).toBe(JSON.stringify(large));
+  });
+
+  it('splits a long array inside an object that looks like a marker, and reads it back', () => {
+    const record = {
+      box: { $cont: { path: [], items: Array.from({ length: 40 }, (_, i) => ({ i })) } },
+    };
+    const { back, lines } = roundTrip(record, 256);
+    expect(lines.length).toBeGreaterThan(1);
+    expect(back).toEqual([record]);
+  });
+
   it('says so when a record cannot be split, instead of writing an oversized line', () => {
     const wide: Record<string, number> = {};
     for (let i = 0; i < 200; i++) wide[`key${i}`] = i;
     expect(() =>
-      splitRecord(wide, { maxRecordBytes: 256, maxFileBytes: 4096, allocBlob: () => 0 }),
+      splitRecord(wide, { maxRecordBytes: 256, maxFileBytes: 4096, allocBlob: () => 1 }),
     ).toThrow(RecordTooLargeError);
   });
 });
@@ -221,6 +243,7 @@ describe('readRecords errors', () => {
     ['a path that does not exist', '{"$cont":{"path":["missing"],"items":[1]}}'],
     ['a path that is not an array', '{"$cont":{"path":["id"],"items":[1]}}'],
     ['a path with a bad step', '{"$cont":{"path":[-1],"items":[1]}}'],
+    ['a path through an inherited property', '{"$cont":{"path":["constructor"],"items":[1]}}'],
     ['items that are not an array', '{"$cont":{"path":["list"],"items":1}}'],
   ])('refuses %s', (_name, line) => {
     expect(() => [...readRecords(['{"id":"a","list":[]}', line], load)]).toThrow(RecordFormatError);
@@ -228,6 +251,9 @@ describe('readRecords errors', () => {
 
   it('refuses a malformed side-file reference', () => {
     expect(() => resolveMarkers({ a: { $blob: { id: 'x' } } }, load)).toThrow(RecordFormatError);
+    expect(() => resolveMarkers({ a: { $blob: { id: 0, bytes: 1, parts: 1 } } }, load)).toThrow(
+      RecordFormatError,
+    );
     expect(() => resolveMarkers({ a: { $blob: { id: 1, bytes: 1, parts: 0 } } }, load)).toThrow(
       RecordFormatError,
     );

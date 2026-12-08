@@ -137,27 +137,37 @@ export { COLLECTIONS };
 /** `book.json` has the same fields as the `book` object of v1. */
 export const bookFileSchema = coldBookSchema;
 
-export const sectionFileSchema = z.object({
-  id,
-  kind: z.enum(NODE_KINDS),
-  title: z.string(),
-  displayTitle: z.string(),
-  numbered: z.boolean(),
-  status: z.enum(NODE_STATUSES),
-  synopsis: z.string(),
-  wordCount: z.number().int().nonnegative(),
-  headerAssetId: id.nullable(),
-  rev: z.number().int().nonnegative(),
-  createdAt: timestamp,
-  updatedAt: timestamp,
-  /** `text.txt`: the readable text, exactly as v1's `plainText`. */
-  text: fileInfoSchema,
-  /** `content.jsonl`: one top-level block per record. `null` when the stored text could not be read. */
-  content: fileInfoSchema.nullable(),
-  /** Only on the top section of a trashed subtree. */
-  deletedAt: timestamp.optional(),
-  originalParentId: id.nullable().optional(),
-});
+export const sectionFileSchema = z
+  .object({
+    id,
+    kind: z.enum(NODE_KINDS),
+    title: z.string(),
+    displayTitle: z.string(),
+    numbered: z.boolean(),
+    status: z.enum(NODE_STATUSES),
+    synopsis: z.string(),
+    wordCount: z.number().int().nonnegative(),
+    headerAssetId: id.nullable(),
+    rev: z.number().int().nonnegative(),
+    createdAt: timestamp,
+    updatedAt: timestamp,
+    /** `text.txt`: the readable text, exactly as v1's `plainText`. */
+    text: fileInfoSchema,
+    /** `content.jsonl`. `null` when the stored formatted text could not be read (no file then). */
+    content: fileInfoSchema.nullable(),
+    /**
+     * How `content.jsonl` holds the formatted text: `blocks` (one top-level block per record, for a
+     * stored document that is exactly `{ type: 'doc', content: [...] }`) or `whole` (one record that
+     * is the stored object unchanged, for anything else). `null` exactly when `content` is `null`.
+     */
+    contentForm: z.enum(['blocks', 'whole']).nullable(),
+    /** Only on the top section of a trashed subtree. */
+    deletedAt: timestamp.optional(),
+    originalParentId: id.nullable().optional(),
+  })
+  .refine((s) => (s.content === null) === (s.contentForm === null), {
+    message: 'contentForm must be null exactly when content is null.',
+  });
 export type SectionFile = z.infer<typeof sectionFileSchema>;
 
 export const mapFileSchema = z.object({
@@ -175,9 +185,40 @@ export const mapFileSchema = z.object({
 });
 export type MapFile = z.infer<typeof mapFileSchema>;
 
+export type ContentForm = 'blocks' | 'whole';
+
+/**
+ * The form a section's stored formatted text is written in. Only a document of exactly the editor's
+ * shape is cut into blocks; any other stored object (extra keys, a non-list `content`, another root)
+ * is kept whole, because v1 exported it unchanged and restore decides what to do with it.
+ */
+export function contentFormOf(stored: Record<string, unknown>): ContentForm {
+  const keys = Object.keys(stored);
+  return keys.length === 2 && stored['type'] === 'doc' && Array.isArray(stored['content'])
+    ? 'blocks'
+    : 'whole';
+}
+
+/** The records `content.jsonl` holds for a stored object (see `contentFormOf`). */
+export function contentRecords(stored: Record<string, unknown>): unknown[] {
+  return contentFormOf(stored) === 'blocks' ? (stored['content'] as unknown[]) : [stored];
+}
+
+/** Rebuilds the stored object from the records of `content.jsonl`, or `null` if they do not fit the form. */
+export function contentFromRecords(
+  form: ContentForm,
+  records: readonly unknown[],
+): Record<string, unknown> | null {
+  if (form === 'blocks') return { type: 'doc', content: [...records] };
+  const [only] = records;
+  return records.length === 1 && typeof only === 'object' && only !== null && !Array.isArray(only)
+    ? (only as Record<string, unknown>)
+    : null;
+}
+
 // -- JSONL records ----------------------------------------------------------------------------
 
-/** One top-level ProseMirror block of `content.jsonl`; checked against the editor schema on restore. */
+/** A record of `content.jsonl` (a block, or the whole stored object); checked against the editor schema on restore. */
 export const blockRecordSchema = z.record(z.string(), z.unknown());
 export const categoryRecordSchema = codexSchema.shape.categories.element;
 export const entryRecordSchema = codexSchema.shape.entries.element;

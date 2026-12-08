@@ -2,6 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  contentFormOf,
+  contentFromRecords,
+  contentRecords,
   entryDirsProblem,
   imageIndexPageSchema,
   indexPageSchema,
@@ -130,8 +133,20 @@ describe('section.json and map.json', () => {
     expect(mapFileSchema.safeParse(map).success).toBe(true);
   });
 
-  it('allows a section without readable formatted text', () => {
-    expect(sectionFileSchema.safeParse(changed(section, 'content', null)).success).toBe(true);
+  it('allows a section without readable formatted text, with no content form', () => {
+    const unreadable = changed(changed(section, 'content', null), 'contentForm', null);
+    expect(sectionFileSchema.safeParse(unreadable).success).toBe(true);
+  });
+
+  it('requires the content form exactly when there is content', () => {
+    expect(sectionFileSchema.safeParse(changed(section, 'content', null)).success).toBe(false);
+    expect(sectionFileSchema.safeParse(changed(section, 'contentForm', null)).success).toBe(false);
+    expect(sectionFileSchema.safeParse(changed(section, 'contentForm', 'other')).success).toBe(
+      false,
+    );
+    expect(sectionFileSchema.safeParse(changed(section, 'contentForm', 'whole')).success).toBe(
+      true,
+    );
   });
 
   it.each<Case>([
@@ -176,5 +191,37 @@ describe('structure checks', () => {
     expect(entryDirsProblem([{ id, dir: '0001__3c9e1a2f' }])).toBeNull();
     expect(entryDirsProblem([{ id, dir: '0002__3c9e1a2f' }])).not.toBeNull();
     expect(entryDirsProblem([{ id, dir: '0001__ffffffff' }])).not.toBeNull();
+    expect(entryDirsProblem([{ id: id.toUpperCase(), dir: '0001__3c9e1a2f' }])).toBeNull();
+  });
+});
+
+describe('content form', () => {
+  const block = { type: 'paragraph', content: [{ type: 'text', text: '她没有抬头。' }] };
+
+  it('cuts a document of exactly the editor shape into blocks', () => {
+    const doc = { type: 'doc', content: [block, block] };
+    expect(contentFormOf(doc)).toBe('blocks');
+    expect(contentRecords(doc)).toEqual([block, block]);
+    expect(contentFromRecords('blocks', contentRecords(doc))).toEqual(doc);
+    expect(contentFormOf({ type: 'doc', content: [] })).toBe('blocks');
+  });
+
+  it.each([
+    ['a document with another key', { type: 'doc', content: [block], attrs: { legacy: true } }],
+    ['a document without content', { type: 'doc' }],
+    ['content that is not a list', { type: 'doc', content: 'text' }],
+    ['another root type', { type: 'paragraph', content: [block] }],
+    ['an object without a type', { text: 'loose' }],
+  ])('keeps %s whole, so it reads back unchanged', (_name, stored) => {
+    expect(contentFormOf(stored)).toBe('whole');
+    expect(contentRecords(stored)).toEqual([stored]);
+    expect(contentFromRecords('whole', contentRecords(stored))).toEqual(stored);
+  });
+
+  it('refuses whole content that is not exactly one object', () => {
+    expect(contentFromRecords('whole', [])).toBeNull();
+    expect(contentFromRecords('whole', [{}, {}])).toBeNull();
+    expect(contentFromRecords('whole', ['text'])).toBeNull();
+    expect(contentFromRecords('whole', [[1]])).toBeNull();
   });
 });

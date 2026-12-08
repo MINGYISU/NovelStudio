@@ -11,7 +11,7 @@ import { partCount } from './cold-backup-v2-paths.ts';
 export type PathStep = string | number;
 
 export interface BlobRef {
-  /** Number of the side file `blobs/<id>.txt`. */
+  /** Number of the side file `blobs/<id>.txt`, from 1. */
   id: number;
   /** Size of the string in UTF-8 bytes. */
   bytes: number;
@@ -32,6 +32,14 @@ export class RecordTooLargeError extends Error {
 
 const isPlainObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/**
+ * Sets an own property. `out[key] = value` would change the prototype when the key is `__proto__`
+ * (a key JSON.parse creates as a normal property), silently dropping it.
+ */
+function setOwn(out: Record<string, unknown>, key: string, value: unknown): void {
+  Object.defineProperty(out, key, { value, enumerable: true, writable: true, configurable: true });
+}
 
 const soleKey = (v: unknown): string | null => {
   if (!isPlainObject(v)) return null;
@@ -63,7 +71,7 @@ export function utf8Length(text: string): number {
 export interface SplitOptions {
   maxRecordBytes: number;
   maxFileBytes: number;
-  /** Stores a long string as the next side file and returns its number. */
+  /** Stores a long string as the next side file and returns its number (1, 2, 3, …). */
   allocBlob: (text: string) => number;
 }
 
@@ -80,7 +88,7 @@ function escapeMarkers(value: unknown): unknown {
   const key = soleKey(value);
   if (key === BLOB_KEY || key === CONT_KEY) return { [BLOB_KEY]: { literal: value } };
   const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(value)) out[k] = escapeMarkers(v);
+  for (const [k, v] of Object.entries(value)) setOwn(out, k, escapeMarkers(v));
   return out;
 }
 
@@ -101,7 +109,7 @@ function blobify(value: unknown, options: SplitOptions): unknown {
     if (!isPlainObject(v)) return v;
     if (soleKey(v) === BLOB_KEY) return v;
     const out: Record<string, unknown> = {};
-    for (const [k, x] of Object.entries(v)) out[k] = walk(x);
+    for (const [k, x] of Object.entries(v)) setOwn(out, k, walk(x));
     return out;
   };
   return walk(value);
@@ -143,7 +151,10 @@ function setAt(value: unknown, path: readonly PathStep[], replacement: unknown):
     return copy;
   }
   const record = value as Record<string, unknown>;
-  return { ...record, [step]: setAt(record[step as string], rest, replacement) };
+  const copy: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(record)) setOwn(copy, k, v);
+  setOwn(copy, step as string, setAt(record[step as string], rest, replacement));
+  return copy;
 }
 
 /**
@@ -232,7 +243,7 @@ function isBlobRef(v: unknown): v is BlobRef {
   return (
     isPlainObject(v) &&
     Number.isInteger(v['id']) &&
-    (v['id'] as number) >= 0 &&
+    (v['id'] as number) >= 1 &&
     Number.isInteger(v['bytes']) &&
     (v['bytes'] as number) >= 0 &&
     Number.isInteger(v['parts']) &&
@@ -253,7 +264,7 @@ export function resolveMarkers(value: unknown, loadBlob: (ref: BlobRef) => strin
     return loadBlob(marker);
   }
   const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(value)) out[k] = resolveMarkers(v, loadBlob);
+  for (const [k, v] of Object.entries(value)) setOwn(out, k, resolveMarkers(v, loadBlob));
   return out;
 }
 
@@ -268,7 +279,7 @@ function applyContinuation(base: unknown, cont: unknown): void {
     const next =
       Array.isArray(target) && typeof step === 'number'
         ? target[step]
-        : isPlainObject(target) && typeof step === 'string'
+        : isPlainObject(target) && typeof step === 'string' && Object.hasOwn(target, step)
           ? target[step]
           : undefined;
     if (next === undefined) throw new RecordFormatError('A continuation path does not exist.');
@@ -279,8 +290,10 @@ function applyContinuation(base: unknown, cont: unknown): void {
 }
 
 /**
- * Reads logical records from lines: parses each, resolves side-file markers and appends
- * continuation records to the record they follow. A continuation first in the file is an error.
+ * Reads logical records from lines: parses each, appends continuation records to the record they
+ * follow, and resolves side-file markers once a record is complete. Continuation paths refer to the
+ * record as written (markers still in place), so they are applied before resolving. A continuation
+ * first in the file is an error.
  */
 export function* readRecords(
   lines: Iterable<string>,
@@ -296,20 +309,17 @@ export function* readRecords(
       throw new RecordFormatError('A record is not valid JSON.');
     }
     if (soleKey(parsed) === CONT_KEY) {
-      if (!hasPending)
+      if (!hasPending) {
         throw new RecordFormatError('A continuation record has nothing to continue.');
-      const cont = (parsed as Record<string, unknown>)[CONT_KEY];
-      if (isPlainObject(cont) && Array.isArray(cont['items'])) {
-        cont['items'] = resolveMarkers(cont['items'], loadBlob);
       }
-      applyContinuation(pending, cont);
+      applyContinuation(pending, (parsed as Record<string, unknown>)[CONT_KEY]);
       continue;
     }
-    if (hasPending) yield pending;
-    pending = resolveMarkers(parsed, loadBlob);
+    if (hasPending) yield resolveMarkers(pending, loadBlob);
+    pending = parsed;
     hasPending = true;
   }
-  if (hasPending) yield pending;
+  if (hasPending) yield resolveMarkers(pending, loadBlob);
 }
 
 /**

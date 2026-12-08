@@ -83,6 +83,14 @@ describe('names', () => {
     expect(entryDirName(3, 12_345, ID)).toBe('00003__3c9e1a2f');
   });
 
+  it('builds lowercase paths from uppercase ids, and accepts them', () => {
+    const upper = ID.toUpperCase();
+    expect(entryDirName(1, 1, upper)).toBe('0001__3c9e1a2f');
+    expect(parsePhysicalPath(`manuscript/${entryDirName(1, 1, upper)}/text.txt`)).not.toBeNull();
+    expect(imagePath(upper, 'image/png')).toBe(`images/${ID}.png`);
+    expect(parsePhysicalPath(imagePath(upper, 'image/png'))).not.toBeNull();
+  });
+
   it('names pages, images and side files from numbers and ids only', () => {
     expect(indexPagePath('manuscript', 1)).toBe('manuscript/index.json');
     expect(indexPagePath('images', 12)).toBe('images/index-0012.json');

@@ -1129,7 +1129,10 @@
               }
             ]
           }
-        ]
+        ],
+        "attrs": {
+          "legacy": true
+        }
       },
       "headerAssetId": null,
       "rev": 1,

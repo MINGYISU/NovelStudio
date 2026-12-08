@@ -18,5 +18,6 @@
   "content": {
     "bytes": 8500,
     "parts": 3
-  }
+  },
+  "contentForm": "blocks"
 }

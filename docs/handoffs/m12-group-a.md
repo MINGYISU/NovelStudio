@@ -57,3 +57,18 @@ Suggested subject: `M12: freeze the v2 folder cold backup format with pure helpe
 - **Group B** per plan: a dedicated read-only SQLite connection holding one WAL snapshot across async writes; an in-process lock blocking every asset-file deletion (book purge, cover, header or background replacement) during an export; partial-folder publication with fault injection at every stage; one shared verifier (also for `verify:cold`/restore) that also checks inventory completeness, paths, symlinks and the manifest's `stats`.
 - **Group C** per plan: one restore pipeline for v1 and v2 (two passes: IDs and collisions, then insert), folder import with path policy, CLI v2 with `--ignore-checksum` style flag, mixed v1/v2 retention.
 - `COLD_BACKUP_FORMAT` §10 (M13 note extension) still describes notes as additive v2 collections; revisit when M13 starts.
+
+## Review follow-up (Claude Code, Opus 5.5)
+
+A review of the group A commit (e80c999) found three bugs and one format gap; all are fixed in the follow-up commit with regression tests:
+
+1. **Format gap.** v1 exports any stored JSON object as `content`, but v2 assumed `{ type: 'doc', content: [...] }`. `section.json` now has `contentForm`: `blocks` (exactly the editor shape, one block per line) or `whole` (one record, the stored object unchanged). `null` with `content: null`. COLD_BACKUP_FORMAT §9.6/§9.7 updated; the split fixture has a `whole` section (Prologue with `attrs`).
+2. **Uppercase UUIDs** (accepted by `z.uuid()`, kept by a v1 restore) produced paths the format rejects. Paths now use the lowercased id; records keep it unchanged (§9.2).
+3. **`__proto__` keys** were dropped when records were rebuilt (`out[k] = v`). All rebuilds use own-property definition; continuation paths only follow own properties.
+4. **A marker-like object containing a long list** produced continuation paths the reader could not follow. The reader now applies continuations to the record as written and resolves `$blob` markers afterwards (§9.4).
+
+Also: side-file numbers must be ≥ 1 (as §9.4 says); the fixture generator is committed as `scripts/generate-cold-backup-v2-fixtures.mjs` (refuses to run without `--overwrite`; README text taken from §9.9); the `ERROR_CODES` comment notes the two reserved codes.
+
+Still for group B (unchanged from above, plus): `JsonlLineReader` keeps views of the chunks it is given, so a reader must not reuse one buffer for successive reads (copy, or use fresh buffers); `parsePhysicalPath` only checks syntax (it accepts `index-0001.json`), so the verifier must compare the folder with the exact set of files implied by the manifest and indexes; cross-field rules (trash stamps only on roots, `snapshots` null iff not included, an image's `file.bytes` equal to `bytes`) belong to the restore/verifier.
+
+Checks after the follow-up (temporary `NOVEL_DATA_DIR`): typecheck and lint passed; `npm test` 64 files, 1,068 tests passed; `npm run test:e2e` 90 passed. Regenerating the fixtures with the committed script is byte-identical to the committed fixtures, and `cat SHA256SUMS* | shasum -a 256 -c` passes in both folders.

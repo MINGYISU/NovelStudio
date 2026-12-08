@@ -1,4 +1,8 @@
-/** Every `error.code` the API can return (PRD I18N-04). The client has an `errors.<CODE>` message for each. */
+/**
+ * Every `error.code` the API can return (PRD I18N-04). The client has an `errors.<CODE>` message for each.
+ * `COLD_BACKUP_INCOMPLETE` and `COLD_BACKUP_WRITE_FAILED` are reserved for the v2 cold backup (M12
+ * groups B and C) and are not returned yet.
+ */
 export const ERROR_CODES = [
   'BACKUP_INVALID',
   'BACKUP_UNUSABLE',

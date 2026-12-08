@@ -327,7 +327,7 @@ The manifest declares the limits it was written with (§9.5). A reader uses the 
 ```
 
 - The folder name is the v1 file name without `.json`: UTC timestamp, the same `-2`, `-3`, … collision suffix, the title slug (§2), and `.novelstudio`. It lives in the same per-book folder as v1 files (§1). A folder still being written is named `.<final name>.partial-<8 hex digits>` (leading dot) and is never a completed backup.
-- **No stored value is a path.** Every path above is built from a number, an asset id or a fixed name. Section and map folders are `<position>__<first 8 characters of the id>`, where `<position>` is the 1-based position in reading order, written with at least four digits (more when the collection has more than 9,999 entries). Titles and original image file names never appear in a path (the original name is kept in `images/index.json`).
+- **No stored value is a path.** Every path above is built from a number, an asset id or a fixed name. Section and map folders are `<position>__<first 8 characters of the id>`, where `<position>` is the 1-based position in reading order, written with at least four digits (more when the collection has more than 9,999 entries). Titles and original image file names never appear in a path (the original name is kept in `images/index.json`). Paths are always lowercase: an id is lowercased where it becomes part of a path (a restored backup may carry uppercase UUIDs), while records keep the id unchanged.
 - Order is explicit: the order of entries in the index pages (and of lines in the `.jsonl` files) is the order of the book, as in v1.
 - Section trees are stored flat: each index entry has a `depth` (0 = top level). Entry *n* is at most one level deeper than entry *n − 1*, and the first entry has depth 0, so the list is a pre-order walk of the tree.
 
@@ -366,7 +366,7 @@ When one logical record would not fit, two rules apply, in this order:
 { "$cont": { "path": ["occurrences"], "items": [ … ] } }
 ```
 
-`path` is the way from the start of the record to the array: object keys as strings, array positions as integers. The reader appends `items` to that array. A continuation belongs to the nearest earlier line that is not a continuation, and the file never starts with one. If one appended item is itself too large, it is cut the same way: the item is appended with its own array shortened and the continuation that follows has a longer path, for example `["content", 7, "content"]`, where `7` is the position the item now has. Continuations may carry `$blob` values.
+`path` is the way from the start of the record to the array: object keys as strings, array positions as integers. The reader appends `items` to that array. A continuation belongs to the nearest earlier line that is not a continuation, and the file never starts with one. If one appended item is itself too large, it is cut the same way: the item is appended with its own array shortened and the continuation that follows has a longer path, for example `["content", 7, "content"]`, where `7` is the position the item now has. Continuations may carry `$blob` values. Paths refer to the record **as written**: a reader appends all continuations first and only then replaces `$blob` markers by their text.
 
 **Marker words.** An object whose *only* key is `$blob` or `$cont` is a marker. No app data has such an object, but if some did it is written as `{ "$blob": { "literal": <the object> } }` and the reader returns the object unchanged.
 
@@ -448,13 +448,17 @@ for `images`. An image is stored as `images/<id>.<ext>` (`png`, `jpg`, `webp` or
   "headerAssetId": "d981f331-…", "rev": 3,
   "createdAt": "…", "updatedAt": "…",
   "text":    { "bytes": 61,  "parts": 1 },
-  "content": { "bytes": 335, "parts": 1 }
+  "content": { "bytes": 335, "parts": 1 },
+  "contentForm": "blocks"
 }
 ```
 
 - The fields of v1's `Section` (§4.2) except `plainText`, `content` and `children`.
 - `text` describes `text.txt`: the section's plain text (v1 `plainText`) followed by exactly one `\n`, which a reader removes. The newline keeps `cat` from joining two sections.
-- `content` describes `content.jsonl`: one top-level block of the section's formatted text per line (the elements of `content.content` of the ProseMirror document `{ "type": "doc", "content": [ … ] }`). A document without blocks is an empty file. `content` is `null`, and there is no `content.jsonl`, when the stored formatted text could not be read; v1 stored `"content": null` for the same case, with a warning.
+- `content` describes `content.jsonl`, the section's formatted text exactly as stored (v1 `content`). `contentForm` says how it is laid out:
+  - `"blocks"`: the stored object is exactly `{ "type": "doc", "content": [ … ] }` (those two keys, `content` a list). Each line is one top-level block, in order; the reader rebuilds `{ "type": "doc", "content": [ <the lines> ] }`. A document without blocks is an empty file.
+  - `"whole"`: anything else (extra keys, a `content` that is not a list, another root, an old or damaged document). The file has exactly one record: the stored object, unchanged (split by §9.4 if it is long). v1 exported such content as stored and restore decided what to do with it; v2 keeps it the same way, so nothing is lost.
+- `content` and `contentForm` are both `null`, and there is no `content.jsonl`, when the stored formatted text could not be read at all; v1 stored `"content": null` for the same case, with a warning.
 - On the **top** section of a trashed subtree only: `deletedAt` and `originalParentId` (as v1 §4.3).
 
 **`map.json`** (in `maps/<dir>/`). Pretty-printed:
@@ -492,6 +496,7 @@ for `images`. An image is stored as `images/<id>.<ext>` (`png`, `jpg`, `webp` or
 | `format`, `formatVersion`, `exportedAt`, `app`, `stats`, `warnings`, `snapshots` present or `null` | `manifest.json` (+ `warnings.jsonl`, `snapshots.jsonl`) |
 | `book` | `book.json` |
 | `manuscript` (nested `children`) | `manuscript/index*.json` (depth) + one folder per section |
+| a section's `content` | `content.jsonl` (`contentForm` `blocks` or `whole`, §9.6) |
 | `trash` | `trash/` |
 | `codex` | `codex/categories.jsonl`, `codex/entries.jsonl` |
 | `maps` (`data`, `rawData`) | `maps/` (`map.json` with `view`, `nodes.jsonl`, `edges.jsonl`, `raw.txt`) |

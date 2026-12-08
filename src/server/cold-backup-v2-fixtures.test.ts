@@ -23,6 +23,7 @@ import { JsonlLineReader, readRecords, type BlobRef } from '../shared/cold-backu
 import type { ColdBackupDoc } from '../shared/schemas/cold-backup.ts';
 import {
   bookFileSchema,
+  contentFromRecords,
   categoryRecordSchema,
   entryDirsProblem,
   entryRecordSchema,
@@ -199,20 +200,29 @@ class ReferenceReader {
         );
         expect(section.id).toBe(entry.id);
         expect(section.displayTitle).toBe(entry.displayTitle);
-        const blocks =
-          section.content === null ? null : this.records(base('content.jsonl'), section.content);
-        const { text, content, deletedAt, originalParentId, ...fields } = section;
+        let stored: Record<string, unknown> | null = null;
+        if (section.content !== null) {
+          expect(fs.existsSync(path.join(this.root, base('content.jsonl')))).toBe(
+            section.content.parts === 1,
+          );
+          stored = contentFromRecords(
+            section.contentForm!,
+            this.records(base('content.jsonl'), section.content),
+          );
+          expect(stored, `${entry.dir}: content records fit the form`).not.toBeNull();
+        }
+        const { text, content, contentForm, deletedAt, originalParentId, ...fields } = section;
+        void [content, contentForm];
         const node: Record<string, unknown> = {
           ...fields,
           plainText: this.plainText(base('text.txt'), text),
-          content: blocks === null ? null : { type: 'doc', content: blocks },
+          content: stored,
           children: [],
         };
         if (entry.depth === 0 && collection === 'trash') {
           node['deletedAt'] = deletedAt;
           node['originalParentId'] = originalParentId;
         }
-        void content;
         if (entry.depth === 0) roots.push(node);
         else (stack[entry.depth - 1]!['children'] as unknown[]).push(node);
         stack[entry.depth] = node;
@@ -431,6 +441,19 @@ describe('golden fixture: split folder (4 KiB files, 1 KiB records, 2 entries pe
     const lines = fs.readFileSync(path.join(root, 'foreshadows.jsonl'), 'utf8').split('\n');
     expect(lines.filter((l) => l.startsWith('{"$cont"')).length).toBeGreaterThanOrEqual(3);
     for (const l of lines) expect(Buffer.byteLength(l) + 1).toBeLessThanOrEqual(1024);
+  });
+
+  it('keeps formatted text that is not of the editor shape whole, unchanged', () => {
+    const prologue = JSON.parse(
+      fs.readFileSync(path.join(root, 'manuscript/0005__2b0c62f3/section.json'), 'utf8'),
+    ) as { title: string; contentForm: string };
+    expect(prologue).toMatchObject({ title: 'Prologue', contentForm: 'whole' });
+    const lines = fs
+      .readFileSync(path.join(root, 'manuscript/0005__2b0c62f3/content.jsonl'), 'utf8')
+      .split('\n')
+      .filter(Boolean);
+    expect(lines).toHaveLength(1);
+    expect(JSON.parse(lines[0]!)).toMatchObject({ type: 'doc', attrs: { legacy: true } });
   });
 
   it('pages every index and lists the next page', () => {
