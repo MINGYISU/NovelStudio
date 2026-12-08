@@ -75,7 +75,7 @@ import {
   readAppVersion,
   recordColdBackupLast,
   type ColdBackupContext,
-} from './cold-backup.ts';
+} from './cold-backup-common.ts';
 import { defaultRepoRoot } from './cold-backup-location.ts';
 import {
   COPY_CHUNK_BYTES,

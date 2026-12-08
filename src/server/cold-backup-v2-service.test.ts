@@ -290,3 +290,14 @@ describe('importing a backup folder from this computer (IMP-01, COLD-07)', () =>
     expect(books.map((b) => b.id)).toEqual([book.id]);
   });
 });
+
+describe('module structure', () => {
+  it('the v2 writer does not import the service module back (no import cycle)', () => {
+    const source = fs.readFileSync(
+      path.join(import.meta.dirname, 'services/cold-backup-v2-export.ts'),
+      'utf8',
+    );
+    expect(source).not.toMatch(/from '\.\/cold-backup\.ts'/);
+    expect(source).toMatch(/from '\.\/cold-backup-common\.ts'/);
+  });
+});

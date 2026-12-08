@@ -55,7 +55,7 @@ Docs: PRD §11.1/11.4/11.5 (COLD-02/03/04/07/08, IMG-14), ARCHITECTURE §6, §10
 ## Remaining work and risks
 
 - **No E2E for the daily backup**: it runs at server start, so it is covered by `auto-cold-backup.test.ts` (which now checks v2 folders) rather than by a browser test.
-- **Screenshot** `docs/images/user-guide/17-restore-book.jpg` still shows the old single-file dialog; the guide says so in a note. It needs a new capture by a person.
+- **Screenshot** `docs/images/user-guide/17-restore-book.jpg`: recaptured in the review follow-up (see below).
 - A backup interrupted by quitting the app leaves a hidden `.…partial-…` folder in the book folder; nothing removes it automatically (by design).
 - A very large restore holds all text rows (and all snapshots) in memory, as v1 did.
 - ROADMAP M12 still needs the user's acceptance; nothing is ticked.
@@ -79,3 +79,9 @@ The group C code (commit `aa9ec5c`, by Sonnet 5.5) was reviewed. These findings 
 7. **Test tidy-up** in the retention test (a pointless ternary and a `void i` loop).
 
 Checks after the follow-up are listed in the commit report.
+
+### Open items closed afterwards
+
+8. **ARCHITECTURE DISP-02 sentence was wrong.** It said a replaced or removed background image is deleted; the code keeps the file (IMG-07), as `display.test.ts` already checks. The sentence now says so.
+9. **Outdated screenshot.** `17-restore-book.jpg` was recaptured from the current dialog (Backup folder mode, made-up book, temporary data directory) with a throwaway Playwright spec that was then deleted. The "older form" note in the user guide is gone.
+10. **Import cycle** between `cold-backup.ts` and `cold-backup-v2-export.ts`. `ColdBackupContext`, `readAppVersion`, `parseJsonObject`, `findBookFolder` and `recordColdBackupLast` moved to `services/cold-backup-common.ts`, which both import. No behavior change. Test: "module structure" in `cold-backup-v2-service.test.ts`.

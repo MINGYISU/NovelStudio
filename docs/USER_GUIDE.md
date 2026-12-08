@@ -514,9 +514,7 @@ Avoid **Delete permanently** unless you mean to remove the book for good. It req
 4. Click **Import** and read the result, including any warnings.
 5. Click **Open book** and check its chapters, notes, and pictures.
 
-![Import a cold backup, with separate controls for the backup file and optional checksum file.](images/user-guide/17-restore-book.jpg)
-
-(The picture shows the older single-file form of the dialog.)
+![Import a cold backup: Backup folder is selected and the folder’s location is filled in, with Choose… beside it.](images/user-guide/17-restore-book.jpg)
 
 This creates a **new book** and leaves your existing books unchanged. If a book with the same title already exists, the restored copy receives a dated suffix. Keep both until you have checked the restored one.
 

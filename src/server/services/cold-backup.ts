@@ -6,7 +6,6 @@ import {
   BACKUP_FILE_PATTERN,
   backupFileName,
   bookFolderName,
-  bookFolderSuffix,
   CHECKSUM_SUFFIX,
   COLD_BACKUP_MAX_IMAGE_BYTES,
   COLD_BACKUP_README,
@@ -34,8 +33,7 @@ import {
   type ColdSection,
   type ColdTrashedSection,
 } from '../../shared/schemas/cold-backup.ts';
-import { readConfig, writeConfig, writeFileAtomic, type DataPaths } from '../config.ts';
-import type { Db } from '../db/connection.ts';
+import { readConfig, writeConfig, writeFileAtomic } from '../config.ts';
 import { getSchemaVersion } from '../db/migrate.ts';
 import { ApiError } from '../errors.ts';
 import { listBooks, parseSettingsObject, parseStructure } from '../repos/books.ts';
@@ -50,6 +48,13 @@ import { getMapRawData, listMaps } from '../repos/maps.ts';
 import { listThreads } from '../repos/foreshadows.ts';
 import { listBookSnapshots } from '../repos/snapshots.ts';
 import { assetFilePath } from './assets.ts';
+import {
+  findBookFolder,
+  parseJsonObject,
+  readAppVersion,
+  recordColdBackupLast,
+  type ColdBackupContext,
+} from './cold-backup-common.ts';
 import { exportBookV2 } from './cold-backup-v2-export.ts';
 import { verifyColdBackupV2 } from './cold-backup-v2-verify.ts';
 import {
@@ -59,21 +64,12 @@ import {
   LOCATION_INVALID,
   LOCATION_UNAVAILABLE,
   type CheckedLocation,
-  type LocationContext,
 } from './cold-backup-location.ts';
 
 /** `YYYY-MM-DD` in the machine's local time zone: "once per day" means the user's calendar day. */
 function localDateString(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
-export interface ColdBackupContext extends LocationContext {
-  db: Db;
-  paths: DataPaths;
-  now?: () => Date;
-  /** Ceiling for a book's image files (IMG-14); tests lower it. */
-  maxImageBytes?: number;
 }
 
 function tooLarge(title: string, imageBytes: number): ApiError {
@@ -100,28 +96,6 @@ export interface ExportResultV1 {
   exportedAt: string;
   stats: ColdBackupStats;
   warnings: string[];
-}
-
-export function readAppVersion(repoRoot: string): string {
-  try {
-    const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8')) as {
-      version?: unknown;
-    };
-    return typeof pkg.version === 'string' ? pkg.version : '0.0.0';
-  } catch {
-    return '0.0.0';
-  }
-}
-
-export function parseJsonObject(text: string): Record<string, unknown> | null {
-  try {
-    const parsed: unknown = JSON.parse(text);
-    return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : null;
-  } catch {
-    return null;
-  }
 }
 
 const sha256Hex = (data: Uint8Array | string): string =>
@@ -506,38 +480,6 @@ export async function verifyColdBackupPath(target: string): Promise<VerifyResult
     problems: result.problems,
     stats: result.stats,
   };
-}
-
-export function findBookFolder(base: string, bookId: string): string | null {
-  const suffix = bookFolderSuffix(bookId);
-  const match = fs
-    .readdirSync(base, { withFileTypes: true })
-    .filter((e) => e.isDirectory() && e.name.endsWith(suffix))
-    .map((e) => e.name)
-    .sort()[0];
-  return match ? path.join(base, match) : null;
-}
-
-/** The backup itself already succeeded; a failure to remember it only costs the reminder badge. */
-export function recordColdBackupLast(
-  ctx: Pick<ColdBackupContext, 'paths'>,
-  bookId: string,
-  at: Date,
-  file: string,
-  warnings: string[],
-): void {
-  try {
-    const config = readConfig(ctx.paths.dataDir);
-    writeConfig(ctx.paths.dataDir, {
-      ...config,
-      coldBackup: {
-        ...config.coldBackup,
-        last: { ...config.coldBackup.last, [bookId]: { at: at.toISOString(), file } },
-      },
-    });
-  } catch {
-    warnings.push('The backup was written, but the backup time could not be saved to config.json.');
-  }
 }
 
 export class ColdBackupService {
