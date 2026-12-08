@@ -1,0 +1,1011 @@
+{
+  "_readme": "NovelStudio cold backup. This file is a complete, self-contained copy of one book.\n- 'manuscript' is the table of contents in reading order; 'children' holds nested sections.\n- Each section's readable text is in 'plainText'; 'content' is the same text with formatting (ProseMirror JSON).\n- 'displayTitle' shows the chapter number as it appeared when exported.\n- 'trash' holds deleted-but-recoverable sections; 'codex' holds characters and worldbuilding;\n  'maps' holds story diagrams; 'foreshadows' holds setup/payoff threads.\n- Images are in 'assets' as base64 ('dataBase64').\n  Sections refer to images by 'assetId' ('image' nodes in 'content') and 'headerAssetId'.\n- Restore with NovelStudio: Library > New > Import, or `npm run restore:cold -- <this file>`.\n- Format specification: docs/COLD_BACKUP_FORMAT.md in the NovelStudio repository.",
+  "format": "novelstudio.cold-backup",
+  "formatVersion": 1,
+  "exportedAt": "2026-10-20T18:49:09.400Z",
+  "app": {
+    "name": "NovelStudio",
+    "version": "0.1.0",
+    "dbSchemaVersion": 5
+  },
+  "stats": {
+    "sections": 5,
+    "trashedSections": 3,
+    "words": 15,
+    "codexCategories": 9,
+    "codexEntries": 3,
+    "maps": 2,
+    "foreshadows": 2,
+    "occurrences": 5,
+    "assets": 4,
+    "snapshots": 1
+  },
+  "warnings": [
+    "Map \"Main plot\": part of its stored data could not be read; the backup keeps it unchanged in \"rawData\"."
+  ],
+  "book": {
+    "id": "1e4fd261-08bc-4eda-ad1b-172e19470beb",
+    "title": "The Lantern Road",
+    "author": "Made Up",
+    "description": "Invented.",
+    "coverAssetId": "2e84cc82-2601-4352-9b9d-8d039ecce7a5",
+    "settings": {
+      "display": {
+        "fontFamily": "cjk-serif",
+        "fontSize": 20,
+        "lineHeight": 1.8,
+        "firstLineIndent": 2,
+        "editorWidth": 800,
+        "theme": "sepia",
+        "paragraphSpacing": 1,
+        "backgroundColor": "#f4ecd8",
+        "backgroundImageAssetId": "56c63e9e-8569-486b-a5fd-9f7054f4e9f8",
+        "backgroundImageOpacity": 0.4,
+        "showImages": true
+      }
+    },
+    "createdAt": "2026-12-08T01:54:22.842Z",
+    "updatedAt": "2026-12-08T01:54:22.908Z"
+  },
+  "manuscript": [
+    {
+      "id": "22290e80-6123-4459-a15c-91583b94aa5a",
+      "kind": "volume",
+      "title": "Old Roads",
+      "displayTitle": "Volume I — Old Roads",
+      "numbered": true,
+      "status": "draft",
+      "synopsis": "",
+      "wordCount": 0,
+      "plainText": "",
+      "content": {
+        "type": "doc",
+        "content": []
+      },
+      "headerAssetId": null,
+      "rev": 0,
+      "createdAt": "2026-12-08T01:54:22.847Z",
+      "updatedAt": "2026-12-08T01:54:22.847Z",
+      "children": [
+        {
+          "id": "86da67b3-ed93-4fab-baa2-ae18da8bb9a0",
+          "kind": "part",
+          "title": "Beginnings",
+          "displayTitle": "Part 1 — Beginnings",
+          "numbered": true,
+          "status": "draft",
+          "synopsis": "",
+          "wordCount": 0,
+          "plainText": "",
+          "content": {
+            "type": "doc",
+            "content": []
+          },
+          "headerAssetId": null,
+          "rev": 0,
+          "createdAt": "2026-12-08T01:54:22.848Z",
+          "updatedAt": "2026-12-08T01:54:22.848Z",
+          "children": [
+            {
+              "id": "26363a5c-31dd-42e5-b946-663caa552f63",
+              "kind": "chapter",
+              "title": "Reunion",
+              "displayTitle": "Chapter 1 — Reunion",
+              "numbered": true,
+              "status": "draft",
+              "synopsis": "",
+              "wordCount": 12,
+              "plainText": "The rain had stopped.\n\nThe needle shook.\n\n她没有抬头。",
+              "content": {
+                "type": "doc",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "The rain had stopped."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "marks": [
+                          {
+                            "type": "foreshadowAnchor",
+                            "attrs": {
+                              "occurrenceId": "565e9f1d-8a4f-4f68-92aa-4b16fd4cd428"
+                            }
+                          }
+                        ],
+                        "text": "The needle shook."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "她没有抬头。"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "headerAssetId": "d981f331-560d-470b-ab1b-e42e20b334e8",
+              "rev": 3,
+              "createdAt": "2026-12-08T01:54:22.848Z",
+              "updatedAt": "2026-12-08T01:54:22.908Z",
+              "children": [
+                {
+                  "id": "b7800682-8f39-4eaa-bbbf-a0056a35fd61",
+                  "kind": "scene",
+                  "title": "Rain",
+                  "displayTitle": "Rain",
+                  "numbered": false,
+                  "status": "draft",
+                  "synopsis": "",
+                  "wordCount": 1,
+                  "plainText": "Drip.",
+                  "content": {
+                    "type": "doc",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Drip."
+                          }
+                        ]
+                      },
+                      {
+                        "type": "image",
+                        "attrs": {
+                          "assetId": "e45b839a-e1df-4f95-ae6d-2e55d4115e73",
+                          "size": "small",
+                          "caption": "A lantern in the rain"
+                        }
+                      }
+                    ]
+                  },
+                  "headerAssetId": null,
+                  "rev": 1,
+                  "createdAt": "2026-12-08T01:54:22.849Z",
+                  "updatedAt": "2026-12-08T01:54:22.873Z",
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2b0c62f3-9e41-4b0b-b7d1-b5cf42f7e5e6",
+      "kind": "chapter",
+      "title": "Prologue",
+      "displayTitle": "Prologue",
+      "numbered": false,
+      "status": "draft",
+      "synopsis": "",
+      "wordCount": 2,
+      "plainText": "Before everything.",
+      "content": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Before everything."
+              }
+            ]
+          }
+        ]
+      },
+      "headerAssetId": null,
+      "rev": 1,
+      "createdAt": "2026-12-08T01:54:22.849Z",
+      "updatedAt": "2026-12-08T01:54:22.874Z",
+      "children": []
+    }
+  ],
+  "trash": [
+    {
+      "id": "6d6fd2f3-e72b-49f3-941f-9031090d9318",
+      "kind": "chapter",
+      "title": "Cut chapter",
+      "displayTitle": "Cut chapter",
+      "numbered": true,
+      "status": "draft",
+      "synopsis": "",
+      "wordCount": 2,
+      "plainText": "Deleted words.",
+      "content": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Deleted words."
+              }
+            ]
+          },
+          {
+            "type": "image",
+            "attrs": {
+              "assetId": "d981f331-560d-470b-ab1b-e42e20b334e8",
+              "size": "small",
+              "caption": ""
+            }
+          }
+        ]
+      },
+      "headerAssetId": null,
+      "rev": 1,
+      "createdAt": "2026-12-08T01:54:22.850Z",
+      "updatedAt": "2026-12-08T01:54:22.875Z",
+      "children": [
+        {
+          "id": "094f4437-80c9-403e-ac2f-088b630aab92",
+          "kind": "scene",
+          "title": "Cut scene",
+          "displayTitle": "Cut scene",
+          "numbered": false,
+          "status": "draft",
+          "synopsis": "",
+          "wordCount": 3,
+          "plainText": "Deleted scene words.",
+          "content": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Deleted scene words."
+                  }
+                ]
+              }
+            ]
+          },
+          "headerAssetId": "e45b839a-e1df-4f95-ae6d-2e55d4115e73",
+          "rev": 1,
+          "createdAt": "2026-12-08T01:54:22.850Z",
+          "updatedAt": "2026-12-08T01:54:22.880Z",
+          "children": []
+        }
+      ],
+      "deletedAt": "2026-12-08T01:54:22.881Z",
+      "originalParentId": "86da67b3-ed93-4fab-baa2-ae18da8bb9a0"
+    },
+    {
+      "id": "bd62648f-0293-4f4b-90e5-2b394ff1fec9",
+      "kind": "scene",
+      "title": "Trashed earlier",
+      "displayTitle": "Trashed earlier",
+      "numbered": false,
+      "status": "draft",
+      "synopsis": "",
+      "wordCount": 2,
+      "plainText": "Trashed first.",
+      "content": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Trashed first."
+              }
+            ]
+          }
+        ]
+      },
+      "headerAssetId": null,
+      "rev": 1,
+      "createdAt": "2026-12-08T01:54:22.851Z",
+      "updatedAt": "2026-12-08T01:54:22.875Z",
+      "children": [],
+      "deletedAt": "2026-12-08T01:54:22.881Z",
+      "originalParentId": "26363a5c-31dd-42e5-b946-663caa552f63"
+    }
+  ],
+  "codex": {
+    "categories": [
+      {
+        "id": "fac41ddb-bcc0-465e-8c3b-1d7a342d4f54",
+        "name": "Characters",
+        "position": 0,
+        "fieldTemplate": [
+          {
+            "key": "name",
+            "label": "Name",
+            "type": "text"
+          },
+          {
+            "key": "aliases",
+            "label": "Aliases",
+            "type": "text"
+          },
+          {
+            "key": "role",
+            "label": "Role",
+            "type": "text"
+          },
+          {
+            "key": "age",
+            "label": "Age",
+            "type": "text"
+          },
+          {
+            "key": "appearance",
+            "label": "Appearance",
+            "type": "longtext"
+          },
+          {
+            "key": "background",
+            "label": "Background",
+            "type": "longtext"
+          },
+          {
+            "key": "personality",
+            "label": "Personality",
+            "type": "longtext"
+          },
+          {
+            "key": "goals",
+            "label": "Goals & Motivation",
+            "type": "longtext"
+          },
+          {
+            "key": "relationships",
+            "label": "Relationships",
+            "type": "longtext"
+          },
+          {
+            "key": "arc_notes",
+            "label": "Arc notes",
+            "type": "longtext"
+          },
+          {
+            "key": "notes",
+            "label": "Notes",
+            "type": "longtext"
+          }
+        ]
+      },
+      {
+        "id": "db8107ff-c846-449d-8190-af522079158e",
+        "name": "Magic",
+        "position": 1,
+        "fieldTemplate": [
+          {
+            "key": "rules",
+            "label": "Rules",
+            "type": "longtext"
+          }
+        ]
+      },
+      {
+        "id": "7d74180e-8076-4908-bbe0-1d7e0950edbe",
+        "name": "Places",
+        "position": 2,
+        "fieldTemplate": [
+          {
+            "key": "description",
+            "label": "Description",
+            "type": "longtext"
+          },
+          {
+            "key": "notes",
+            "label": "Notes",
+            "type": "longtext"
+          }
+        ]
+      },
+      {
+        "id": "88ab6289-3e88-4164-8e63-f0adf2e5e7ec",
+        "name": "Era & Timeline",
+        "position": 3,
+        "fieldTemplate": [
+          {
+            "key": "description",
+            "label": "Description",
+            "type": "longtext"
+          },
+          {
+            "key": "notes",
+            "label": "Notes",
+            "type": "longtext"
+          }
+        ]
+      },
+      {
+        "id": "cc74fef5-32f8-4824-a79b-baf12999ff8d",
+        "name": "Culture & Traditions",
+        "position": 4,
+        "fieldTemplate": [
+          {
+            "key": "description",
+            "label": "Description",
+            "type": "longtext"
+          },
+          {
+            "key": "notes",
+            "label": "Notes",
+            "type": "longtext"
+          }
+        ]
+      },
+      {
+        "id": "53762511-1752-4826-8eeb-72ac6a9c31f7",
+        "name": "Organizations",
+        "position": 5,
+        "fieldTemplate": [
+          {
+            "key": "description",
+            "label": "Description",
+            "type": "longtext"
+          },
+          {
+            "key": "notes",
+            "label": "Notes",
+            "type": "longtext"
+          }
+        ]
+      },
+      {
+        "id": "de82f93f-b143-46ca-a529-14bd7f4c383c",
+        "name": "Creatures & Species",
+        "position": 6,
+        "fieldTemplate": [
+          {
+            "key": "description",
+            "label": "Description",
+            "type": "longtext"
+          },
+          {
+            "key": "notes",
+            "label": "Notes",
+            "type": "longtext"
+          }
+        ]
+      },
+      {
+        "id": "db703627-acc7-4cea-8479-1848b4765f67",
+        "name": "Rules & Concepts",
+        "position": 7,
+        "fieldTemplate": [
+          {
+            "key": "description",
+            "label": "Description",
+            "type": "longtext"
+          },
+          {
+            "key": "notes",
+            "label": "Notes",
+            "type": "longtext"
+          }
+        ]
+      },
+      {
+        "id": "6ad2491e-f87a-44fa-86a5-dc58353ed87f",
+        "name": "Other",
+        "position": 8,
+        "fieldTemplate": [
+          {
+            "key": "description",
+            "label": "Description",
+            "type": "longtext"
+          },
+          {
+            "key": "notes",
+            "label": "Notes",
+            "type": "longtext"
+          }
+        ]
+      }
+    ],
+    "entries": [
+      {
+        "id": "e5f87e5f-1487-4a1d-b770-d25586dc8244",
+        "categoryId": "fac41ddb-bcc0-465e-8c3b-1d7a342d4f54",
+        "title": "Mo Han",
+        "summary": "",
+        "fields": [
+          {
+            "key": "name",
+            "label": "Name",
+            "type": "text",
+            "value": ""
+          },
+          {
+            "key": "aliases",
+            "label": "Aliases",
+            "type": "text",
+            "value": ""
+          },
+          {
+            "key": "role",
+            "label": "Role",
+            "type": "text",
+            "value": ""
+          },
+          {
+            "key": "age",
+            "label": "Age",
+            "type": "text",
+            "value": ""
+          },
+          {
+            "key": "appearance",
+            "label": "Appearance",
+            "type": "longtext",
+            "value": ""
+          },
+          {
+            "key": "background",
+            "label": "Background",
+            "type": "longtext",
+            "value": ""
+          },
+          {
+            "key": "personality",
+            "label": "Personality",
+            "type": "longtext",
+            "value": ""
+          },
+          {
+            "key": "goals",
+            "label": "Goals & Motivation",
+            "type": "longtext",
+            "value": ""
+          },
+          {
+            "key": "relationships",
+            "label": "Relationships",
+            "type": "longtext",
+            "value": ""
+          },
+          {
+            "key": "arc_notes",
+            "label": "Arc notes",
+            "type": "longtext",
+            "value": ""
+          },
+          {
+            "key": "notes",
+            "label": "Notes",
+            "type": "longtext",
+            "value": ""
+          }
+        ],
+        "imageAssetId": null,
+        "position": 0,
+        "createdAt": "2026-12-08T01:54:22.898Z",
+        "updatedAt": "2026-12-08T01:54:22.898Z"
+      },
+      {
+        "id": "2d29dfd7-0d0a-45c5-b141-d3f19ab3af7e",
+        "categoryId": "fac41ddb-bcc0-465e-8c3b-1d7a342d4f54",
+        "title": "Lin Yao",
+        "summary": "A courier",
+        "fields": [
+          {
+            "key": "name",
+            "label": "Name",
+            "type": "text",
+            "value": "Lin Yao"
+          },
+          {
+            "key": "aliases",
+            "label": "Also known as",
+            "type": "text",
+            "value": "Yao, 阿遥"
+          },
+          {
+            "key": "f-0a1b2c3d",
+            "label": "Favourite tea",
+            "type": "text",
+            "value": "Jasmine"
+          },
+          {
+            "key": "background",
+            "label": "Background",
+            "type": "longtext",
+            "value": "Grew up by the sea."
+          }
+        ],
+        "imageAssetId": null,
+        "position": 1,
+        "createdAt": "2026-12-08T01:54:22.897Z",
+        "updatedAt": "2026-12-08T01:54:22.899Z"
+      },
+      {
+        "id": "76d3186d-2373-4546-a387-3a03ec857c11",
+        "categoryId": "7d74180e-8076-4908-bbe0-1d7e0950edbe",
+        "title": "Harbour Gate",
+        "summary": "港口的门",
+        "fields": [
+          {
+            "key": "description",
+            "label": "Description",
+            "type": "longtext",
+            "value": ""
+          },
+          {
+            "key": "notes",
+            "label": "Notes",
+            "type": "longtext",
+            "value": ""
+          }
+        ],
+        "imageAssetId": "2e84cc82-2601-4352-9b9d-8d039ecce7a5",
+        "position": 0,
+        "createdAt": "2026-12-08T01:54:22.898Z",
+        "updatedAt": "2026-12-08T01:54:22.899Z"
+      }
+    ]
+  },
+  "maps": [
+    {
+      "id": "834d26e9-55cc-4cfe-ba02-0b11eebd0309",
+      "title": "Main plot",
+      "template": "plot-tree",
+      "position": 0,
+      "createdAt": "2026-12-08T01:54:22.900Z",
+      "updatedAt": "2026-12-08T01:54:22.907Z",
+      "data": {
+        "nodes": [
+          {
+            "id": "3b6e9df0-cbe7-48a4-bda1-9259d58c3053",
+            "position": {
+              "x": 390,
+              "y": 0
+            },
+            "data": {
+              "title": "Premise",
+              "description": "",
+              "color": "#5b4a8a",
+              "storyTime": "",
+              "links": [
+                {
+                  "type": "node",
+                  "id": "26363a5c-31dd-42e5-b946-663caa552f63"
+                },
+                {
+                  "type": "node",
+                  "id": "6d6fd2f3-e72b-49f3-941f-9031090d9318"
+                },
+                {
+                  "type": "codex",
+                  "id": "2d29dfd7-0d0a-45c5-b141-d3f19ab3af7e"
+                }
+              ]
+            }
+          },
+          {
+            "id": "452be4e9-3a27-410d-b178-4e4d6da37098",
+            "position": {
+              "x": 0,
+              "y": 166
+            },
+            "data": {
+              "title": "Setup",
+              "description": "她没有抬头。",
+              "color": "#3d8b5a",
+              "storyTime": "Spring 1923",
+              "links": []
+            }
+          },
+          {
+            "id": "0e409091-0233-4450-ae69-5b377b1c8699",
+            "position": {
+              "x": 321,
+              "y": -45
+            },
+            "data": {
+              "title": "Inciting incident",
+              "description": "",
+              "color": "#3d8b5a",
+              "storyTime": "",
+              "links": []
+            }
+          },
+          {
+            "id": "63ffe6a6-46e5-4578-8aa4-533c05f7dfc7",
+            "position": {
+              "x": 390,
+              "y": 166
+            },
+            "data": {
+              "title": "Confrontation",
+              "description": "",
+              "color": "#c0841a",
+              "storyTime": "",
+              "links": []
+            }
+          },
+          {
+            "id": "adbe041b-86a5-4919-97d0-850bb4340eef",
+            "position": {
+              "x": 260,
+              "y": 332
+            },
+            "data": {
+              "title": "Midpoint",
+              "description": "",
+              "color": "#c0841a",
+              "storyTime": "",
+              "links": []
+            }
+          },
+          {
+            "id": "e32d4a34-9bab-4dae-91c8-7f9f4904441d",
+            "position": {
+              "x": 520,
+              "y": 332
+            },
+            "data": {
+              "title": "Crisis",
+              "description": "",
+              "color": "#c0841a",
+              "storyTime": "",
+              "links": []
+            }
+          },
+          {
+            "id": "c4852e34-1870-461f-ae00-9062c3af241b",
+            "position": {
+              "x": 780,
+              "y": 166
+            },
+            "data": {
+              "title": "Resolution",
+              "description": "",
+              "color": "#b3402f",
+              "storyTime": "",
+              "links": []
+            }
+          },
+          {
+            "id": "068e8ce1-4aad-4892-beb6-1ade1b3cea86",
+            "position": {
+              "x": 780,
+              "y": 332
+            },
+            "data": {
+              "title": "Climax",
+              "description": "",
+              "color": "#b3402f",
+              "storyTime": "",
+              "links": []
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "e9f90f30-deed-4b11-a1fa-a1171d2d31f3",
+            "source": "3b6e9df0-cbe7-48a4-bda1-9259d58c3053",
+            "target": "452be4e9-3a27-410d-b178-4e4d6da37098",
+            "label": "because"
+          },
+          {
+            "id": "5a31259a-ae26-49eb-b071-d6da598ddb3b",
+            "source": "3b6e9df0-cbe7-48a4-bda1-9259d58c3053",
+            "target": "63ffe6a6-46e5-4578-8aa4-533c05f7dfc7",
+            "label": ""
+          },
+          {
+            "id": "c8e2dd8d-e93f-4a6c-82d5-6e24d3e90a50",
+            "source": "3b6e9df0-cbe7-48a4-bda1-9259d58c3053",
+            "target": "c4852e34-1870-461f-ae00-9062c3af241b",
+            "label": ""
+          },
+          {
+            "id": "54bda77f-b75b-4bdb-8948-4405de38a84c",
+            "source": "452be4e9-3a27-410d-b178-4e4d6da37098",
+            "target": "0e409091-0233-4450-ae69-5b377b1c8699",
+            "label": ""
+          },
+          {
+            "id": "fe01ea91-1d63-4568-a5d9-eff026b012b5",
+            "source": "63ffe6a6-46e5-4578-8aa4-533c05f7dfc7",
+            "target": "adbe041b-86a5-4919-97d0-850bb4340eef",
+            "label": ""
+          },
+          {
+            "id": "2293e7f9-bda8-406f-b26a-9d5586cbef15",
+            "source": "63ffe6a6-46e5-4578-8aa4-533c05f7dfc7",
+            "target": "e32d4a34-9bab-4dae-91c8-7f9f4904441d",
+            "label": ""
+          },
+          {
+            "id": "be9413c4-48fc-4c9c-bc28-149060d87e80",
+            "source": "c4852e34-1870-461f-ae00-9062c3af241b",
+            "target": "068e8ce1-4aad-4892-beb6-1ade1b3cea86",
+            "label": ""
+          }
+        ],
+        "viewport": {
+          "x": -10,
+          "y": 20,
+          "zoom": 0.75
+        },
+        "layoutDirection": "LR"
+      },
+      "rawData": "{\"nodes\":[{\"id\":\"3b6e9df0-cbe7-48a4-bda1-9259d58c3053\",\"position\":{\"x\":390,\"y\":0},\"data\":{\"title\":\"Premise\",\"description\":\"\",\"color\":\"#5b4a8a\",\"storyTime\":\"\",\"links\":[{\"type\":\"node\",\"id\":\"26363a5c-31dd-42e5-b946-663caa552f63\"},{\"type\":\"node\",\"id\":\"6d6fd2f3-e72b-49f3-941f-9031090d9318\"},{\"type\":\"codex\",\"id\":\"2d29dfd7-0d0a-45c5-b141-d3f19ab3af7e\"}]},\"futureField\":{\"keep\":\"me\"}},{\"id\":\"452be4e9-3a27-410d-b178-4e4d6da37098\",\"position\":{\"x\":0,\"y\":166},\"data\":{\"title\":\"Setup\",\"description\":\"她没有抬头。\",\"color\":\"#3d8b5a\",\"storyTime\":\"Spring 1923\",\"links\":[]}},{\"id\":\"0e409091-0233-4450-ae69-5b377b1c8699\",\"position\":{\"x\":321,\"y\":-45},\"data\":{\"title\":\"Inciting incident\",\"description\":\"\",\"color\":\"#3d8b5a\",\"storyTime\":\"\",\"links\":[]}},{\"id\":\"63ffe6a6-46e5-4578-8aa4-533c05f7dfc7\",\"position\":{\"x\":390,\"y\":166},\"data\":{\"title\":\"Confrontation\",\"description\":\"\",\"color\":\"#c0841a\",\"storyTime\":\"\",\"links\":[]}},{\"id\":\"adbe041b-86a5-4919-97d0-850bb4340eef\",\"position\":{\"x\":260,\"y\":332},\"data\":{\"title\":\"Midpoint\",\"description\":\"\",\"color\":\"#c0841a\",\"storyTime\":\"\",\"links\":[]}},{\"id\":\"e32d4a34-9bab-4dae-91c8-7f9f4904441d\",\"position\":{\"x\":520,\"y\":332},\"data\":{\"title\":\"Crisis\",\"description\":\"\",\"color\":\"#c0841a\",\"storyTime\":\"\",\"links\":[]}},{\"id\":\"c4852e34-1870-461f-ae00-9062c3af241b\",\"position\":{\"x\":780,\"y\":166},\"data\":{\"title\":\"Resolution\",\"description\":\"\",\"color\":\"#b3402f\",\"storyTime\":\"\",\"links\":[]}},{\"id\":\"068e8ce1-4aad-4892-beb6-1ade1b3cea86\",\"position\":{\"x\":780,\"y\":332},\"data\":{\"title\":\"Climax\",\"description\":\"\",\"color\":\"#b3402f\",\"storyTime\":\"\",\"links\":[]}}],\"edges\":[{\"id\":\"e9f90f30-deed-4b11-a1fa-a1171d2d31f3\",\"source\":\"3b6e9df0-cbe7-48a4-bda1-9259d58c3053\",\"target\":\"452be4e9-3a27-410d-b178-4e4d6da37098\",\"label\":\"because\"},{\"id\":\"5a31259a-ae26-49eb-b071-d6da598ddb3b\",\"source\":\"3b6e9df0-cbe7-48a4-bda1-9259d58c3053\",\"target\":\"63ffe6a6-46e5-4578-8aa4-533c05f7dfc7\",\"label\":\"\"},{\"id\":\"c8e2dd8d-e93f-4a6c-82d5-6e24d3e90a50\",\"source\":\"3b6e9df0-cbe7-48a4-bda1-9259d58c3053\",\"target\":\"c4852e34-1870-461f-ae00-9062c3af241b\",\"label\":\"\"},{\"id\":\"54bda77f-b75b-4bdb-8948-4405de38a84c\",\"source\":\"452be4e9-3a27-410d-b178-4e4d6da37098\",\"target\":\"0e409091-0233-4450-ae69-5b377b1c8699\",\"label\":\"\"},{\"id\":\"fe01ea91-1d63-4568-a5d9-eff026b012b5\",\"source\":\"63ffe6a6-46e5-4578-8aa4-533c05f7dfc7\",\"target\":\"adbe041b-86a5-4919-97d0-850bb4340eef\",\"label\":\"\"},{\"id\":\"2293e7f9-bda8-406f-b26a-9d5586cbef15\",\"source\":\"63ffe6a6-46e5-4578-8aa4-533c05f7dfc7\",\"target\":\"e32d4a34-9bab-4dae-91c8-7f9f4904441d\",\"label\":\"\"},{\"id\":\"be9413c4-48fc-4c9c-bc28-149060d87e80\",\"source\":\"c4852e34-1870-461f-ae00-9062c3af241b\",\"target\":\"068e8ce1-4aad-4892-beb6-1ade1b3cea86\",\"label\":\"\"}],\"viewport\":{\"x\":-10,\"y\":20,\"zoom\":0.75},\"layoutDirection\":\"LR\",\"future\":[1,2,3]}"
+    },
+    {
+      "id": "b198ccf8-31c8-4656-8384-569083a50ae0",
+      "title": "Scratch",
+      "template": "blank",
+      "position": 1,
+      "createdAt": "2026-12-08T01:54:22.907Z",
+      "updatedAt": "2026-12-08T01:54:22.907Z",
+      "data": {
+        "nodes": [],
+        "edges": [],
+        "viewport": {
+          "x": 0,
+          "y": 0,
+          "zoom": 1
+        },
+        "layoutDirection": "TB"
+      }
+    }
+  ],
+  "foreshadows": [
+    {
+      "id": "5029c0d6-4259-4803-858f-b9c84c542b61",
+      "title": "The broken compass",
+      "description": "Points the wrong way.",
+      "status": "planted",
+      "color": "#336699",
+      "notes": "她没有抬头。 Notes.",
+      "createdAt": "2026-12-08T01:54:22.876Z",
+      "updatedAt": "2026-12-08T01:54:22.878Z",
+      "occurrences": [
+        {
+          "id": "565e9f1d-8a4f-4f68-92aa-4b16fd4cd428",
+          "nodeId": "26363a5c-31dd-42e5-b946-663caa552f63",
+          "role": "setup",
+          "excerpt": "The needle shook.",
+          "note": "first look",
+          "anchored": true,
+          "anchorState": "present",
+          "createdAt": "2026-12-08T01:54:22.877Z"
+        },
+        {
+          "id": "fa380f7b-76c7-4637-a31e-38cb134e9901",
+          "nodeId": "b7800682-8f39-4eaa-bbbf-a0056a35fd61",
+          "role": "hint",
+          "excerpt": "",
+          "note": "",
+          "anchored": false,
+          "anchorState": null,
+          "createdAt": "2026-12-08T01:54:22.877Z"
+        },
+        {
+          "id": "c5357b1c-f206-4493-8465-b772f37a9651",
+          "nodeId": "2b0c62f3-9e41-4b0b-b7d1-b5cf42f7e5e6",
+          "role": "payoff",
+          "excerpt": "",
+          "note": "it points home",
+          "anchored": false,
+          "anchorState": null,
+          "createdAt": "2026-12-08T01:54:22.878Z"
+        }
+      ]
+    },
+    {
+      "id": "fe358c10-5e7a-41ac-987f-7994626b0a41",
+      "title": "The red door",
+      "description": "",
+      "status": "planned",
+      "color": "#c0841a",
+      "notes": "",
+      "createdAt": "2026-12-08T01:54:22.878Z",
+      "updatedAt": "2026-12-08T01:54:22.879Z",
+      "occurrences": [
+        {
+          "id": "030d2618-060f-4b1d-9218-8aca4cd6648d",
+          "nodeId": "6d6fd2f3-e72b-49f3-941f-9031090d9318",
+          "role": "setup",
+          "excerpt": "",
+          "note": "",
+          "anchored": false,
+          "anchorState": null,
+          "createdAt": "2026-12-08T01:54:22.879Z"
+        },
+        {
+          "id": "21fca35e-4e9c-4abb-a3ae-11aa7ae51752",
+          "nodeId": "bd62648f-0293-4f4b-90e5-2b394ff1fec9",
+          "role": "payoff",
+          "excerpt": "",
+          "note": "",
+          "anchored": false,
+          "anchorState": null,
+          "createdAt": "2026-12-08T01:54:22.879Z"
+        }
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "id": "2e84cc82-2601-4352-9b9d-8d039ecce7a5",
+      "fileName": "cover.png",
+      "mime": "image/png",
+      "bytes": 70,
+      "sha256": "497790947d4666760ce38f3c00e852c71fdb66cae849bae8e9ede352719e1581",
+      "dataBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+    },
+    {
+      "id": "56c63e9e-8569-486b-a5fd-9f7054f4e9f8",
+      "fileName": "paper.png",
+      "mime": "image/png",
+      "bytes": 70,
+      "sha256": "497790947d4666760ce38f3c00e852c71fdb66cae849bae8e9ede352719e1581",
+      "dataBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+    },
+    {
+      "id": "e45b839a-e1df-4f95-ae6d-2e55d4115e73",
+      "fileName": "illustration.png",
+      "mime": "image/png",
+      "bytes": 70,
+      "sha256": "497790947d4666760ce38f3c00e852c71fdb66cae849bae8e9ede352719e1581",
+      "dataBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+    },
+    {
+      "id": "d981f331-560d-470b-ab1b-e42e20b334e8",
+      "fileName": "banner.png",
+      "mime": "image/png",
+      "bytes": 70,
+      "sha256": "497790947d4666760ce38f3c00e852c71fdb66cae849bae8e9ede352719e1581",
+      "dataBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+    }
+  ],
+  "snapshots": [
+    {
+      "id": "69a2d637-a06f-4fbd-a116-2548a7031bad",
+      "nodeId": "26363a5c-31dd-42e5-b946-663caa552f63",
+      "content": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "The rain had stopped."
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "她没有抬头。"
+              }
+            ]
+          }
+        ]
+      },
+      "wordCount": 9,
+      "reason": "open",
+      "createdAt": "2026-12-08T01:54:22.872Z"
+    }
+  ]
+}

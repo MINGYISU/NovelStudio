@@ -1,0 +1,24 @@
+{
+  "id": "b198ccf8-31c8-4656-8384-569083a50ae0",
+  "title": "Scratch",
+  "template": "blank",
+  "createdAt": "2026-12-08T01:54:22.907Z",
+  "updatedAt": "2026-12-08T01:54:22.907Z",
+  "view": {
+    "viewport": {
+      "x": 0,
+      "y": 0,
+      "zoom": 1
+    },
+    "layoutDirection": "TB"
+  },
+  "nodes": {
+    "bytes": 0,
+    "parts": 1
+  },
+  "edges": {
+    "bytes": 0,
+    "parts": 1
+  },
+  "raw": null
+}

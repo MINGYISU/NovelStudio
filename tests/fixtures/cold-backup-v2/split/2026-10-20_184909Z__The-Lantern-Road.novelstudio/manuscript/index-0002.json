@@ -1,0 +1,23 @@
+{
+  "page": 2,
+  "entries": [
+    {
+      "id": "26363a5c-31dd-42e5-b946-663caa552f63",
+      "depth": 2,
+      "kind": "chapter",
+      "displayTitle": "Chapter 1 — Reunion",
+      "dir": "0003__26363a5c"
+    },
+    {
+      "id": "b7800682-8f39-4eaa-bbbf-a0056a35fd61",
+      "depth": 3,
+      "kind": "scene",
+      "displayTitle": "Rain",
+      "dir": "0004__b7800682"
+    }
+  ],
+  "next": {
+    "bytes": 223,
+    "parts": 1
+  }
+}

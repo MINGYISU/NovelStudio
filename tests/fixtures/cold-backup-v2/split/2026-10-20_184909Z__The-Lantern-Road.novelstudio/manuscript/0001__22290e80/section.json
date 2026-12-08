@@ -1,0 +1,22 @@
+{
+  "id": "22290e80-6123-4459-a15c-91583b94aa5a",
+  "kind": "volume",
+  "title": "Old Roads",
+  "displayTitle": "Volume I — Old Roads",
+  "numbered": true,
+  "status": "draft",
+  "synopsis": "",
+  "wordCount": 0,
+  "headerAssetId": null,
+  "rev": 0,
+  "createdAt": "2026-12-08T01:54:22.847Z",
+  "updatedAt": "2026-12-08T01:54:22.847Z",
+  "text": {
+    "bytes": 1,
+    "parts": 1
+  },
+  "content": {
+    "bytes": 0,
+    "parts": 1
+  }
+}

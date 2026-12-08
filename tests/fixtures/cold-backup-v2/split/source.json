@@ -1,0 +1,2023 @@
+{
+  "_readme": "NovelStudio cold backup. This file is a complete, self-contained copy of one book.\n- 'manuscript' is the table of contents in reading order; 'children' holds nested sections.\n- Each section's readable text is in 'plainText'; 'content' is the same text with formatting (ProseMirror JSON).\n- 'displayTitle' shows the chapter number as it appeared when exported.\n- 'trash' holds deleted-but-recoverable sections; 'codex' holds characters and worldbuilding;\n  'maps' holds story diagrams; 'foreshadows' holds setup/payoff threads.\n- Images are in 'assets' as base64 ('dataBase64').\n  Sections refer to images by 'assetId' ('image' nodes in 'content') and 'headerAssetId'.\n- Restore with NovelStudio: Library > New > Import, or `npm run restore:cold -- <this file>`.\n- Format specification: docs/COLD_BACKUP_FORMAT.md in the NovelStudio repository.",
+  "format": "novelstudio.cold-backup",
+  "formatVersion": 1,
+  "exportedAt": "2026-10-20T18:49:09.400Z",
+  "app": {
+    "name": "NovelStudio",
+    "version": "0.1.0",
+    "dbSchemaVersion": 5
+  },
+  "stats": {
+    "sections": 5,
+    "trashedSections": 3,
+    "words": 3433,
+    "codexCategories": 9,
+    "codexEntries": 3,
+    "maps": 2,
+    "foreshadows": 2,
+    "occurrences": 14,
+    "assets": 4,
+    "snapshots": 1
+  },
+  "warnings": [
+    "Map \"Main plot\": part of its stored data could not be read; the backup keeps it unchanged in \"rawData\"."
+  ],
+  "book": {
+    "id": "1e4fd261-08bc-4eda-ad1b-172e19470beb",
+    "title": "The Lantern Road",
+    "author": "Made Up",
+    "description": "Invented.",
+    "coverAssetId": "2e84cc82-2601-4352-9b9d-8d039ecce7a5",
+    "settings": {
+      "display": {
+        "fontFamily": "cjk-serif",
+        "fontSize": 20,
+        "lineHeight": 1.8,
+        "firstLineIndent": 2,
+        "editorWidth": 800,
+        "theme": "sepia",
+        "paragraphSpacing": 1,
+        "backgroundColor": "#f4ecd8",
+        "backgroundImageAssetId": "56c63e9e-8569-486b-a5fd-9f7054f4e9f8",
+        "backgroundImageOpacity": 0.4,
+        "showImages": true
+      }
+    },
+    "createdAt": "2026-12-08T01:54:22.842Z",
+    "updatedAt": "2026-12-08T01:54:22.908Z"
+  },
+  "manuscript": [
+    {
+      "id": "22290e80-6123-4459-a15c-91583b94aa5a",
+      "kind": "volume",
+      "title": "Old Roads",
+      "displayTitle": "Volume I — Old Roads",
+      "numbered": true,
+      "status": "draft",
+      "synopsis": "",
+      "wordCount": 0,
+      "plainText": "",
+      "content": {
+        "type": "doc",
+        "content": []
+      },
+      "headerAssetId": null,
+      "rev": 0,
+      "createdAt": "2026-12-08T01:54:22.847Z",
+      "updatedAt": "2026-12-08T01:54:22.847Z",
+      "children": [
+        {
+          "id": "86da67b3-ed93-4fab-baa2-ae18da8bb9a0",
+          "kind": "part",
+          "title": "Beginnings",
+          "displayTitle": "Part 1 — Beginnings",
+          "numbered": true,
+          "status": "draft",
+          "synopsis": "",
+          "wordCount": 0,
+          "plainText": "",
+          "content": {
+            "type": "doc",
+            "content": []
+          },
+          "headerAssetId": null,
+          "rev": 0,
+          "createdAt": "2026-12-08T01:54:22.848Z",
+          "updatedAt": "2026-12-08T01:54:22.848Z",
+          "children": [
+            {
+              "id": "26363a5c-31dd-42e5-b946-663caa552f63",
+              "kind": "chapter",
+              "title": "Reunion",
+              "displayTitle": "Chapter 1 — Reunion",
+              "numbered": true,
+              "status": "draft",
+              "synopsis": "",
+              "wordCount": 3430,
+              "plainText": "The rain had stopped.\n\n雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。\n\n雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。\n\n雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。\n\nLine 1 of the rain.\n\nLine 2 of the rain.\n\nLine 3 of the rain.\n\nLine 4 of the rain.\n\nLine 5 of the rain.\n\nLine 6 of the rain.\n\nLine 7 of the rain.\n\nLine 8 of the rain.\n\nLine 9 of the rain.\n\nLine 10 of the rain.\n\nLine 11 of the rain.\n\nLine 12 of the rain.\n\nLine 13 of the rain.\n\nLine 14 of the rain.\n\nLine 15 of the rain.\n\nLine 16 of the rain.\n\nLine 17 of the rain.\n\nLine 18 of the rain.\n\nLine 19 of the rain.\n\nLine 20 of the rain.\n\nLine 21 of the rain.\n\nLine 22 of the rain.\n\nLine 23 of the rain.\n\nLine 24 of the rain.\n\nLine 25 of the rain.\n\nLine 26 of the rain.\n\nLine 27 of the rain.\n\nLine 28 of the rain.\n\nLine 29 of the rain.\n\nLine 30 of the rain.\n\nLine 31 of the rain.\n\nLine 32 of the rain.\n\nLine 33 of the rain.\n\nLine 34 of the rain.\n\nLine 35 of the rain.\n\nLine 36 of the rain.\n\nLine 37 of the rain.\n\nLine 38 of the rain.\n\nLine 39 of the rain.\n\nLine 40 of the rain.\n\nLine 41 of the rain.\n\nLine 42 of the rain.\n\nLine 43 of the rain.\n\nLine 44 of the rain.\n\nLine 45 of the rain.\n\nLine 46 of the rain.\n\nLine 47 of the rain.\n\nLine 48 of the rain.\n\nLine 49 of the rain.\n\nLine 50 of the rain.\n\nLine 51 of the rain.\n\nLine 52 of the rain.\n\nLine 53 of the rain.\n\nLine 54 of the rain.\n\nLine 55 of the rain.\n\nLine 56 of the rain.\n\nLine 57 of the rain.\n\nLine 58 of the rain.\n\nLine 59 of the rain.\n\nLine 60 of the rain.\n\nLine 61 of the rain.\n\nLine 62 of the rain.\n\nLine 63 of the rain.\n\nLine 64 of the rain.\n\nLine 65 of the rain.\n\nLine 66 of the rain.\n\nLine 67 of the rain.\n\nLine 68 of the rain.\n\nLine 69 of the rain.\n\nLine 70 of the rain.\n\nLine 71 of the rain.\n\nLine 72 of the rain.\n\nLine 73 of the rain.\n\nLine 74 of the rain.\n\nLine 75 of the rain.\n\nLine 76 of the rain.\n\nLine 77 of the rain.\n\nLine 78 of the rain.\n\nLine 79 of the rain.\n\nLine 80 of the rain.\n\nLantern 1: a line of the list.\n\nLantern 2: a line of the list.\n\nLantern 3: a line of the list.\n\nLantern 4: a line of the list.\n\nLantern 5: a line of the list.\n\nLantern 6: a line of the list.\n\nLantern 7: a line of the list.\n\nLantern 8: a line of the list.\n\nLantern 9: a line of the list.\n\nLantern 10: a line of the list.\n\nLantern 11: a line of the list.\n\nLantern 12: a line of the list.\n\nLantern 13: a line of the list.\n\nLantern 14: a line of the list.",
+              "content": {
+                "type": "doc",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "The rain had stopped."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。雨停了，她没有抬头。"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 1 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 2 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 3 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 4 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 5 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 6 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 7 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 8 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 9 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 10 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 11 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 12 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 13 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 14 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 15 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 16 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 17 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 18 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 19 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 20 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 21 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 22 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 23 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 24 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 25 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 26 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 27 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 28 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 29 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 30 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 31 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 32 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 33 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 34 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 35 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 36 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 37 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 38 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 39 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 40 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 41 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 42 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 43 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 44 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 45 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 46 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 47 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 48 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 49 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 50 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 51 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 52 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 53 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 54 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 55 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 56 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 57 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 58 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 59 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 60 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 61 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 62 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 63 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 64 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 65 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 66 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 67 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 68 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 69 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 70 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 71 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 72 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 73 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 74 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 75 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 76 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 77 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 78 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 79 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Line 80 of the rain."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "bulletList",
+                    "content": [
+                      {
+                        "type": "listItem",
+                        "content": [
+                          {
+                            "type": "paragraph",
+                            "content": [
+                              {
+                                "type": "text",
+                                "text": "Lantern 1: a line of the list."
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "listItem",
+                        "content": [
+                          {
+                            "type": "paragraph",
+                            "content": [
+                              {
+                                "type": "text",
+                                "text": "Lantern 2: a line of the list."
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "listItem",
+                        "content": [
+                          {
+                            "type": "paragraph",
+                            "content": [
+                              {
+                                "type": "text",
+                                "text": "Lantern 3: a line of the list."
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "listItem",
+                        "content": [
+                          {
+                            "type": "paragraph",
+                            "content": [
+                              {
+                                "type": "text",
+                                "text": "Lantern 4: a line of the list."
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "listItem",
+                        "content": [
+                          {
+                            "type": "paragraph",
+                            "content": [
+                              {
+                                "type": "text",
+                                "text": "Lantern 5: a line of the list."
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "listItem",
+                        "content": [
+                          {
+                            "type": "paragraph",
+                            "content": [
+                              {
+                                "type": "text",
+                                "text": "Lantern 6: a line of the list."
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "listItem",
+                        "content": [
+                          {
+                            "type": "paragraph",
+                            "content": [
+                              {
+                                "type": "text",
+                                "text": "Lantern 7: a line of the list."
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "listItem",
+                        "content": [
+                          {
+                            "type": "paragraph",
+                            "content": [
+                              {
+                                "type": "text",
+                                "text": "Lantern 8: a line of the list."
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "listItem",
+                        "content": [
+                          {
+                            "type": "paragraph",
+                            "content": [
+                              {
+                                "type": "text",
+                                "text": "Lantern 9: a line of the list."
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "listItem",
+                        "content": [
+                          {
+                            "type": "paragraph",
+                            "content": [
+                              {
+                                "type": "text",
+                                "text": "Lantern 10: a line of the list."
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "listItem",
+                        "content": [
+                          {
+                            "type": "paragraph",
+                            "content": [
+                              {
+                                "type": "text",
+                                "text": "Lantern 11: a line of the list."
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "listItem",
+                        "content": [
+                          {
+                            "type": "paragraph",
+                            "content": [
+                              {
+                                "type": "text",
+                                "text": "Lantern 12: a line of the list."
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "listItem",
+                        "content": [
+                          {
+                            "type": "paragraph",
+                            "content": [
+                              {
+                                "type": "text",
+                                "text": "Lantern 13: a line of the list."
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "listItem",
+                        "content": [
+                          {
+                            "type": "paragraph",
+                            "content": [
+                              {
+                                "type": "text",
+                                "text": "Lantern 14: a line of the list."
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "headerAssetId": "d981f331-560d-470b-ab1b-e42e20b334e8",
+              "rev": 3,
+              "createdAt": "2026-12-08T01:54:22.848Z",
+              "updatedAt": "2026-12-08T01:54:22.908Z",
+              "children": [
+                {
+                  "id": "b7800682-8f39-4eaa-bbbf-a0056a35fd61",
+                  "kind": "scene",
+                  "title": "Rain",
+                  "displayTitle": "Rain",
+                  "numbered": false,
+                  "status": "draft",
+                  "synopsis": "",
+                  "wordCount": 1,
+                  "plainText": "Drip.",
+                  "content": {
+                    "type": "doc",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Drip."
+                          }
+                        ]
+                      },
+                      {
+                        "type": "image",
+                        "attrs": {
+                          "assetId": "e45b839a-e1df-4f95-ae6d-2e55d4115e73",
+                          "size": "small",
+                          "caption": "A lantern in the rain"
+                        }
+                      }
+                    ]
+                  },
+                  "headerAssetId": null,
+                  "rev": 1,
+                  "createdAt": "2026-12-08T01:54:22.849Z",
+                  "updatedAt": "2026-12-08T01:54:22.873Z",
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "2b0c62f3-9e41-4b0b-b7d1-b5cf42f7e5e6",
+      "kind": "chapter",
+      "title": "Prologue",
+      "displayTitle": "Prologue",
+      "numbered": false,
+      "status": "draft",
+      "synopsis": "",
+      "wordCount": 2,
+      "plainText": "Before everything.",
+      "content": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Before everything."
+              }
+            ]
+          }
+        ]
+      },
+      "headerAssetId": null,
+      "rev": 1,
+      "createdAt": "2026-12-08T01:54:22.849Z",
+      "updatedAt": "2026-12-08T01:54:22.874Z",
+      "children": []
+    }
+  ],
+  "trash": [
+    {
+      "id": "6d6fd2f3-e72b-49f3-941f-9031090d9318",
+      "kind": "chapter",
+      "title": "Cut chapter",
+      "displayTitle": "Cut chapter",
+      "numbered": true,
+      "status": "draft",
+      "synopsis": "",
+      "wordCount": 2,
+      "plainText": "Deleted words.",
+      "content": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Deleted words."
+              }
+            ]
+          },
+          {
+            "type": "image",
+            "attrs": {
+              "assetId": "d981f331-560d-470b-ab1b-e42e20b334e8",
+              "size": "small",
+              "caption": ""
+            }
+          }
+        ]
+      },
+      "headerAssetId": null,
+      "rev": 1,
+      "createdAt": "2026-12-08T01:54:22.850Z",
+      "updatedAt": "2026-12-08T01:54:22.875Z",
+      "children": [
+        {
+          "id": "094f4437-80c9-403e-ac2f-088b630aab92",
+          "kind": "scene",
+          "title": "Cut scene",
+          "displayTitle": "Cut scene",
+          "numbered": false,
+          "status": "draft",
+          "synopsis": "",
+          "wordCount": 3,
+          "plainText": "Deleted scene words.",
+          "content": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Deleted scene words."
+                  }
+                ]
+              }
+            ]
+          },
+          "headerAssetId": "e45b839a-e1df-4f95-ae6d-2e55d4115e73",
+          "rev": 1,
+          "createdAt": "2026-12-08T01:54:22.850Z",
+          "updatedAt": "2026-12-08T01:54:22.880Z",
+          "children": []
+        }
+      ],
+      "deletedAt": "2026-12-08T01:54:22.881Z",
+      "originalParentId": "86da67b3-ed93-4fab-baa2-ae18da8bb9a0"
+    },
+    {
+      "id": "bd62648f-0293-4f4b-90e5-2b394ff1fec9",
+      "kind": "scene",
+      "title": "Trashed earlier",
+      "displayTitle": "Trashed earlier",
+      "numbered": false,
+      "status": "draft",
+      "synopsis": "",
+      "wordCount": 2,
+      "plainText": "Trashed first.",
+      "content": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Trashed first."
+              }
+            ]
+          }
+        ]
+      },
+      "headerAssetId": null,
+      "rev": 1,
+      "createdAt": "2026-12-08T01:54:22.851Z",
+      "updatedAt": "2026-12-08T01:54:22.875Z",
+      "children": [],
+      "deletedAt": "2026-12-08T01:54:22.881Z",
+      "originalParentId": "26363a5c-31dd-42e5-b946-663caa552f63"
+    }
+  ],
+  "codex": {
+    "categories": [
+      {
+        "id": "fac41ddb-bcc0-465e-8c3b-1d7a342d4f54",
+        "name": "Characters",
+        "position": 0,
+        "fieldTemplate": [
+          {
+            "key": "name",
+            "label": "Name",
+            "type": "text"
+          },
+          {
+            "key": "aliases",
+            "label": "Aliases",
+            "type": "text"
+          },
+          {
+            "key": "role",
+            "label": "Role",
+            "type": "text"
+          },
+          {
+            "key": "age",
+            "label": "Age",
+            "type": "text"
+          },
+          {
+            "key": "appearance",
+            "label": "Appearance",
+            "type": "longtext"
+          },
+          {
+            "key": "background",
+            "label": "Background",
+            "type": "longtext"
+          },
+          {
+            "key": "personality",
+            "label": "Personality",
+            "type": "longtext"
+          },
+          {
+            "key": "goals",
+            "label": "Goals & Motivation",
+            "type": "longtext"
+          },
+          {
+            "key": "relationships",
+            "label": "Relationships",
+            "type": "longtext"
+          },
+          {
+            "key": "arc_notes",
+            "label": "Arc notes",
+            "type": "longtext"
+          },
+          {
+            "key": "notes",
+            "label": "Notes",
+            "type": "longtext"
+          }
+        ]
+      },
+      {
+        "id": "db8107ff-c846-449d-8190-af522079158e",
+        "name": "Magic",
+        "position": 1,
+        "fieldTemplate": [
+          {
+            "key": "rules",
+            "label": "Rules",
+            "type": "longtext"
+          }
+        ]
+      },
+      {
+        "id": "7d74180e-8076-4908-bbe0-1d7e0950edbe",
+        "name": "Places",
+        "position": 2,
+        "fieldTemplate": [
+          {
+            "key": "description",
+            "label": "Description",
+            "type": "longtext"
+          },
+          {
+            "key": "notes",
+            "label": "Notes",
+            "type": "longtext"
+          }
+        ]
+      },
+      {
+        "id": "88ab6289-3e88-4164-8e63-f0adf2e5e7ec",
+        "name": "Era & Timeline",
+        "position": 3,
+        "fieldTemplate": [
+          {
+            "key": "description",
+            "label": "Description",
+            "type": "longtext"
+          },
+          {
+            "key": "notes",
+            "label": "Notes",
+            "type": "longtext"
+          }
+        ]
+      },
+      {
+        "id": "cc74fef5-32f8-4824-a79b-baf12999ff8d",
+        "name": "Culture & Traditions",
+        "position": 4,
+        "fieldTemplate": [
+          {
+            "key": "description",
+            "label": "Description",
+            "type": "longtext"
+          },
+          {
+            "key": "notes",
+            "label": "Notes",
+            "type": "longtext"
+          }
+        ]
+      },
+      {
+        "id": "53762511-1752-4826-8eeb-72ac6a9c31f7",
+        "name": "Organizations",
+        "position": 5,
+        "fieldTemplate": [
+          {
+            "key": "description",
+            "label": "Description",
+            "type": "longtext"
+          },
+          {
+            "key": "notes",
+            "label": "Notes",
+            "type": "longtext"
+          }
+        ]
+      },
+      {
+        "id": "de82f93f-b143-46ca-a529-14bd7f4c383c",
+        "name": "Creatures & Species",
+        "position": 6,
+        "fieldTemplate": [
+          {
+            "key": "description",
+            "label": "Description",
+            "type": "longtext"
+          },
+          {
+            "key": "notes",
+            "label": "Notes",
+            "type": "longtext"
+          }
+        ]
+      },
+      {
+        "id": "db703627-acc7-4cea-8479-1848b4765f67",
+        "name": "Rules & Concepts",
+        "position": 7,
+        "fieldTemplate": [
+          {
+            "key": "description",
+            "label": "Description",
+            "type": "longtext"
+          },
+          {
+            "key": "notes",
+            "label": "Notes",
+            "type": "longtext"
+          }
+        ]
+      },
+      {
+        "id": "6ad2491e-f87a-44fa-86a5-dc58353ed87f",
+        "name": "Other",
+        "position": 8,
+        "fieldTemplate": [
+          {
+            "key": "description",
+            "label": "Description",
+            "type": "longtext"
+          },
+          {
+            "key": "notes",
+            "label": "Notes",
+            "type": "longtext"
+          }
+        ]
+      }
+    ],
+    "entries": [
+      {
+        "id": "e5f87e5f-1487-4a1d-b770-d25586dc8244",
+        "categoryId": "fac41ddb-bcc0-465e-8c3b-1d7a342d4f54",
+        "title": "Mo Han",
+        "summary": "",
+        "fields": [
+          {
+            "key": "name",
+            "label": "Name",
+            "type": "text",
+            "value": ""
+          },
+          {
+            "key": "aliases",
+            "label": "Aliases",
+            "type": "text",
+            "value": ""
+          },
+          {
+            "key": "role",
+            "label": "Role",
+            "type": "text",
+            "value": ""
+          },
+          {
+            "key": "age",
+            "label": "Age",
+            "type": "text",
+            "value": ""
+          },
+          {
+            "key": "appearance",
+            "label": "Appearance",
+            "type": "longtext",
+            "value": ""
+          },
+          {
+            "key": "background",
+            "label": "Background",
+            "type": "longtext",
+            "value": ""
+          },
+          {
+            "key": "personality",
+            "label": "Personality",
+            "type": "longtext",
+            "value": ""
+          },
+          {
+            "key": "goals",
+            "label": "Goals & Motivation",
+            "type": "longtext",
+            "value": ""
+          },
+          {
+            "key": "relationships",
+            "label": "Relationships",
+            "type": "longtext",
+            "value": ""
+          },
+          {
+            "key": "arc_notes",
+            "label": "Arc notes",
+            "type": "longtext",
+            "value": ""
+          },
+          {
+            "key": "notes",
+            "label": "Notes",
+            "type": "longtext",
+            "value": ""
+          }
+        ],
+        "imageAssetId": null,
+        "position": 0,
+        "createdAt": "2026-12-08T01:54:22.898Z",
+        "updatedAt": "2026-12-08T01:54:22.898Z"
+      },
+      {
+        "id": "2d29dfd7-0d0a-45c5-b141-d3f19ab3af7e",
+        "categoryId": "fac41ddb-bcc0-465e-8c3b-1d7a342d4f54",
+        "title": "Lin Yao",
+        "summary": "A courier",
+        "fields": [
+          {
+            "key": "name",
+            "label": "Name",
+            "type": "text",
+            "value": "Lin Yao"
+          },
+          {
+            "key": "aliases",
+            "label": "Also known as",
+            "type": "text",
+            "value": "Yao, 阿遥"
+          },
+          {
+            "key": "f-0a1b2c3d",
+            "label": "Favourite tea",
+            "type": "text",
+            "value": "Jasmine"
+          },
+          {
+            "key": "background",
+            "label": "Background",
+            "type": "longtext",
+            "value": "她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。她在海边长大，潮声是她最早的语言。"
+          }
+        ],
+        "imageAssetId": null,
+        "position": 1,
+        "createdAt": "2026-12-08T01:54:22.897Z",
+        "updatedAt": "2026-12-08T01:54:22.899Z"
+      },
+      {
+        "id": "76d3186d-2373-4546-a387-3a03ec857c11",
+        "categoryId": "7d74180e-8076-4908-bbe0-1d7e0950edbe",
+        "title": "Harbour Gate",
+        "summary": "港口的门",
+        "fields": [
+          {
+            "key": "description",
+            "label": "Description",
+            "type": "longtext",
+            "value": ""
+          },
+          {
+            "key": "notes",
+            "label": "Notes",
+            "type": "longtext",
+            "value": ""
+          }
+        ],
+        "imageAssetId": "2e84cc82-2601-4352-9b9d-8d039ecce7a5",
+        "position": 0,
+        "createdAt": "2026-12-08T01:54:22.898Z",
+        "updatedAt": "2026-12-08T01:54:22.899Z"
+      }
+    ]
+  },
+  "maps": [
+    {
+      "id": "834d26e9-55cc-4cfe-ba02-0b11eebd0309",
+      "title": "Main plot",
+      "template": "plot-tree",
+      "position": 0,
+      "createdAt": "2026-12-08T01:54:22.900Z",
+      "updatedAt": "2026-12-08T01:54:22.907Z",
+      "data": {
+        "nodes": [
+          {
+            "id": "3b6e9df0-cbe7-48a4-bda1-9259d58c3053",
+            "position": {
+              "x": 390,
+              "y": 0
+            },
+            "data": {
+              "title": "Premise",
+              "description": "",
+              "color": "#5b4a8a",
+              "storyTime": "",
+              "links": [
+                {
+                  "type": "node",
+                  "id": "26363a5c-31dd-42e5-b946-663caa552f63"
+                },
+                {
+                  "type": "node",
+                  "id": "6d6fd2f3-e72b-49f3-941f-9031090d9318"
+                },
+                {
+                  "type": "codex",
+                  "id": "2d29dfd7-0d0a-45c5-b141-d3f19ab3af7e"
+                }
+              ]
+            }
+          },
+          {
+            "id": "452be4e9-3a27-410d-b178-4e4d6da37098",
+            "position": {
+              "x": 0,
+              "y": 166
+            },
+            "data": {
+              "title": "Setup",
+              "description": "她没有抬头。",
+              "color": "#3d8b5a",
+              "storyTime": "Spring 1923",
+              "links": []
+            }
+          },
+          {
+            "id": "0e409091-0233-4450-ae69-5b377b1c8699",
+            "position": {
+              "x": 321,
+              "y": -45
+            },
+            "data": {
+              "title": "Inciting incident",
+              "description": "",
+              "color": "#3d8b5a",
+              "storyTime": "",
+              "links": []
+            }
+          },
+          {
+            "id": "63ffe6a6-46e5-4578-8aa4-533c05f7dfc7",
+            "position": {
+              "x": 390,
+              "y": 166
+            },
+            "data": {
+              "title": "Confrontation",
+              "description": "",
+              "color": "#c0841a",
+              "storyTime": "",
+              "links": []
+            }
+          },
+          {
+            "id": "adbe041b-86a5-4919-97d0-850bb4340eef",
+            "position": {
+              "x": 260,
+              "y": 332
+            },
+            "data": {
+              "title": "Midpoint",
+              "description": "",
+              "color": "#c0841a",
+              "storyTime": "",
+              "links": []
+            }
+          },
+          {
+            "id": "e32d4a34-9bab-4dae-91c8-7f9f4904441d",
+            "position": {
+              "x": 520,
+              "y": 332
+            },
+            "data": {
+              "title": "Crisis",
+              "description": "",
+              "color": "#c0841a",
+              "storyTime": "",
+              "links": []
+            }
+          },
+          {
+            "id": "c4852e34-1870-461f-ae00-9062c3af241b",
+            "position": {
+              "x": 780,
+              "y": 166
+            },
+            "data": {
+              "title": "Resolution",
+              "description": "",
+              "color": "#b3402f",
+              "storyTime": "",
+              "links": []
+            }
+          },
+          {
+            "id": "068e8ce1-4aad-4892-beb6-1ade1b3cea86",
+            "position": {
+              "x": 780,
+              "y": 332
+            },
+            "data": {
+              "title": "Climax",
+              "description": "",
+              "color": "#b3402f",
+              "storyTime": "",
+              "links": []
+            }
+          }
+        ],
+        "edges": [
+          {
+            "id": "e9f90f30-deed-4b11-a1fa-a1171d2d31f3",
+            "source": "3b6e9df0-cbe7-48a4-bda1-9259d58c3053",
+            "target": "452be4e9-3a27-410d-b178-4e4d6da37098",
+            "label": "because"
+          },
+          {
+            "id": "5a31259a-ae26-49eb-b071-d6da598ddb3b",
+            "source": "3b6e9df0-cbe7-48a4-bda1-9259d58c3053",
+            "target": "63ffe6a6-46e5-4578-8aa4-533c05f7dfc7",
+            "label": ""
+          },
+          {
+            "id": "c8e2dd8d-e93f-4a6c-82d5-6e24d3e90a50",
+            "source": "3b6e9df0-cbe7-48a4-bda1-9259d58c3053",
+            "target": "c4852e34-1870-461f-ae00-9062c3af241b",
+            "label": ""
+          },
+          {
+            "id": "54bda77f-b75b-4bdb-8948-4405de38a84c",
+            "source": "452be4e9-3a27-410d-b178-4e4d6da37098",
+            "target": "0e409091-0233-4450-ae69-5b377b1c8699",
+            "label": ""
+          },
+          {
+            "id": "fe01ea91-1d63-4568-a5d9-eff026b012b5",
+            "source": "63ffe6a6-46e5-4578-8aa4-533c05f7dfc7",
+            "target": "adbe041b-86a5-4919-97d0-850bb4340eef",
+            "label": ""
+          },
+          {
+            "id": "2293e7f9-bda8-406f-b26a-9d5586cbef15",
+            "source": "63ffe6a6-46e5-4578-8aa4-533c05f7dfc7",
+            "target": "e32d4a34-9bab-4dae-91c8-7f9f4904441d",
+            "label": ""
+          },
+          {
+            "id": "be9413c4-48fc-4c9c-bc28-149060d87e80",
+            "source": "c4852e34-1870-461f-ae00-9062c3af241b",
+            "target": "068e8ce1-4aad-4892-beb6-1ade1b3cea86",
+            "label": ""
+          }
+        ],
+        "viewport": {
+          "x": -10,
+          "y": 20,
+          "zoom": 0.75
+        },
+        "layoutDirection": "LR"
+      },
+      "rawData": "{\"nodes\":[{\"id\":\"3b6e9df0-cbe7-48a4-bda1-9259d58c3053\",\"position\":{\"x\":390,\"y\":0},\"data\":{\"title\":\"Premise\",\"description\":\"\",\"color\":\"#5b4a8a\",\"storyTime\":\"\",\"links\":[{\"type\":\"node\",\"id\":\"26363a5c-31dd-42e5-b946-663caa552f63\"},{\"type\":\"node\",\"id\":\"6d6fd2f3-e72b-49f3-941f-9031090d9318\"},{\"type\":\"codex\",\"id\":\"2d29dfd7-0d0a-45c5-b141-d3f19ab3af7e\"}]},\"futureField\":{\"keep\":\"me\"}},{\"id\":\"452be4e9-3a27-410d-b178-4e4d6da37098\",\"position\":{\"x\":0,\"y\":166},\"data\":{\"title\":\"Setup\",\"description\":\"她没有抬头。\",\"color\":\"#3d8b5a\",\"storyTime\":\"Spring 1923\",\"links\":[]}},{\"id\":\"0e409091-0233-4450-ae69-5b377b1c8699\",\"position\":{\"x\":321,\"y\":-45},\"data\":{\"title\":\"Inciting incident\",\"description\":\"\",\"color\":\"#3d8b5a\",\"storyTime\":\"\",\"links\":[]}},{\"id\":\"63ffe6a6-46e5-4578-8aa4-533c05f7dfc7\",\"position\":{\"x\":390,\"y\":166},\"data\":{\"title\":\"Confrontation\",\"description\":\"\",\"color\":\"#c0841a\",\"storyTime\":\"\",\"links\":[]}},{\"id\":\"adbe041b-86a5-4919-97d0-850bb4340eef\",\"position\":{\"x\":260,\"y\":332},\"data\":{\"title\":\"Midpoint\",\"description\":\"\",\"color\":\"#c0841a\",\"storyTime\":\"\",\"links\":[]}},{\"id\":\"e32d4a34-9bab-4dae-91c8-7f9f4904441d\",\"position\":{\"x\":520,\"y\":332},\"data\":{\"title\":\"Crisis\",\"description\":\"\",\"color\":\"#c0841a\",\"storyTime\":\"\",\"links\":[]}},{\"id\":\"c4852e34-1870-461f-ae00-9062c3af241b\",\"position\":{\"x\":780,\"y\":166},\"data\":{\"title\":\"Resolution\",\"description\":\"\",\"color\":\"#b3402f\",\"storyTime\":\"\",\"links\":[]}},{\"id\":\"068e8ce1-4aad-4892-beb6-1ade1b3cea86\",\"position\":{\"x\":780,\"y\":332},\"data\":{\"title\":\"Climax\",\"description\":\"\",\"color\":\"#b3402f\",\"storyTime\":\"\",\"links\":[]}}],\"edges\":[{\"id\":\"e9f90f30-deed-4b11-a1fa-a1171d2d31f3\",\"source\":\"3b6e9df0-cbe7-48a4-bda1-9259d58c3053\",\"target\":\"452be4e9-3a27-410d-b178-4e4d6da37098\",\"label\":\"because\"},{\"id\":\"5a31259a-ae26-49eb-b071-d6da598ddb3b\",\"source\":\"3b6e9df0-cbe7-48a4-bda1-9259d58c3053\",\"target\":\"63ffe6a6-46e5-4578-8aa4-533c05f7dfc7\",\"label\":\"\"},{\"id\":\"c8e2dd8d-e93f-4a6c-82d5-6e24d3e90a50\",\"source\":\"3b6e9df0-cbe7-48a4-bda1-9259d58c3053\",\"target\":\"c4852e34-1870-461f-ae00-9062c3af241b\",\"label\":\"\"},{\"id\":\"54bda77f-b75b-4bdb-8948-4405de38a84c\",\"source\":\"452be4e9-3a27-410d-b178-4e4d6da37098\",\"target\":\"0e409091-0233-4450-ae69-5b377b1c8699\",\"label\":\"\"},{\"id\":\"fe01ea91-1d63-4568-a5d9-eff026b012b5\",\"source\":\"63ffe6a6-46e5-4578-8aa4-533c05f7dfc7\",\"target\":\"adbe041b-86a5-4919-97d0-850bb4340eef\",\"label\":\"\"},{\"id\":\"2293e7f9-bda8-406f-b26a-9d5586cbef15\",\"source\":\"63ffe6a6-46e5-4578-8aa4-533c05f7dfc7\",\"target\":\"e32d4a34-9bab-4dae-91c8-7f9f4904441d\",\"label\":\"\"},{\"id\":\"be9413c4-48fc-4c9c-bc28-149060d87e80\",\"source\":\"c4852e34-1870-461f-ae00-9062c3af241b\",\"target\":\"068e8ce1-4aad-4892-beb6-1ade1b3cea86\",\"label\":\"\"}],\"viewport\":{\"x\":-10,\"y\":20,\"zoom\":0.75},\"layoutDirection\":\"LR\",\"future\":[1,2,3]}"
+    },
+    {
+      "id": "b198ccf8-31c8-4656-8384-569083a50ae0",
+      "title": "Scratch",
+      "template": "blank",
+      "position": 1,
+      "createdAt": "2026-12-08T01:54:22.907Z",
+      "updatedAt": "2026-12-08T01:54:22.907Z",
+      "data": {
+        "nodes": [],
+        "edges": [],
+        "viewport": {
+          "x": 0,
+          "y": 0,
+          "zoom": 1
+        },
+        "layoutDirection": "TB"
+      }
+    }
+  ],
+  "foreshadows": [
+    {
+      "id": "5029c0d6-4259-4803-858f-b9c84c542b61",
+      "title": "The broken compass",
+      "description": "Points the wrong way.",
+      "status": "planted",
+      "color": "#336699",
+      "notes": "她没有抬头。 Notes.",
+      "createdAt": "2026-12-08T01:54:22.876Z",
+      "updatedAt": "2026-12-08T01:54:22.878Z",
+      "occurrences": [
+        {
+          "id": "565e9f1d-8a4f-4f68-92aa-4b16fd4cd428",
+          "nodeId": "26363a5c-31dd-42e5-b946-663caa552f63",
+          "role": "setup",
+          "excerpt": "The needle shook.",
+          "note": "first look",
+          "anchored": true,
+          "anchorState": "present",
+          "createdAt": "2026-12-08T01:54:22.877Z"
+        },
+        {
+          "id": "fa380f7b-76c7-4637-a31e-38cb134e9901",
+          "nodeId": "b7800682-8f39-4eaa-bbbf-a0056a35fd61",
+          "role": "hint",
+          "excerpt": "",
+          "note": "",
+          "anchored": false,
+          "anchorState": null,
+          "createdAt": "2026-12-08T01:54:22.877Z"
+        },
+        {
+          "id": "c5357b1c-f206-4493-8465-b772f37a9651",
+          "nodeId": "2b0c62f3-9e41-4b0b-b7d1-b5cf42f7e5e6",
+          "role": "payoff",
+          "excerpt": "",
+          "note": "it points home",
+          "anchored": false,
+          "anchorState": null,
+          "createdAt": "2026-12-08T01:54:22.878Z"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000010",
+          "nodeId": "26363a5c-31dd-42e5-b946-663caa552f63",
+          "role": "hint",
+          "excerpt": "Another look 1.",
+          "note": "",
+          "anchored": true,
+          "anchorState": "present",
+          "createdAt": "2026-12-08T01:54:22.877Z"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000011",
+          "nodeId": "26363a5c-31dd-42e5-b946-663caa552f63",
+          "role": "hint",
+          "excerpt": "Another look 2.",
+          "note": "",
+          "anchored": true,
+          "anchorState": "present",
+          "createdAt": "2026-12-08T01:54:22.877Z"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000012",
+          "nodeId": "26363a5c-31dd-42e5-b946-663caa552f63",
+          "role": "hint",
+          "excerpt": "Another look 3.",
+          "note": "",
+          "anchored": true,
+          "anchorState": "present",
+          "createdAt": "2026-12-08T01:54:22.877Z"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000013",
+          "nodeId": "26363a5c-31dd-42e5-b946-663caa552f63",
+          "role": "hint",
+          "excerpt": "Another look 4.",
+          "note": "",
+          "anchored": true,
+          "anchorState": "present",
+          "createdAt": "2026-12-08T01:54:22.877Z"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000014",
+          "nodeId": "26363a5c-31dd-42e5-b946-663caa552f63",
+          "role": "hint",
+          "excerpt": "Another look 5.",
+          "note": "",
+          "anchored": true,
+          "anchorState": "present",
+          "createdAt": "2026-12-08T01:54:22.877Z"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000015",
+          "nodeId": "26363a5c-31dd-42e5-b946-663caa552f63",
+          "role": "hint",
+          "excerpt": "Another look 6.",
+          "note": "",
+          "anchored": true,
+          "anchorState": "present",
+          "createdAt": "2026-12-08T01:54:22.877Z"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000016",
+          "nodeId": "26363a5c-31dd-42e5-b946-663caa552f63",
+          "role": "hint",
+          "excerpt": "Another look 7.",
+          "note": "",
+          "anchored": true,
+          "anchorState": "present",
+          "createdAt": "2026-12-08T01:54:22.877Z"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000017",
+          "nodeId": "26363a5c-31dd-42e5-b946-663caa552f63",
+          "role": "hint",
+          "excerpt": "Another look 8.",
+          "note": "",
+          "anchored": true,
+          "anchorState": "present",
+          "createdAt": "2026-12-08T01:54:22.877Z"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000018",
+          "nodeId": "26363a5c-31dd-42e5-b946-663caa552f63",
+          "role": "hint",
+          "excerpt": "Another look 9.",
+          "note": "",
+          "anchored": true,
+          "anchorState": "present",
+          "createdAt": "2026-12-08T01:54:22.877Z"
+        }
+      ]
+    },
+    {
+      "id": "fe358c10-5e7a-41ac-987f-7994626b0a41",
+      "title": "The red door",
+      "description": "",
+      "status": "planned",
+      "color": "#c0841a",
+      "notes": "",
+      "createdAt": "2026-12-08T01:54:22.878Z",
+      "updatedAt": "2026-12-08T01:54:22.879Z",
+      "occurrences": [
+        {
+          "id": "030d2618-060f-4b1d-9218-8aca4cd6648d",
+          "nodeId": "6d6fd2f3-e72b-49f3-941f-9031090d9318",
+          "role": "setup",
+          "excerpt": "",
+          "note": "",
+          "anchored": false,
+          "anchorState": null,
+          "createdAt": "2026-12-08T01:54:22.879Z"
+        },
+        {
+          "id": "21fca35e-4e9c-4abb-a3ae-11aa7ae51752",
+          "nodeId": "bd62648f-0293-4f4b-90e5-2b394ff1fec9",
+          "role": "payoff",
+          "excerpt": "",
+          "note": "",
+          "anchored": false,
+          "anchorState": null,
+          "createdAt": "2026-12-08T01:54:22.879Z"
+        }
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "id": "2e84cc82-2601-4352-9b9d-8d039ecce7a5",
+      "fileName": "cover.png",
+      "mime": "image/png",
+      "bytes": 70,
+      "sha256": "497790947d4666760ce38f3c00e852c71fdb66cae849bae8e9ede352719e1581",
+      "dataBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+    },
+    {
+      "id": "56c63e9e-8569-486b-a5fd-9f7054f4e9f8",
+      "fileName": "paper.png",
+      "mime": "image/png",
+      "bytes": 70,
+      "sha256": "497790947d4666760ce38f3c00e852c71fdb66cae849bae8e9ede352719e1581",
+      "dataBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+    },
+    {
+      "id": "e45b839a-e1df-4f95-ae6d-2e55d4115e73",
+      "fileName": "illustration.png",
+      "mime": "image/png",
+      "bytes": 12420,
+      "sha256": "3663427a52306b7919799058de0b2c34426084edab67deec5f7f5d7219848e94",
+      "dataBase64": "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"
+    },
+    {
+      "id": "d981f331-560d-470b-ab1b-e42e20b334e8",
+      "fileName": "banner.png",
+      "mime": "image/png",
+      "bytes": 70,
+      "sha256": "497790947d4666760ce38f3c00e852c71fdb66cae849bae8e9ede352719e1581",
+      "dataBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+    }
+  ],
+  "snapshots": [
+    {
+      "id": "69a2d637-a06f-4fbd-a116-2548a7031bad",
+      "nodeId": "26363a5c-31dd-42e5-b946-663caa552f63",
+      "content": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "The rain had stopped."
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "她没有抬头。"
+              }
+            ]
+          }
+        ]
+      },
+      "wordCount": 9,
+      "reason": "open",
+      "createdAt": "2026-12-08T01:54:22.872Z"
+    }
+  ]
+}

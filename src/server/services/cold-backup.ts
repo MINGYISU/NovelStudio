@@ -113,7 +113,12 @@ const sha256Hex = (data: Uint8Array | string): string =>
 const byPositionThenId = (a: FullNodeRow, b: FullNodeRow): number =>
   a.position - b.position || a.id.localeCompare(b.id);
 
-/** Reads everything in one transaction and builds the validated document (COLD-03, COLD-04). */
+/**
+ * Reads everything in one transaction and builds the validated document (COLD-03, COLD-04).
+ *
+ * @deprecated M12: the v1 single-file format is superseded by the v2 folder format (COLD_BACKUP_FORMAT §9).
+ * Kept, not removed, until v2 export ships: it still writes today's backups and generates v1 fixtures.
+ */
 export function buildColdBackup(
   ctx: ColdBackupContext,
   bookId: string,
@@ -640,6 +645,10 @@ export class ColdBackupService {
     );
   }
 
+  /**
+   * @deprecated M12: writes the v1 single-file format; the v2 folder writer replaces it (COLD_BACKUP_FORMAT §9).
+   * Kept until v2 export ships.
+   */
   private writeBook(
     bookId: string,
     baseDir: string,

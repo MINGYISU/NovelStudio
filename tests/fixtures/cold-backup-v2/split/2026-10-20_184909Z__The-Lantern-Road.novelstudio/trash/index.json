@@ -1,0 +1,23 @@
+{
+  "page": 1,
+  "entries": [
+    {
+      "id": "6d6fd2f3-e72b-49f3-941f-9031090d9318",
+      "depth": 0,
+      "kind": "chapter",
+      "displayTitle": "Cut chapter",
+      "dir": "0001__6d6fd2f3"
+    },
+    {
+      "id": "094f4437-80c9-403e-ac2f-088b630aab92",
+      "depth": 1,
+      "kind": "scene",
+      "displayTitle": "Cut scene",
+      "dir": "0002__094f4437"
+    }
+  ],
+  "next": {
+    "bytes": 228,
+    "parts": 1
+  }
+}

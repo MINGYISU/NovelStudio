@@ -67,12 +67,16 @@ export const en = {
   'errors.CATEGORY_NOT_EMPTY': 'This category still has entries. Move or delete them first.',
   'errors.CHECKSUM_MISMATCH':
     'The file does not match its .sha256 checksum. It may be damaged or edited.',
+  'errors.COLD_BACKUP_INCOMPLETE':
+    'This cold backup is incomplete: a file is missing, repeated or out of order. Nothing was changed.',
   'errors.COLD_BACKUP_LOCATION_INVALID': 'This cold backup folder is not allowed.',
   'errors.COLD_BACKUP_LOCATION_UNAVAILABLE': 'The cold backup folder is not available.',
   'errors.COLD_BACKUP_NOT_CONFIGURED':
     'Set a cold backup folder in Settings first, or choose a folder to export to.',
   'errors.COLD_BACKUP_TOO_LARGE':
     'This book’s images are too large for a single cold backup file. Nothing was written.',
+  'errors.COLD_BACKUP_WRITE_FAILED':
+    'The cold backup could not be written (for example the disk is full). Nothing was kept and earlier backups are untouched.',
   'errors.CONFIRM_TITLE_MISMATCH': 'Type the exact book title to delete it permanently.',
   'errors.CONTENT_INVALID': 'The stored text of this section is unreadable.',
   'errors.EXPORT_FAILED': 'The export failed.',
@@ -181,10 +185,12 @@ export const zh: Record<keyof typeof en, string> = {
   'errors.BOOK_TRASHED': '此作品在回收站中。',
   'errors.CATEGORY_NOT_EMPTY': '此分类下仍有条目，请先移走或删除。',
   'errors.CHECKSUM_MISMATCH': '文件与其 .sha256 校验值不符，可能已损坏或被修改。',
+  'errors.COLD_BACKUP_INCOMPLETE': '这个冷备份不完整：有文件缺失、重复或顺序不对。未做任何更改。',
   'errors.COLD_BACKUP_LOCATION_INVALID': '不能使用这个冷备份文件夹。',
   'errors.COLD_BACKUP_LOCATION_UNAVAILABLE': '冷备份文件夹当前不可用。',
   'errors.COLD_BACKUP_NOT_CONFIGURED': '请先在“设置”中设置冷备份文件夹，或选择一个导出文件夹。',
   'errors.COLD_BACKUP_TOO_LARGE': '此作品的图片太大，无法放进单个冷备份文件，未写入任何内容。',
+  'errors.COLD_BACKUP_WRITE_FAILED': '无法写入冷备份（例如磁盘已满）。未保留任何内容，之前的备份不受影响。',
   'errors.CONFIRM_TITLE_MISMATCH': '请输入完整的作品标题，才能永久删除。',
   'errors.CONTENT_INVALID': '此章节保存的文字无法读取。',
   'errors.EXPORT_FAILED': '导出失败。',

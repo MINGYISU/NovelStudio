@@ -1,0 +1,22 @@
+{
+  "id": "b7800682-8f39-4eaa-bbbf-a0056a35fd61",
+  "kind": "scene",
+  "title": "Rain",
+  "displayTitle": "Rain",
+  "numbered": false,
+  "status": "draft",
+  "synopsis": "",
+  "wordCount": 1,
+  "headerAssetId": null,
+  "rev": 1,
+  "createdAt": "2026-12-08T01:54:22.849Z",
+  "updatedAt": "2026-12-08T01:54:22.873Z",
+  "text": {
+    "bytes": 6,
+    "parts": 1
+  },
+  "content": {
+    "bytes": 189,
+    "parts": 1
+  }
+}

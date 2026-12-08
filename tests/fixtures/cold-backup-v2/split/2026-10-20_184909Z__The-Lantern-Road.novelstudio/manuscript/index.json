@@ -1,0 +1,23 @@
+{
+  "page": 1,
+  "entries": [
+    {
+      "id": "22290e80-6123-4459-a15c-91583b94aa5a",
+      "depth": 0,
+      "kind": "volume",
+      "displayTitle": "Volume I — Old Roads",
+      "dir": "0001__22290e80"
+    },
+    {
+      "id": "86da67b3-ed93-4fab-baa2-ae18da8bb9a0",
+      "depth": 1,
+      "kind": "part",
+      "displayTitle": "Part 1 — Beginnings",
+      "dir": "0002__86da67b3"
+    }
+  ],
+  "next": {
+    "bytes": 436,
+    "parts": 1
+  }
+}

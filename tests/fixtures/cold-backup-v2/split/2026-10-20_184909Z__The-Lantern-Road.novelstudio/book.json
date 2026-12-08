@@ -1,0 +1,24 @@
+{
+  "id": "1e4fd261-08bc-4eda-ad1b-172e19470beb",
+  "title": "The Lantern Road",
+  "author": "Made Up",
+  "description": "Invented.",
+  "coverAssetId": "2e84cc82-2601-4352-9b9d-8d039ecce7a5",
+  "settings": {
+    "display": {
+      "fontFamily": "cjk-serif",
+      "fontSize": 20,
+      "lineHeight": 1.8,
+      "firstLineIndent": 2,
+      "editorWidth": 800,
+      "theme": "sepia",
+      "paragraphSpacing": 1,
+      "backgroundColor": "#f4ecd8",
+      "backgroundImageAssetId": "56c63e9e-8569-486b-a5fd-9f7054f4e9f8",
+      "backgroundImageOpacity": 0.4,
+      "showImages": true
+    }
+  },
+  "createdAt": "2026-12-08T01:54:22.842Z",
+  "updatedAt": "2026-12-08T01:54:22.908Z"
+}
