@@ -21,7 +21,7 @@ Specs: [PRD.md](./PRD.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [COLD_BACKU
 | M11 | Images: illustrations and section header images | IMG-01..14, IMG-20..23, COLD-09 | ☑ |
 | M12 | Cold backup folder format (v2) | COLD-12..16, COLD-02..09/11, IMG-14, IMP-01, EXP-02 | ☐ Implemented; in review, not accepted |
 | M13 | Private passage notes | NOTE-01..10, ED-12, COLD-09, I18N-01..10 | ☐ After M12; not implemented |
-| M14 | Settings and manuscript sidebar polish | TREE-05/06/11, DISP-01/03, I18N-01/02, COLD-01/06/10/11, HOT-02 | ☐ After M13; not implemented |
+| M14 | Settings and manuscript sidebar polish | TREE-05/06/11, DISP-01..03, I18N-01/02, COLD-01/06/09..11, HOT-02 | ☐ After M13; not implemented |
 
 **Before writing real chapters**, set a cold backup folder and make sure one export has succeeded. (M9 fixed the ways typed text could be lost that the post-M8 review found; see M9 group A.)
 
@@ -779,7 +779,7 @@ Work in group order. Several commits (`M11: …`) are fine; the milestone is acc
 
 ## M14 — Settings and manuscript sidebar polish
 
-**Goal.** Make app-wide preferences easier to find and let the writer add sections where they are working in the manuscript tree.
+**Goal.** Make app-wide preferences easier to find, make the writing space easier to customize, and let the writer add and name sections without leaving the manuscript tree.
 
 ### Settings categories
 
@@ -791,17 +791,35 @@ Work in group order. Several commits (`M11: …`) are fine; the milestone is acc
 - Add **Interface font** under **Appearance**. Apply the choice immediately to app text such as headings, menus, buttons, dialogs, and sidebar labels. The manuscript body still uses its per-book editor font (DISP-01).
 - Offer a short list of fonts available offline (DISP-03), with fallbacks for English and Simplified Chinese. Default to the current interface typography and include a way to return to that default. Remember the choice in the same browser across reloads, like the language preference.
 
+### App appearance
+
+- Add **Light**, **Dark**, and **System** under **Settings → Appearance**. Apply the selection immediately across the library, Settings, and workspace controls and remember it in the same browser. **System** follows the operating system's light or dark appearance and updates while the app is open.
+- Keep the writing area's per-book **Light**, **Dark**, and **Sepia** choices in **Display settings**. Switching the app appearance preserves the book's editor theme and custom background.
+
+### Editor background color and image
+
+- Investigate the reported problems with the existing per-book controls (DISP-02). Saving a custom color updates the writing surface. Adding or replacing a background image shows it behind the text at the chosen opacity. Removing the image reveals the custom color, with the book's theme color as the fallback. Disabling the custom color restores the theme color beneath any image.
+- Saved settings apply to the book's writing area, including in focus mode, and survive reopening the book. Preserve the saved background and the user's pending choices when an image upload or settings save fails, and show a localized error. Keep the existing image asset and cold backup restore behavior (IMG-07, COLD-09).
+
 ### Quick add in the manuscript sidebar
 
 - On hover or keyboard focus, reveal actions at the right edge of the section row. A downward chevron means **Add after** and inserts a section of the same kind immediately after that row under the same parent. A plus sign means **Add inside** and appends the next kind as a direct child. Give both buttons localized tooltips and accessible names, and keep the existing context-menu actions available.
 - For example, on **Chapter 45**, the chevron inserts a new chapter between it and the next chapter in the same part. Chapter numbers update according to the book’s numbering rules. The plus sign adds a scene inside Chapter 45 and expands the chapter so the scene is visible. A scene row offers only **Add after**, since there is no lower section kind.
-- Reuse the existing section creation commands, including their inline naming flow. Keep the left-side expand/collapse control distinct from the right-side **Add after** action, and keep the word count and warning badges readable when the buttons appear.
+- Reuse the existing section creation commands. Keep the left-side expand/collapse control distinct from the right-side **Add after** action, and keep the word count and warning badges readable when the buttons appear.
+
+### Name new sections and rename existing sections
+
+- After creating a volume, part, chapter, or scene, select and reveal the new row, opening its ancestors and scrolling it into view as needed. Enter inline title editing automatically from every sidebar creation action, including adding at the root, **Add after**, and **Add inside**. Focus the title input, select any editable default title, and put the caret in an empty title field so the writer can type immediately. The section number stays computed separately.
+- Make double-click, `F2`, and the **Rename** menu action reliably focus the inline field and select the existing title. **Enter** saves the new title and **Escape** cancels the edit. For a newly created section, canceling leaves the section in place with its default display title. Respect Chinese input composition so confirming a character does not submit the title early. Report a failed save and retain the typed title for retry.
 
 ### Done when
 
 - [ ] Category navigation works with the mouse and keyboard, shows one panel at a time, and preserves an unsaved backup form when switching away and back. Check that export, verification, and hot restore are still reachable in **Backups**.
 - [ ] Switching the interface font updates app text immediately, survives a reload, and can be reset. Verify both interface languages and confirm that the manuscript body keeps its per-book font.
+- [ ] **Light** and **Dark** apply immediately and survive a reload. **System** updates when the operating system changes appearance while the app is open. Verify the library, Settings, and workspace, including that an existing book keeps its editor theme and background.
+- [ ] Extend the display settings regression tests to cover the reported background failures. Verify color and image together, opacity, replacing and removing an image, reload, focus mode, and recovery from a failed save. Verify cold backup restore preserves the settings and resolves the background image in the restored book.
 - [ ] E2E covers inserting a chapter immediately after an existing chapter and adding a scene inside a collapsed chapter. Verify the new section’s parent, order, and visibility, then reload to confirm the changes persist. Verify keyboard access and that scene rows omit **Add inside**.
+- [ ] E2E uses keyboard input immediately after section creation, without clicking the title field first, then saves and verifies the title after reload. Cover root, sibling, and child creation, including a row that requires scrolling. Verify rename, cancel, and save-failure recovery, and manually check Simplified Chinese input composition.
 - [ ] Typecheck, lint, unit/API tests, and serialized E2E tests pass with temporary data. Update the PRD, architecture, and user guide to reflect the implemented behavior, and complete the user’s manual check before marking M14 accepted.
 
 ## Later (not scheduled)
