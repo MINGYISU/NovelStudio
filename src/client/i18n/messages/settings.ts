@@ -4,7 +4,7 @@ export const en = {
 
   'settings.cold.title': 'Cold backup',
   'settings.cold.intro':
-    'A folder of plain text and JSON files for each book that can be read without NovelStudio. Choose a folder on another disk or in a synced folder (iCloud Drive, Dropbox). It cannot be inside the NovelStudio data or source folders.',
+    'A folder of plain text and JSON files for each book that can be read without NovelStudio. Choose a folder on another disk or in a synced folder (iCloud Drive, Dropbox). It cannot be inside the NovelStudio data or source folders. A backup is a full copy of your project, private passage notes included and not encrypted: it is not a copy to give to readers.',
   'settings.cold.folderLabel': 'Cold backup folder (absolute path)',
   'settings.cold.folderPlaceholder': '/Volumes/Backup/NovelStudio Cold Backups',
   'settings.cold.validate': 'Validate',
@@ -38,7 +38,7 @@ export const en = {
   'settings.export.titleBook': 'Export “{title}”',
   'settings.export.titleAll': 'Export all books',
   'settings.export.description':
-    'Writes a cold backup folder of plain text and JSON files (with a SHA256SUMS list) that can be read without NovelStudio, then verifies it.',
+    'Writes a cold backup folder of plain text and JSON files (with a SHA256SUMS list) that can be read without NovelStudio, then verifies it. It is a full copy of your project, private passage notes included, not a copy for readers.',
   'settings.export.savedLocation': 'Saved location:',
   'settings.export.notSet': 'not set',
   'settings.export.otherFolder': 'Another folder, just this once',
@@ -134,7 +134,7 @@ export const zh: Record<keyof typeof en, string> = {
 
   'settings.cold.title': '冷备份',
   'settings.cold.intro':
-    '每部作品一个由纯文本和 JSON 文件组成的文件夹，无需 NovelStudio 也能读取。请选择另一块磁盘或同步文件夹（iCloud 云盘、Dropbox）中的文件夹，不能位于 NovelStudio 的数据文件夹或源码文件夹内。',
+    '每部作品一个由纯文本和 JSON 文件组成的文件夹，无需 NovelStudio 也能读取。请选择另一块磁盘或同步文件夹（iCloud 云盘、Dropbox）中的文件夹，不能位于 NovelStudio 的数据文件夹或源码文件夹内。备份是你的作品工程的完整副本，包含未加密的私人文本批注，请勿当作给读者的版本分享。',
   'settings.cold.folderLabel': '冷备份文件夹（绝对路径）',
   'settings.cold.folderPlaceholder': '/Volumes/Backup/NovelStudio Cold Backups',
   'settings.cold.validate': '验证',
@@ -167,7 +167,7 @@ export const zh: Record<keyof typeof en, string> = {
   'settings.export.titleBook': '导出《{title}》',
   'settings.export.titleAll': '导出全部作品',
   'settings.export.description':
-    '写入一个冷备份文件夹（纯文本和 JSON 文件，附带 SHA256SUMS 校验列表），无需 NovelStudio 也能读取，并随后进行验证。',
+    '写入一个冷备份文件夹（纯文本和 JSON 文件，附带 SHA256SUMS 校验列表），无需 NovelStudio 也能读取，并随后进行验证。它是作品工程的完整副本，包含私人文本批注，不是给读者的版本。',
   'settings.export.savedLocation': '已保存的位置：',
   'settings.export.notSet': '未设置',
   'settings.export.otherFolder': '使用其他文件夹（仅此一次）',

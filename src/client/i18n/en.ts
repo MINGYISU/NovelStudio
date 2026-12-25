@@ -5,6 +5,7 @@ import { en as foreshadow } from './messages/foreshadow.ts';
 import { en as images } from './messages/images.ts';
 import { en as library } from './messages/library.ts';
 import { en as maps } from './messages/maps.ts';
+import { en as notes } from './messages/notes.ts';
 import { en as settings } from './messages/settings.ts';
 import { en as workspace } from './messages/workspace.ts';
 
@@ -19,6 +20,7 @@ export const en = {
   ...maps,
   ...foreshadow,
   ...images,
+  ...notes,
 } as const;
 
 export type MessageKey = keyof typeof en;

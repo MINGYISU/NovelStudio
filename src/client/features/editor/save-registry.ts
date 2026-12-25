@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { httpSaveTransport } from '../../api/content.ts';
 import { mapSavers } from '../maps/map-saver.ts';
+import { hasNoteDrafts } from '../notes/note-drafts.ts';
 import {
   SaverRegistry,
   type OverallStatus,
@@ -27,7 +28,7 @@ if (typeof document !== 'undefined') {
   window.addEventListener('pagehide', () => void saverRegistry.flushAll({ keepalive: true }));
   // ED-12: closing or leaving the page while anything is unsaved, saving or failed asks first.
   window.addEventListener('beforeunload', (event) => {
-    if (!hasUnsavedWork(saverRegistry.all(), mapSavers())) return;
+    if (!hasUnsavedWork(saverRegistry.all(), mapSavers(), hasNoteDrafts())) return;
     event.preventDefault();
     // Older Chromium versions still need returnValue set to show the prompt.
     event.returnValue = true;

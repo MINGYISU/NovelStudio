@@ -8,6 +8,7 @@ import {
   indexPagePath,
   mapFilePath,
   MAX_PARTS,
+  NOTES_PATH,
   SNAPSHOTS_PATH,
   sectionFilePath,
   type Collection,
@@ -22,6 +23,7 @@ import {
   imageIndexPageSchema,
   mapFileSchema,
   mapIndexPageSchema,
+  noteRecordSchema,
   sectionFileSchema,
   sectionIndexPageSchema,
   snapshotRecordSchema,
@@ -244,6 +246,7 @@ async function readRestoreDoc(reader: FolderReader): Promise<RestoreDoc> {
       foreshadowRecordSchema,
     ),
     assets: images.map((entry) => imageAsset(reader, entry)),
+    notes: files.notes ? await recordsOf(reader, NOTES_PATH, files.notes, noteRecordSchema) : [],
     snapshots: files.snapshots
       ? await recordsOf(reader, SNAPSHOTS_PATH, files.snapshots, snapshotRecordSchema)
       : null,

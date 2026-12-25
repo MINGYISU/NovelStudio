@@ -6,6 +6,7 @@ import { zh as foreshadow } from './messages/foreshadow.ts';
 import { zh as images } from './messages/images.ts';
 import { zh as library } from './messages/library.ts';
 import { zh as maps } from './messages/maps.ts';
+import { zh as notes } from './messages/notes.ts';
 import { zh as settings } from './messages/settings.ts';
 import { zh as workspace } from './messages/workspace.ts';
 
@@ -20,4 +21,5 @@ export const zhCN: Record<MessageKey, string> = {
   ...maps,
   ...foreshadow,
   ...images,
+  ...notes,
 };

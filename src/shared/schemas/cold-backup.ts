@@ -21,6 +21,8 @@ export const statsSchema = z.object({
   occurrences: z.number().int().nonnegative(),
   assets: z.number().int().nonnegative(),
   snapshots: z.number().int().nonnegative(),
+  /** Passage notes (M13); absent when the book has none. */
+  notes: z.number().int().nonnegative().optional(),
 });
 export type ColdBackupStats = z.infer<typeof statsSchema>;
 
@@ -165,6 +167,30 @@ export const coldAssetSchema = z.object({
 });
 export type ColdAsset = z.infer<typeof coldAssetSchema>;
 
+/** A private passage note with its history (M13). Only the v2 folder format carries notes. */
+export const coldNoteSchema = z.object({
+  id,
+  nodeId: id,
+  body: z.string(),
+  excerpt: z.string(),
+  rev: z.number().int().nonnegative(),
+  anchorState: z.enum(['present', 'missing']),
+  createdAt: timestamp,
+  updatedAt: timestamp,
+  deletedAt: timestamp.nullable(),
+  /** Earlier states, newest first. */
+  history: z.array(
+    z.object({
+      id,
+      body: z.string(),
+      excerpt: z.string(),
+      deleted: z.boolean(),
+      createdAt: timestamp,
+    }),
+  ),
+});
+export type ColdNote = z.infer<typeof coldNoteSchema>;
+
 export const coldSnapshotSchema = z.object({
   id,
   nodeId: id,
@@ -172,6 +198,8 @@ export const coldSnapshotSchema = z.object({
   wordCount: z.number().int().nonnegative(),
   reason: snapshotReasonSchema,
   createdAt: timestamp,
+  /** The notes anchored in this version's text, as they were then (M13); absent when there were none. */
+  notes: z.array(z.object({ noteId: id, body: z.string(), excerpt: z.string() })).optional(),
 });
 export type ColdSnapshot = z.infer<typeof coldSnapshotSchema>;
 

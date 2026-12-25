@@ -15,6 +15,9 @@ import {
   History,
   ImagePlus,
   Italic,
+  MessageSquare,
+  MessageSquareOff,
+  MessageSquarePlus,
   Minus,
   Quote,
   Redo2,
@@ -84,6 +87,10 @@ interface ToolbarProps {
   onMarkAnchor: (role: OccurrenceRole) => void;
   showAnchors: boolean;
   onToggleAnchors: () => void;
+  /** NOTE-01: write a private note on the selection. */
+  onAddNote: () => void;
+  showNotes: boolean;
+  onToggleNotes: () => void;
 }
 
 /** ED-02 formatting toolbar. Nothing here can produce formatting the schema does not allow. */
@@ -97,6 +104,9 @@ export function Toolbar({
   onMarkAnchor,
   showAnchors,
   onToggleAnchors,
+  onAddNote,
+  showNotes,
+  onToggleNotes,
 }: ToolbarProps) {
   const t = useT();
   const s = useEditorState({
@@ -301,6 +311,18 @@ export function Toolbar({
         icon={showAnchors ? Eye : EyeOff}
         active={showAnchors}
         onClick={onToggleAnchors}
+      />
+      <Tool
+        label={t('notes.add')}
+        icon={MessageSquarePlus}
+        disabled={!editable || !s.hasSelection}
+        onClick={onAddNote}
+      />
+      <Tool
+        label={t(showNotes ? 'notes.hideMarkers' : 'notes.showMarkers')}
+        icon={showNotes ? MessageSquare : MessageSquareOff}
+        active={showNotes}
+        onClick={onToggleNotes}
       />
       <span className={styles.spacer} />
       <Tool label={t('editor.toolbar.find')} icon={Search} onClick={onFind} />

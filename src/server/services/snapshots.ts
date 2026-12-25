@@ -1,8 +1,9 @@
 import crypto from 'node:crypto';
+import { extractNoteIds, stripNotes } from '../../shared/author-notes.ts';
 import { extractAnchorIds } from '../../shared/foreshadow-anchors.ts';
 import { docToPlainText } from '../../shared/prosemirror-text.ts';
 import { normalizeContent } from '../../shared/content-normalize.ts';
-import { contentSchema } from '../../shared/schemas/content.ts';
+import { contentSchema, type ContentDoc } from '../../shared/schemas/content.ts';
 import type { NodeContent } from '../../shared/schemas/node.ts';
 import {
   SNAPSHOT_INTERVAL_MS,
@@ -21,6 +22,15 @@ import {
 } from '../repos/nodes.ts';
 import { syncAnchors } from '../repos/foreshadows.ts';
 import {
+  captureSnapshotNotes,
+  getNote,
+  insertNoteRevision,
+  listSnapshotNotes,
+  pruneNoteRevisions,
+  syncNoteAnchors,
+  updateNote,
+} from '../repos/notes.ts';
+import {
   getSnapshot,
   insertSnapshot,
   listSnapshots,
@@ -38,6 +48,14 @@ function plainTextOf(content: string): string {
     return parsed.success ? docToPlainText(parsed.data) : '';
   } catch {
     return '';
+  }
+}
+
+function noteIdsOf(content: string): Set<string> {
+  try {
+    return extractNoteIds(JSON.parse(content) as ContentDoc);
+  } catch {
+    return new Set();
   }
 }
 
@@ -117,6 +135,7 @@ export class SnapshotService {
         throw new ApiError(409, 'SNAPSHOT_INVALID', 'This snapshot cannot be restored.');
       }
       this.insert(current, 'before-restore', now);
+      doc = this.restoreNotes(snapshot.id, current, doc, now.toISOString());
       const plainText = docToPlainText(doc);
       const saved = writeNodeContent(
         this.db,
@@ -127,6 +146,7 @@ export class SnapshotService {
       );
       if (!saved) throw new ApiError(409, 'STALE_REVISION', 'The section changed. Try again.');
       syncAnchors(this.db, current.bookId, current.id, extractAnchorIds(doc));
+      syncNoteAnchors(this.db, current.id, extractNoteIds(doc));
       touchBook(this.db, current.bookId, now.toISOString());
       return {
         id: current.id,
@@ -145,15 +165,59 @@ export class SnapshotService {
     return node;
   }
 
+  /**
+   * Brings back the notes the snapshot held, keeping each current state in the note's history. A
+   * note whose passage has since moved to another section stays there, and its mark is left out of
+   * the restored text. A snapshot without note records changes no note.
+   */
+  private restoreNotes(
+    snapshotId: string,
+    current: NodeContentRow,
+    doc: ContentDoc,
+    now: string,
+  ): ContentDoc {
+    const elsewhere = new Set<string>();
+    for (const record of listSnapshotNotes(this.db, snapshotId)) {
+      const note = getNote(this.db, record.noteId);
+      if (!note) continue;
+      if (note.nodeId !== current.id && note.anchorState === 'present') {
+        elsewhere.add(note.id);
+        continue;
+      }
+      if (note.body === record.body && note.deletedAt === null && note.nodeId === current.id)
+        continue;
+      insertNoteRevision(this.db, note.id, {
+        id: crypto.randomUUID(),
+        body: note.body,
+        excerpt: note.excerpt,
+        deleted: note.deletedAt !== null,
+        createdAt: now,
+      });
+      pruneNoteRevisions(this.db, note.id);
+      updateNote(this.db, {
+        ...note,
+        nodeId: current.id,
+        body: record.body,
+        excerpt: record.excerpt,
+        rev: note.rev + 1,
+        updatedAt: now,
+        deletedAt: null,
+      });
+    }
+    return elsewhere.size > 0 ? stripNotes(doc, elsewhere) : doc;
+  }
+
   private insert(row: NodeContentRow, reason: SnapshotReason, now: Date): void {
+    const id = crypto.randomUUID();
     insertSnapshot(this.db, {
-      id: crypto.randomUUID(),
+      id,
       nodeId: row.id,
       content: row.content,
       wordCount: row.wordCount,
       reason,
       createdAt: now.toISOString(),
     });
+    captureSnapshotNotes(this.db, id, row.id, noteIdsOf(row.content));
     pruneSnapshots(this.db, row.id, SNAPSHOTS_PER_NODE);
   }
 

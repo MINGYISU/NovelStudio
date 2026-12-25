@@ -15,6 +15,7 @@ import {
   codexSchema,
   coldBookSchema,
   coldForeshadowSchema,
+  coldNoteSchema,
   coldSnapshotSchema,
   statsSchema,
 } from './cold-backup.ts';
@@ -72,6 +73,11 @@ export const manifestSchema = z.object({
     snapshots: fileInfoSchema.nullable(),
     /** `null` when the export noticed no problems; otherwise `warnings.jsonl`, one string per line. */
     warnings: fileInfoSchema.nullable(),
+    /**
+     * `notes.jsonl` (M13). The key is left out when the book has no passage notes, so such a backup
+     * is exactly what an earlier version wrote and can read.
+     */
+    notes: fileInfoSchema.optional(),
     /** Number of `SHA256SUMS` pages: a deleted page is detected by this count. */
     inventoryPages: z.number().int().min(1).max(MAX_PARTS),
   }),
@@ -225,6 +231,7 @@ export const entryRecordSchema = codexSchema.shape.entries.element;
 export const foreshadowRecordSchema = coldForeshadowSchema;
 export const snapshotRecordSchema = coldSnapshotSchema;
 export const warningRecordSchema = z.string();
+export const noteRecordSchema = coldNoteSchema;
 /** A map node or edge exactly as stored in the map's data; checked by the map repair rules on restore. */
 export const mapPartRecordSchema = z.record(z.string(), z.unknown());
 

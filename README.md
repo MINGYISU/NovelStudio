@@ -38,6 +38,7 @@ It exists for one reason: **reordering a long manuscript should be effortless an
 | **Editor** | Clean rich text with just the formatting a novel needs, ~1 s autosave, section snapshots, find and replace across the whole book, focus mode, and per-book display settings (fonts, themes, indent, width). |
 | **Illustrations** | Images between paragraphs and a header image per section, always on a line of their own so they can never break your layout. |
 | **Story maps** | Node-and-edge diagrams for plot, timelines and character arcs, with auto-layout and links to chapters and characters. |
+| **Passage notes** | Private notes on selected words, with history. They move with cut and paste and stay out of exports and the clipboard. |
 | **Foreshadowing** | Track setups, hints and payoffs per thread, see them in a chapter-by-chapter matrix, get warnings when a reorder breaks the order, and anchor clues to the exact words. |
 | **Codex** | Character cards and worldbuilding entries with custom fields and one search across everything. |
 | **Import / export** | Import `.txt` or `.md` (UTF-8 or GB18030) with a preview first; export Markdown or plain text. |
@@ -90,19 +91,30 @@ Data safety beats speed and features here. Four layers stand between you and a l
 | **1. Autosave** | Saves about a second after you stop typing, and at once when you switch sections or leave the page | Closing the tab, crashes |
 | **2. Snapshots** | Earlier versions of every section (newest 50 kept), taken while you edit and before any replace or restore | "I deleted a paragraph yesterday" |
 | **3. Hot backups** | A full database copy on every start and hourly after changes (newest 20 kept). Restore from **Settings → Automatic database backups**; it applies on the next start and the replaced database is kept | A bad migration, corrupted rows |
-| **4. Cold backup** | One human-readable `.novelstudio.json` file per book plus a SHA-256 checksum, written to a folder you choose | A lost database or data folder, or the app itself breaking |
+| **4. Cold backup** | One human-readable folder per book and export (JSON, plain text, ordinary image files, SHA-256 checksums), written to a folder you choose | A lost database or data folder, or the app itself breaking |
 
 Set the cold backup folder in **Settings**, then export from a book card's menu, the workspace menu, or **Export all books**. Restore from the Library with **New → Import cold backup**. Details are in [docs/COLD_BACKUP_FORMAT.md](docs/COLD_BACKUP_FORMAT.md).
 
-You can check and use a backup without the app:
+You can check and use a backup without the app. A backup is a folder ending in `.novelstudio`:
 
 ```sh
-shasum -a 256 -c <file>.novelstudio.json.sha256   # verify the checksum
-npm run verify:cold -- <file>                     # verify with the app's own checks
 npm run backup:cold -- --out <folder>             # export all books from the command line
-npm run restore:cold -- <file>                    # restore as a new book, no UI needed
-jq -r '.manuscript[] | recurse(.children[]) | "\n\n## " + .displayTitle + "\n\n" + .plainText' <file> > manuscript.txt
+npm run verify:cold -- <backup folder>            # verify with the app's own checks
+npm run restore:cold -- <backup folder>           # restore as a new book, no UI needed
 ```
+
+With only a shell and `jq`, run these inside the backup folder. Write output outside it, because an extra file inside makes the backup fail verification.
+
+```sh
+cat SHA256SUMS* | shasum -a 256 -c                # check that nothing is missing or changed
+jq -rs 'sort_by(.page) | .[].entries[] | "\(.dir)\t\(.displayTitle)"' manuscript/index*.json |
+  while IFS=$'\t' read -r dir title; do
+    printf '\n\n## %s\n\n' "$title"
+    cat manuscript/"$dir"/text.txt*
+  done > ~/manuscript.txt
+```
+
+Backups made by earlier versions are single `.novelstudio.json` files. `verify:cold` and `restore:cold` accept them too; see sections 1–8 of the format document.
 
 The CLI scripts use `./.data-dev` unless `NOVEL_DATA_DIR` is set. For your real data, run them with `NODE_ENV=production`, for example `NODE_ENV=production npm run backup:cold`.
 

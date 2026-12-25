@@ -8,6 +8,7 @@ import {
   CODEX_CATEGORIES_PATH,
   CODEX_ENTRIES_PATH,
   COLD_BACKUP_V2_README,
+  COLD_BACKUP_V2_README_NOTES,
   COLD_BACKUP_V2_VERSION,
   DEFAULT_V2_LIMITS,
   entryDirName,
@@ -19,6 +20,7 @@ import {
   limitsProblem,
   MANIFEST_PATH,
   mapFilePath,
+  NOTES_PATH,
   paginateInventory,
   partialFolderName,
   README_PATH,
@@ -42,6 +44,7 @@ import {
   foreshadowRecordSchema,
   mapFileSchema,
   mapPartRecordSchema,
+  noteRecordSchema,
   sectionFileSchema,
   snapshotRecordSchema,
   type FileInfo,
@@ -66,6 +69,7 @@ import {
 import { getEntry, listCategories } from '../repos/codex.ts';
 import { getThread } from '../repos/foreshadows.ts';
 import { getMap, getMapRawData } from '../repos/maps.ts';
+import { getNote, listBookNoteIds, listNoteRevisions, listSnapshotNotes } from '../repos/notes.ts';
 import { getSnapshot } from '../repos/snapshots.ts';
 import { assetFilePath } from './assets.ts';
 import { beginBookExport } from './book-export-lock.ts';
@@ -251,7 +255,12 @@ export async function exportBookV2(
       snapshots: 0,
     };
 
-    await w.writeSmall(README_PATH, `${COLD_BACKUP_V2_README}\n`);
+    const noteIds = listBookNoteIds(db, bookId);
+    const readme =
+      noteIds.length > 0
+        ? `${COLD_BACKUP_V2_README}\n${COLD_BACKUP_V2_README_NOTES}`
+        : COLD_BACKUP_V2_README;
+    await w.writeSmall(README_PATH, `${readme}\n`);
     const bookInfo = await w.writeSmall(
       BOOK_PATH,
       prettyJson(
@@ -506,6 +515,35 @@ export async function exportBookV2(
     }
     const foreshadows = await threadFile.close();
 
+    // Passage notes with their histories, one note at a time.
+    let notesInfo: FileInfo | null = null;
+    if (noteIds.length > 0) {
+      const noteFile = new JsonlWriter(w, NOTES_PATH);
+      for (const id of noteIds) {
+        const n = getNote(db, id);
+        if (!n) throw new ExportInternalError(`Note ${id} disappeared from the snapshot.`);
+        await noteFile.append(
+          checked(
+            noteRecordSchema,
+            {
+              id: n.id,
+              nodeId: n.nodeId,
+              body: n.body,
+              excerpt: n.excerpt,
+              rev: n.rev,
+              anchorState: n.anchorState,
+              createdAt: n.createdAt,
+              updatedAt: n.updatedAt,
+              deletedAt: n.deletedAt,
+              history: listNoteRevisions(db, id),
+            },
+            `note ${id}`,
+          ),
+        );
+      }
+      notesInfo = await noteFile.close();
+    }
+
     // Snapshots (optional).
     let snapshotsInfo: FileInfo | null = null;
     if (includeSnapshots) {
@@ -513,6 +551,7 @@ export async function exportBookV2(
       for (const id of listBookSnapshotIds(db, bookId)) {
         const s = getSnapshot(db, id);
         if (!s) throw new ExportInternalError(`Snapshot ${id} disappeared from the snapshot.`);
+        const notes = listSnapshotNotes(db, id);
         await snapshotFile.append(
           checked(
             snapshotRecordSchema,
@@ -523,6 +562,7 @@ export async function exportBookV2(
               wordCount: s.wordCount,
               reason: s.reason,
               createdAt: s.createdAt,
+              ...(notes.length > 0 ? { notes } : {}),
             },
             `snapshot ${s.id}`,
           ),
@@ -592,6 +632,9 @@ export async function exportBookV2(
       );
     }
 
+    // Last, so a book without notes has exactly the counts an earlier version wrote.
+    if (notesInfo) stats.notes = noteIds.length;
+
     // Warnings, then the indexes, which need every size.
     let warningsInfo: FileInfo | null = null;
     if (warnings.length > 0) {
@@ -617,6 +660,7 @@ export async function exportBookV2(
       foreshadows,
       snapshots: snapshotsInfo,
       warnings: warningsInfo,
+      ...(notesInfo ? { notes: notesInfo } : {}),
     };
 
     // The manifest names the number of checksum pages and the checksum pages list the manifest, so

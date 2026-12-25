@@ -21,6 +21,7 @@ This guide uses a made-up novel, **The Lantern Road**. The screenshots show the 
 - [Make writing comfortable](#make-writing-comfortable)
 - [Add pictures](#add-pictures)
 - [Find words and make revisions](#find-words-and-make-revisions)
+- [Write private notes on a passage](#write-private-notes-on-a-passage)
 - [Keep character and world notes](#keep-character-and-world-notes)
 - [Plan with story maps](#plan-with-story-maps)
 - [Track clues and payoffs](#track-clues-and-payoffs)
@@ -280,6 +281,24 @@ An earlier version of every affected section is saved in **Snapshots** before re
 
 A phrase split across different formatting—for example, a name with only half of it bold—may not appear in book-wide search. Try a shorter search if an expected result is missing.
 
+## Write private notes on a passage
+
+A passage note is a thought for yourself, attached to some words in the text. It does not need a foreshadow thread and never appears in your exported manuscript.
+
+1. Select the words.
+2. Click **Add note** in the editor toolbar.
+3. Type the note and click **Save**.
+
+The words get a dotted underline, and the note appears under **Passage notes** in the right panel. Click the quoted words there to jump to the passage. The speech-bubble button next to **Add note** hides or shows the underlines without removing any note. **Edit** changes a note, **History** brings back one of its last 20 earlier versions, and **Delete** moves it to **Deleted notes**, from where History can bring it back.
+
+If you remove the words, the note is kept under **Passage removed** with a quote of the original. Select new words and click **Reattach to selection**.
+
+**Cut** and paste moves a note with its words, also into another chapter of the same book. **Copy** and paste carries only the words, and so does duplicating a chapter, pasting into another book or pasting into another app. After undoing across chapters, or if a move cannot be saved, a note may show as removed from its passage; reattach it.
+
+If a note cannot be saved, your text stays in the box: click **Copy draft** to keep a copy elsewhere.
+
+Notes are included in cold backups and snapshots, unencrypted. Give readers an exported manuscript, never a backup.
+
 ## Keep character and world notes
 
 **Codex** is your story notebook. Use **Characters** for people, **Locations** for places, and the other categories for your setting’s history, organizations, creatures, and rules.
@@ -424,13 +443,13 @@ Files must be no larger than 25 MB. Word documents (`.docx`), PDFs, and EPUB fil
 
 **Plain text** is useful when you need the words without formatting. **Markdown** retains supported formatting as text notation and is useful in apps that read Markdown.
 
-Both exports follow the current reading order and include section headings. Each picture becomes a line such as `[Image: caption]`, or `[Image]` without a caption; header images are left out. Trashed sections are left out. Planning notes, maps, and character cards are not included in a manuscript export. For those, make a **cold backup** as described below.
+Both exports follow the current reading order and include section headings. Each picture becomes a line such as `[Image: caption]`, or `[Image]` without a caption; header images are left out. Trashed sections are left out. Passage notes, planning notes, maps, and character cards are not included in a manuscript export. For those, make a **cold backup** as described below.
 
 If an export warns that some text has not saved, choose **Cancel**, preserve the unsaved text, and resolve the save problem first. **Export anyway** may leave your latest changes out of the file.
 
 ## Keep a separate backup
 
-Autosave keeps your working copy up to date. A **cold backup** is a separate **folder** containing a whole book, including its manuscript, trashed sections, character notes, maps, clues, and pictures. The text is in ordinary text and JSON files and the pictures are ordinary picture files, so you can read the book even without NovelStudio (the folder’s `README.txt` explains how). You can use it to bring the book back later.
+Autosave keeps your working copy up to date. A **cold backup** is a separate **folder** containing a whole book, including its manuscript, trashed sections, private passage notes, character notes, maps, clues, and pictures. The text is in ordinary text and JSON files and the pictures are ordinary picture files, so you can read the book even without NovelStudio (the folder’s `README.txt` explains how). You can use it to bring the book back later.
 
 There is no limit on how many pictures a book can have: very large files are split into parts automatically. Backups made by earlier versions of NovelStudio are single `.novelstudio.json` files; they still work for importing and checking.
 

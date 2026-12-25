@@ -28,6 +28,8 @@ function tableNames(db: Database.Database): string[] {
 
 const ALL_TABLES = [
   'assets',
+  'author_note_revisions',
+  'author_notes',
   'books',
   'codex_categories',
   'codex_entries',
@@ -35,6 +37,7 @@ const ALL_TABLES = [
   'foreshadows',
   'maps',
   'nodes',
+  'snapshot_notes',
   'snapshots',
 ];
 
@@ -91,6 +94,31 @@ describe('migrate', () => {
     db.prepare("DELETE FROM books WHERE id = 'b1'").run();
     db.prepare('DELETE FROM codex_categories').run();
     expect(db.prepare('SELECT COUNT(*) AS n FROM maps').get()).toEqual({ n: 0 });
+    db.close();
+  });
+
+  it('006 adds the note tables to a version-5 database without touching existing rows', () => {
+    const db = openDatabase(path.join(tmp, 'novelstudio.db'));
+    migrate(db, { migrations: loadMigrations().slice(0, 5) });
+    db.prepare(
+      "INSERT INTO books (id, title, created_at, updated_at) VALUES ('b1', 'Keep me', 'x', 'x')",
+    ).run();
+    db.prepare(
+      `INSERT INTO nodes (id, book_id, kind, position, content, created_at, updated_at)
+       VALUES ('n1', 'b1', 'chapter', 0, '{"type":"doc","content":[]}', 'x', 'x')`,
+    ).run();
+    const before = db.prepare('SELECT * FROM nodes').all();
+    expect(tableNames(db)).not.toContain('author_notes');
+
+    expect(migrate(db)).toEqual({ from: 5, to: loadMigrations().length });
+    expect(tableNames(db)).toEqual(ALL_TABLES);
+    expect(db.prepare('SELECT * FROM nodes').all()).toEqual(before);
+    db.prepare(
+      `INSERT INTO author_notes (id, book_id, node_id, body, anchor_state, created_at, updated_at)
+       VALUES ('a1', 'b1', 'n1', 'note', 'present', 'x', 'x')`,
+    ).run();
+    db.prepare("DELETE FROM books WHERE id = 'b1'").run();
+    expect(db.prepare('SELECT COUNT(*) AS n FROM author_notes').get()).toEqual({ n: 0 });
     db.close();
   });
 

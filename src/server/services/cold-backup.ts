@@ -16,8 +16,10 @@ import {
   COLD_BACKUP_README,
   computeStats,
 } from '../../shared/cold-backup.ts';
+import { NOTE_MARK, stripNotes } from '../../shared/author-notes.ts';
 import { formatBytes } from '../../shared/image-sizing.ts';
 import { computeDisplayTitles, UNTITLED } from '../../shared/numbering.ts';
+import type { ContentDoc } from '../../shared/schemas/content.ts';
 import type { AutoDailyLast } from '../../shared/schemas/config.ts';
 import type {
   ColdBackupSettings,
@@ -106,6 +108,16 @@ export interface ExportResultV1 {
 const sha256Hex = (data: Uint8Array | string): string =>
   crypto.createHash('sha256').update(data).digest('hex');
 
+/** The v1 format has no notes, so its (deprecated) writer leaves their marks out of the text. */
+function withoutNotes(content: Record<string, unknown> | null): Record<string, unknown> | null {
+  if (content === null || !JSON.stringify(content).includes(NOTE_MARK)) return content;
+  try {
+    return stripNotes(content as unknown as ContentDoc) as unknown as Record<string, unknown>;
+  } catch {
+    return content;
+  }
+}
+
 const byPositionThenId = (a: FullNodeRow, b: FullNodeRow): number =>
   a.position - b.position || a.id.localeCompare(b.id);
 
@@ -164,7 +176,7 @@ export function buildColdBackup(
   let placed = 0;
   const toSection = (node: FullNodeRow): ColdSection => {
     placed += 1;
-    const content = parseJsonObject(node.content);
+    const content = withoutNotes(parseJsonObject(node.content));
     if (content === null) {
       warnings.push(`Section ${node.id}: its formatted text could not be read; plainText is kept.`);
     }
@@ -235,7 +247,7 @@ export function buildColdBackup(
     loaded.snapshots?.map((s) => ({
       id: s.id,
       nodeId: s.nodeId,
-      content: parseJsonObject(s.content),
+      content: withoutNotes(parseJsonObject(s.content)),
       wordCount: s.wordCount,
       reason: s.reason,
       createdAt: s.createdAt,

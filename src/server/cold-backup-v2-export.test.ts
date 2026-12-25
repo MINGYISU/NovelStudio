@@ -270,7 +270,20 @@ describe('exporting a restored book writes the golden folders', () => {
     const actual = readTree(result.folder);
     const golden = readTree(path.join(GOLDEN, 'ordinary', FOLDER));
     expect([...actual.keys()].sort()).toEqual([...golden.keys()].sort());
-    for (const [file, bytes] of golden) expect(actual.get(file)!.equals(bytes), file).toBe(true);
+    // The fixtures are frozen at schema 5. The manifest names the current schema (and so does its
+    // checksum line), so compare those two with the number put back.
+    const manifestLine = /^[0-9a-f]{64} {2}manifest\.json$/m;
+    const atSchema5 = (file: string, bytes: Buffer): Buffer => {
+      if (file === 'manifest.json')
+        return Buffer.from(
+          bytes.toString('utf8').replace(/"dbSchemaVersion": \d+/, '"dbSchemaVersion": 5'),
+        );
+      if (file === 'SHA256SUMS')
+        return Buffer.from(bytes.toString('utf8').replace(manifestLine, 'manifest'));
+      return bytes;
+    };
+    for (const [file, bytes] of golden)
+      expect(atSchema5(file, actual.get(file)!).equals(atSchema5(file, bytes)), file).toBe(true);
     expect(result.stats).toMatchObject({
       sections: 5,
       trashedSections: 3,

@@ -2,8 +2,6 @@
 
 export const MAX_IMAGE_EDGE = 2400;
 export const MAX_IMAGE_BYTES = 1.5 * 1024 * 1024;
-/** The insert dialog warns when a book's images pass this total (IMG-14). */
-export const IMAGE_TOTAL_WARN_BYTES = 200 * 1024 * 1024;
 
 export interface ImageFacts {
   width: number;

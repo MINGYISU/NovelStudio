@@ -1,3 +1,4 @@
+import { extractNoteIds } from '../../shared/author-notes.ts';
 import { extractAnchorIds } from '../../shared/foreshadow-anchors.ts';
 import { docToPlainText, findInDoc, replaceInDoc } from '../../shared/prosemirror-text.ts';
 import { normalizeContent } from '../../shared/content-normalize.ts';
@@ -12,6 +13,7 @@ import { countWords } from '../../shared/wordcount.ts';
 import type { Db } from '../db/connection.ts';
 import { ApiError } from '../errors.ts';
 import { syncAnchors } from '../repos/foreshadows.ts';
+import { syncNoteAnchors } from '../repos/notes.ts';
 import {
   listLiveContentRows,
   touchBook,
@@ -107,6 +109,7 @@ export class SearchReplaceService {
           throw new ApiError(409, 'STALE_REVISION', 'A section changed meanwhile. Try again.');
         }
         syncAnchors(this.db, bookId, row.id, extractAnchorIds(checked.data));
+        syncNoteAnchors(this.db, row.id, extractNoteIds(checked.data));
         sections.push({ nodeId: row.id, count, rev: row.rev + 1, wordCount });
         replaced += count;
       }

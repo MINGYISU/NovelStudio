@@ -5,6 +5,7 @@ import * as foreshadow from './messages/foreshadow.ts';
 import * as images from './messages/images.ts';
 import * as library from './messages/library.ts';
 import * as maps from './messages/maps.ts';
+import * as notes from './messages/notes.ts';
 import * as settings from './messages/settings.ts';
 import * as workspace from './messages/workspace.ts';
 
@@ -19,4 +20,5 @@ export const MESSAGE_AREAS = {
   maps,
   foreshadow,
   images,
+  notes,
 };

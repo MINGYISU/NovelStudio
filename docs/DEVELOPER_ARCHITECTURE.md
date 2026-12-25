@@ -100,7 +100,7 @@ This drives the whole client save design ([ARCHITECTURE §8](./ARCHITECTURE.md))
 
 Maps use the same pattern with `MapSaver` ([map-saver.ts](../src/client/features/maps/map-saver.ts), 800 ms debounce) but **without** a revision check: the last writer wins. Codex entries are the exception; see [Known sharp edges](#6-known-sharp-edges).
 
-The server repeats every safety check rather than trusting the editor: it normalizes content (nested blockquotes are flattened by [content-normalize.ts](../src/shared/content-normalize.ts)), validates it against the content allow-list, and writes the text, derived `plain_text`/`word_count`, a snapshot when due, and foreshadow anchor state in **one transaction**.
+The server repeats every safety check rather than trusting the editor: it normalizes content (nested blockquotes are flattened by [content-normalize.ts](../src/shared/content-normalize.ts)), validates it against the content allow-list, and writes the text, derived `plain_text`/`word_count`, a snapshot when due, foreshadow anchor state and passage note anchor state in **one transaction**.
 
 ### 2.3 Four layers of protection
 
@@ -109,7 +109,7 @@ The server repeats every safety check rather than trusting the editor: it normal
 | Snapshots | Bad edits to one section | [services/snapshots.ts](../src/server/services/snapshots.ts): previous text on first save after server start, then at most every 10 min; newest 50 kept; also before restore/replace |
 | Hot backups | Database corruption, bad migration | [services/hot-backup.ts](../src/server/services/hot-backup.ts): `VACUUM INTO` copies at startup (if changed), hourly (if a write happened), before migrations; newest 20 kept |
 | Staged hot restore | Restoring without swapping a live database | [services/hot-backup-restore.ts](../src/server/services/hot-backup-restore.ts): validated and staged now, swapped on the next server start |
-| Cold backups | Losing the machine or the app | [services/cold-backup.ts](../src/server/services/cold-backup.ts): one human-readable JSON per book plus a SHA-256 sidecar, in a folder the user chooses |
+| Cold backups | Losing the machine or the app | [services/cold-backup.ts](../src/server/services/cold-backup.ts): one human-readable folder per book with SHA-256 checksums, in a folder the user chooses |
 
 Rules that are easy to break and must not be: migrations always take a hot backup of an existing schema first; cold backups are written atomically, read back and verified; old cold backups are never deleted unless the user configured retention; restore always creates a **new** book.
 
@@ -127,7 +127,8 @@ Rules that are easy to break and must not be: migrations always take a hot backu
 | Unsaved map data | `MapSaver` + map query cache | Page lifetime only |
 | Unsaved Codex entry edits | `EntryEditor` component state and its own save queue | Until the entry editor unmounts or the tab hides (see §6) |
 | Notices, one-level move undo, focus mode, last map, `contentEpoch` | Zustand ([stores/workspace.ts](../src/client/stores/workspace.ts)) | Page lifetime |
-| Fold state, last section per book, sidebar width, anchor highlighting | `localStorage` | Per browser; never in backups |
+| Unsaved passage note text | Draft store ([note-drafts.ts](../src/client/features/notes/note-drafts.ts)) | Page lifetime only; guarded by `beforeunload` |
+| Fold state, last section per book, sidebar width, anchor and note highlighting | `localStorage` | Per browser; never in backups |
 | Current book / view / item | URL | Reload and navigation |
 
 Client routes are defined in [App.tsx](../src/client/App.tsx): `/`, `/trash`, `/settings`, `/book/:bookId/manuscript/:nodeId?`, `/book/:bookId/codex/:entryId?`, `/book/:bookId/maps/:mapId?`, `/book/:bookId/foreshadow`; anything else redirects to `/`. Book structure and display settings are dialogs, not routes.

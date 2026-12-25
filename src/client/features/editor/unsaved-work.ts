@@ -14,12 +14,14 @@ export interface MapSaverView {
 
 /**
  * True while any section or map holds text or data the server does not have yet: changed, being
- * saved, failed, or rejected as stale (ED-12). Leaving the page then asks first.
+ * saved, failed, or rejected as stale, or while a note draft is unsaved (ED-12). Leaving the page then asks first.
  */
 export function hasUnsavedWork(
   sections: Iterable<SectionSaverView>,
   maps: Iterable<MapSaverView>,
+  noteDrafts = false,
 ): boolean {
+  if (noteDrafts) return true;
   for (const saver of sections) {
     if (saver.state !== 'saved' || saver.unsavedContent() !== null) return true;
   }

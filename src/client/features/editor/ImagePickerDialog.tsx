@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { formatBytes, IMAGE_TOTAL_WARN_BYTES } from '../../../shared/image-sizing.ts';
+import { formatBytes } from '../../../shared/image-sizing.ts';
 import { assetsKey, useBookAssets } from '../../api/assets.ts';
 import { Button, Dialog, FormError, uiStyles } from '../../components/ui.tsx';
 import { apiErrorMessage, useT, type MessageKey } from '../../i18n/index.ts';
@@ -107,11 +107,6 @@ export function ImagePickerDialog({ bookId, mode, onPick, onClose }: ImagePicker
       {assets.data ? (
         <p className={styles.pickerHelp} data-testid="image-total">
           {t('images.picker.total', { size: formatBytes(total) })}
-        </p>
-      ) : null}
-      {total > IMAGE_TOTAL_WARN_BYTES ? (
-        <p role="alert" className={styles.pickerWarn}>
-          {t('images.picker.warn')}
         </p>
       ) : null}
       <div className={uiStyles.actions}>

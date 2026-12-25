@@ -257,14 +257,6 @@ export function createImageExtension(host: ImageHost) {
               return true;
             },
             handleDrop(view, event) {
-              console.log(
-                'EVT handleDrop dragging=' +
-                  String(!!view.dragging) +
-                  ' files=' +
-                  String(event.dataTransfer?.files.length) +
-                  ' types=' +
-                  String(event.dataTransfer?.types),
-              );
               // A drag that started inside the editor (moving an image) is ProseMirror's own.
               if (!view.editable || view.dragging) return false;
               const files = imageFiles(event.dataTransfer?.files);

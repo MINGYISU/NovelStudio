@@ -107,6 +107,65 @@ export class SectionSaver {
     return this.run();
   }
 
+  /**
+   * Runs a request that does more than store the text (a note and its anchor are written together,
+   * NOTE-06). Saving what is pending comes first, and nothing else is sent while it runs. `prepare`
+   * may change the editor and returns the text to send; `send` writes it at the given revision.
+   * When `send` fails its error is passed on, and the text is kept and saved as usual, so the caller
+   * only has to undo what `prepare` did.
+   */
+  async commit<T extends SaveResult>(
+    prepare: () => ContentDoc,
+    send: (content: ContentDoc, rev: number) => Promise<T>,
+  ): Promise<T> {
+    while (this.inflight) await this.inflight;
+    await this.flush();
+    if (this.inflight || this.state === 'stale' || this.state === 'error') {
+      throw new SaveError(
+        this.state === 'stale' ? 'stale' : 'failed',
+        this.error ?? t('editor.status.fallbackError'),
+      );
+    }
+    const content = prepare();
+    this.cancelTimer();
+    this.pending = null;
+    this.setState('saving');
+
+    const request = send(content, this.rev);
+    const settled = request.then(
+      (result) => {
+        this.rev = result.rev;
+        this.error = null;
+        this.deps.onSaved?.(this.nodeId, result);
+      },
+      (error: unknown) => {
+        this.pending = this.pending ?? content;
+        if (error instanceof SaveError && error.kind === 'stale') {
+          this.error = error.message;
+          this.setState('stale');
+        }
+      },
+    );
+    this.inflight = settled.then(() => {
+      this.inflight = null;
+      if (this.state === 'stale') return undefined;
+      // A flush asked for while the request ran (leaving the page or the section).
+      if (this.pending && this.flushing) return this.run();
+      this.flushing = false;
+      this.keepalive = false;
+      if (this.pending) {
+        this.setState('dirty');
+        this.schedule(this.debounceMs);
+      } else {
+        this.setState('saved');
+      }
+      return undefined;
+    });
+    const result = await request;
+    await settled;
+    return result;
+  }
+
   /** Adopts the server's current state after a reload; drops any local unsaved text. */
   reset(rev: number): void {
     this.cancelTimer();

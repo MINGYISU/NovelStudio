@@ -143,7 +143,9 @@ export type IdTable =
   | 'codex_entries'
   | 'maps'
   | 'foreshadows'
-  | 'foreshadow_occurrences';
+  | 'foreshadow_occurrences'
+  | 'author_notes'
+  | 'author_note_revisions';
 
 /** Which of these ids already exist in the table (restore remaps everything if any do). */
 export function anyIdExists(db: Db, table: IdTable, ids: readonly string[]): boolean {

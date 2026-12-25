@@ -305,6 +305,8 @@ test.describe('images in the text (M11)', () => {
       'Second paragraph',
       { image: asset },
     ]);
+    const logged: string[] = [];
+    page.on('console', (message) => message.type() === 'log' && logged.push(message.text()));
     const editor = await openSection(page, book.id, book.nodes.c1!.id);
     const picture = editor.locator('figure img');
     await expect(picture).toBeVisible();
@@ -350,6 +352,8 @@ test.describe('images in the text (M11)', () => {
     const text = blocks.filter((b) => b.startsWith('p:')).map((b) => b.slice(2));
     expect(text).toHaveLength(3);
     expect(text.join('')).toBe('First paragraphSecond paragraph');
+    // Dragging and dropping writes nothing to the browser console.
+    expect(logged).toEqual([]);
   });
 
   test('removing an image can be undone, and a snapshot brings it back', async ({
@@ -531,4 +535,22 @@ test.describe('section header images (M11)', () => {
     await openSection(page, book.id, book.nodes.c1!.id);
     await expect(page.getByTestId('header-image')).toHaveCount(0);
   });
+});
+
+test('the image picker shows a large total without an aggregate size warning (IMG-14)', async ({
+  page,
+  request,
+}) => {
+  const book = await seedBook(request, 'E2E large image total', async (add) => {
+    await add('c1', 'chapter', null, 'Heavy');
+  });
+  // Only the reported total is made up; no large files are needed.
+  await page.route(`**/api/books/${book.id}/assets`, (route) =>
+    route.fulfill({ json: { assets: [], totalBytes: 250 * 1024 * 1024 } }),
+  );
+  await openSection(page, book.id, book.nodes.c1!.id);
+  await page.getByRole('button', { name: 'Insert image' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Insert image' });
+  await expect(dialog.getByTestId('image-total')).toContainText('250 MB');
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
 });
