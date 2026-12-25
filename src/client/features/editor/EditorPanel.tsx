@@ -13,6 +13,11 @@ import { docToPlainText } from '../../../shared/prosemirror-text.ts';
 import type { ContentDoc } from '../../../shared/schemas/content.ts';
 import { FONT_STACKS, type DisplaySettings } from '../../../shared/schemas/display.ts';
 import { countWords } from '../../../shared/wordcount.ts';
+import { notesKey } from '../../api/notes.ts';
+import { NoteDialog } from '../notes/NoteDialog.tsx';
+import { useNoteBridge } from '../notes/note-bridge.ts';
+import { LiveNotes } from '../notes/note-marks.ts';
+import { useEditorNotes, useNoteClipboard } from '../notes/useEditorNotes.ts';
 import { apiErrorMessage, formatWords, useT } from '../../i18n/index.ts';
 import type { SectionSaver } from './autosave.ts';
 import { DisplaySettingsDialog } from './DisplaySettingsDialog.tsx';
@@ -167,7 +172,12 @@ function SectionEditor({
   const client = useQueryClient();
   const [anchorColors] = useState(() => new AnchorColors());
   const [imageHost] = useState(() => new ImageHost(bookId));
-  const [extensions] = useState(() => createExtensions(anchorColors, imageHost));
+  const [liveNotes] = useState(() => new LiveNotes());
+  const [extensions] = useState(() => createExtensions(anchorColors, imageHost, liveNotes));
+  const noteClipboard = useNoteClipboard(bookId, saver);
+  const showNotes = useWorkspaceStore((s) => s.showNotes);
+  const setShowNotes = useWorkspaceStore((s) => s.setShowNotes);
+  const [noting, setNoting] = useState<{ from: number; to: number; text: string } | null>(null);
   const [picker, setPicker] = useState<{
     mode: 'insert' | 'replace';
     onPick: (asset: { id: string }) => void;
@@ -198,6 +208,7 @@ function SectionEditor({
     extensions,
     content: opened.content,
     editorProps: {
+      ...noteClipboard,
       attributes: { 'aria-label': t('editor.sectionText'), 'data-testid': 'editor' },
       transformPastedHTML: (html) => {
         const { html: clean, removedImages } = cleanPastedHtmlReport(html);
@@ -212,6 +223,12 @@ function SectionEditor({
     },
     onUpdate: ({ editor: e }) => saver.update(normalizeContent(e.getJSON() as ContentDoc)),
   });
+
+  const createNote = useEditorNotes(editor, saver, liveNotes);
+  useEffect(() => {
+    useNoteBridge.setState({ composing: noting !== null });
+    return () => useNoteBridge.setState({ composing: false });
+  }, [noting]);
 
   // Leaving the section (switch, view change, route change) saves it right away.
   useEffect(
@@ -298,6 +315,13 @@ function SectionEditor({
         }}
         showAnchors={showAnchors}
         onToggleAnchors={() => setShowAnchors(!showAnchors)}
+        onAddNote={() => {
+          const { from, to } = editor.state.selection;
+          const text = editor.state.doc.textBetween(from, to, '\n', ' ');
+          if (text.trim() !== '') setNoting({ from, to, text });
+        }}
+        showNotes={showNotes}
+        onToggleNotes={() => setShowNotes(!showNotes)}
       />
       {finding ? (
         <FindBar
@@ -343,6 +367,7 @@ function SectionEditor({
             className={styles.prose}
             data-anchors={showAnchors ? 'on' : 'off'}
             data-images={display.showImages ? 'on' : 'off'}
+            data-notes={showNotes ? 'on' : 'off'}
           >
             <EditorContent editor={editor} />
           </div>
@@ -364,8 +389,20 @@ function SectionEditor({
           onClose={() => setDialog(null)}
           onRestored={() => {
             setDialog(null);
+            void client.invalidateQueries({ queryKey: notesKey(nodeId) });
             void client.invalidateQueries({ queryKey: treeKey(bookId) });
             onReload();
+          }}
+        />
+      ) : null}
+      {noting ? (
+        <NoteDialog
+          nodeId={nodeId}
+          passage={noting.text}
+          onSave={(body) => createNote(body, noting.from, noting.to)}
+          onClose={() => {
+            setNoting(null);
+            editor.commands.focus();
           }}
         />
       ) : null}

@@ -14,6 +14,7 @@ import type { Thread } from '../../../shared/schemas/foreshadow.ts';
 import { HeaderImageSection } from '../editor/HeaderImage.tsx';
 import { CharactersInSection } from '../codex/CharactersInSection.tsx';
 import { SectionThreads } from '../foreshadow/SectionThreads.tsx';
+import { SectionNotes } from '../notes/SectionNotes.tsx';
 import styles from './manuscript.module.css';
 
 interface DetailsPanelProps {
@@ -39,6 +40,7 @@ export function DetailsPanel({ bookId, node, displayTitle, threads, warnings }: 
             displayTitle={displayTitle ?? node.title}
           />
           <HeaderImageSection key={`header:${node.id}`} bookId={bookId} nodeId={node.id} />
+          <SectionNotes key={`notes:${node.id}`} nodeId={node.id} />
           <SectionThreads bookId={bookId} nodeId={node.id} threads={threads} warnings={warnings} />
           <CharactersInSection key={node.id} bookId={bookId} nodeId={node.id} />
         </>

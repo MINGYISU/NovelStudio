@@ -264,3 +264,78 @@ describe('SaverRegistry', () => {
     expect(saved).toEqual(['a', 'b']);
   });
 });
+
+describe('SectionSaver.commit (NOTE-06)', () => {
+  type Result = { rev: number; wordCount: number };
+  /** A second request whose outcome the test decides, like the one that creates a note. */
+  function manualSend() {
+    const sent: {
+      text: string;
+      rev: number;
+      resolve: (r: Result) => void;
+      reject: (e: unknown) => void;
+    }[] = [];
+    const send = (content: ContentDoc, rev: number) =>
+      new Promise<Result>((resolve, reject) => {
+        const text = (content.content?.[0]?.content?.[0]?.text as string | undefined) ?? '';
+        sent.push({ text, rev, resolve, reject });
+      });
+    return { sent, send };
+  }
+
+  it('saves what is pending first, then holds other saves until the request is done', async () => {
+    const { calls, transport } = manualTransport();
+    const { sent, send } = manualSend();
+    const saver = new SectionSaver('n1', 0, { transport });
+    saver.update(doc('typed'));
+    const done = saver.commit(() => doc('marked'), send);
+    await settle();
+    expect(calls).toHaveLength(1);
+    expect(sent).toHaveLength(0);
+    calls[0]!.resolve({ rev: 1, wordCount: 1 });
+    await settle();
+    expect(sent).toMatchObject([{ text: 'marked', rev: 1 }]);
+    expect(saver.state).toBe('saving');
+
+    saver.update(doc('marked and more'));
+    const flushed = saver.flush();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(calls).toHaveLength(1);
+    sent[0]!.resolve({ rev: 2, wordCount: 1 });
+    await settle();
+    expect(calls[1]).toMatchObject({ text: 'marked and more', rev: 2 });
+    calls[1]!.resolve({ rev: 3, wordCount: 3 });
+    await Promise.all([done, flushed]);
+    expect(saver.state).toBe('saved');
+  });
+
+  it('keeps the text and passes the error on when the request fails', async () => {
+    const { calls, transport } = manualTransport();
+    const { sent, send } = manualSend();
+    const saver = new SectionSaver('n1', 0, { transport });
+    const done = saver.commit(() => doc('words'), send);
+    const failed = expect(done).rejects.toThrow('refused');
+    await settle();
+    sent[0]!.reject(new Error('refused'));
+    await failed;
+    expect(saver.unsavedContent()).toEqual(doc('words'));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(calls).toMatchObject([{ text: 'words', rev: 0 }]);
+  });
+
+  it('stops saving after a revision conflict, and does not start on a failing section', async () => {
+    const { transport, calls } = manualTransport();
+    const { sent, send } = manualSend();
+    const saver = new SectionSaver('n1', 0, { transport });
+    const done = saver.commit(() => doc('words'), send);
+    const failed = expect(done).rejects.toThrow('changed elsewhere');
+    await settle();
+    sent[0]!.reject(new SaveError('stale', 'changed elsewhere'));
+    await failed;
+    expect(saver.state).toBe('stale');
+    expect(saver.unsavedContent()).toEqual(doc('words'));
+    await expect(saver.commit(() => doc('again'), send)).rejects.toThrow();
+    expect(sent).toHaveLength(1);
+    expect(calls).toHaveLength(0);
+  });
+});

@@ -236,6 +236,13 @@
   border-bottom: 2px solid var(--anchor-color);
 }
 
+/* NOTE-03: text with a private note, only when switched on (decoration, see notes/note-marks.ts). */
+.prose[data-notes='on'] :global(.ProseMirror .author-note-text) {
+  text-decoration: underline dotted var(--color-text-muted);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
+
 .prose :global(.find-match) {
   background: #ffe58a;
   color: #2b2723;

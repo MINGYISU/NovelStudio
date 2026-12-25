@@ -2,6 +2,7 @@ import { create } from 'zustand';
 
 const SIDEBAR_KEY = 'novelstudio.sidebarWidth';
 const ANCHORS_KEY = 'novelstudio.showAnchors';
+const NOTES_KEY = 'novelstudio.showNotes';
 export const SIDEBAR_MIN = 200;
 export const SIDEBAR_MAX = 560;
 const SIDEBAR_DEFAULT = 300;
@@ -19,9 +20,10 @@ function readSidebarWidth(): number {
   }
 }
 
-function readShowAnchors(): boolean {
+/** Marker toggles are remembered per browser; both start on. */
+function readToggle(key: string): boolean {
   try {
-    return localStorage.getItem(ANCHORS_KEY) !== 'off';
+    return localStorage.getItem(key) !== 'off';
   } catch {
     return true;
   }
@@ -50,6 +52,9 @@ interface WorkspaceState {
   /** FS-08: whether anchored text is highlighted in the editor. */
   showAnchors: boolean;
   setShowAnchors: (show: boolean) => void;
+  /** NOTE-03: whether text with a private note is underlined in the editor. */
+  showNotes: boolean;
+  setShowNotes: (show: boolean) => void;
   notice: Notice | null;
   notify: (notice: Omit<Notice, 'id' | 'at'>) => void;
   dismissNotice: () => void;
@@ -82,7 +87,16 @@ export const useWorkspaceStore = create<WorkspaceState>((set) => ({
     }
     set({ sidebarWidth: next });
   },
-  showAnchors: readShowAnchors(),
+  showNotes: readToggle(NOTES_KEY),
+  setShowNotes: (showNotes) => {
+    try {
+      localStorage.setItem(NOTES_KEY, showNotes ? 'on' : 'off');
+    } catch {
+      // The toggle is a convenience only; ignore storage failures.
+    }
+    set({ showNotes });
+  },
+  showAnchors: readToggle(ANCHORS_KEY),
   setShowAnchors: (showAnchors) => {
     try {
       localStorage.setItem(ANCHORS_KEY, showAnchors ? 'on' : 'off');
