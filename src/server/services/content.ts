@@ -1,6 +1,7 @@
+import { extractNoteIds } from '../../shared/author-notes.ts';
 import { extractAnchorIds } from '../../shared/foreshadow-anchors.ts';
 import { docToPlainText } from '../../shared/prosemirror-text.ts';
-import { contentSchema } from '../../shared/schemas/content.ts';
+import { contentSchema, type ContentDoc } from '../../shared/schemas/content.ts';
 import type {
   NodeContent,
   SaveContentBody,
@@ -10,7 +11,13 @@ import { countWords } from '../../shared/wordcount.ts';
 import type { Db } from '../db/connection.ts';
 import { ApiError } from '../errors.ts';
 import { syncAnchors } from '../repos/foreshadows.ts';
-import { getNodeContentRow, touchBook, writeNodeContent } from '../repos/nodes.ts';
+import { syncNoteAnchors } from '../repos/notes.ts';
+import {
+  getNodeContentRow,
+  touchBook,
+  writeNodeContent,
+  type NodeContentRow,
+} from '../repos/nodes.ts';
 import type { LibraryService } from './library.ts';
 import type { SnapshotService } from './snapshots.ts';
 
@@ -75,10 +82,54 @@ export class ContentService {
       );
       if (!written) throw new ApiError(409, 'STALE_REVISION', STALE_MESSAGE);
       syncAnchors(this.db, row.bookId, id, extractAnchorIds(body.content));
+      syncNoteAnchors(this.db, id, extractNoteIds(body.content));
       touchBook(this.db, row.bookId, now.toISOString());
       return { rev: body.rev + 1, wordCount, snapshot };
     })();
     if (result.snapshot) this.snapshots.markSeen(id);
     return { rev: result.rev, wordCount: result.wordCount };
+  }
+
+  /**
+   * The content half of a note write (NOTE-06), inside the caller's transaction: the revision check
+   * of a normal save, then the text, anchors and derived fields. A note write never snapshots unless
+   * the words themselves differ from what is stored (NOTE-07).
+   */
+  writeForNotes(id: string, content: ContentDoc, rev: number): SaveContentResponse {
+    const now = new Date();
+    const row = getNodeContentRow(this.db, id);
+    if (!row || row.deletedAt !== null) throw new ApiError(404, 'NOT_FOUND', 'Section not found.');
+    if (row.rev !== rev) throw new ApiError(409, 'STALE_REVISION', STALE_MESSAGE);
+    const stored = JSON.stringify(content);
+    let result = { rev: row.rev, wordCount: row.wordCount };
+    if (stored !== row.content) {
+      const plainText = docToPlainText(content);
+      const wordCount = countWords(plainText);
+      if (plainText !== row.plainText && this.snapshots.takeIfDue(row, now) !== null)
+        this.snapshots.markSeen(id);
+      if (
+        !writeNodeContent(
+          this.db,
+          id,
+          rev,
+          { content: stored, plainText, wordCount },
+          now.toISOString(),
+        )
+      )
+        throw new ApiError(409, 'STALE_REVISION', STALE_MESSAGE);
+      result = { rev: rev + 1, wordCount };
+    }
+    syncAnchors(this.db, row.bookId, id, extractAnchorIds(content));
+    syncNoteAnchors(this.db, id, extractNoteIds(content));
+    return result;
+  }
+
+  /** Recomputes which notes of a section are anchored in its stored text. */
+  syncNotes(row: NodeContentRow): void {
+    try {
+      syncNoteAnchors(this.db, row.id, extractNoteIds(JSON.parse(row.content) as ContentDoc));
+    } catch {
+      // Unreadable stored text: the anchor states stay as they are.
+    }
   }
 }

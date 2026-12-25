@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isNoteId } from '../author-notes.ts';
 import { isOccurrenceId } from '../foreshadow-anchors.ts';
 
 /** Everything the editor can store (PRD ED-02); anything else is refused before it reaches the database. */
@@ -19,6 +20,7 @@ export const MARK_TYPES = [
   'strike',
   'highlight',
   'foreshadowAnchor',
+  'authorNoteAnchor',
 ] as const;
 export const TEXT_ALIGNMENTS = ['left', 'center', 'right', 'justify'] as const;
 
@@ -114,6 +116,13 @@ function checkNode(node: ContentNode, depth: number, ctx: z.RefinementCtx): void
     }
     if (mark.type === 'foreshadowAnchor' && !isOccurrenceId(mark.attrs?.occurrenceId)) {
       fail('Foreshadow anchors need an occurrence id.');
+    }
+    // The mark holds the note's id and nothing else (NOTE-02).
+    if (
+      mark.type === 'authorNoteAnchor' &&
+      (!isNoteId(mark.attrs?.noteId) || Object.keys(mark.attrs ?? {}).length !== 1)
+    ) {
+      fail('Note anchors need a note id and nothing else.');
     }
   }
   for (const child of node.content ?? []) checkNode(child, depth + 1, ctx);

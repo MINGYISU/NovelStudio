@@ -95,6 +95,7 @@ export const CODEX_ENTRIES_PATH = 'codex/entries.jsonl';
 export const FORESHADOWS_PATH = 'foreshadows.jsonl';
 export const SNAPSHOTS_PATH = 'snapshots.jsonl';
 export const WARNINGS_PATH = 'warnings.jsonl';
+export const NOTES_PATH = 'notes.jsonl';
 export const INVENTORY_PATH = 'SHA256SUMS';
 
 export const COLLECTIONS = ['manuscript', 'trash', 'maps', 'images'] as const;
@@ -196,7 +197,11 @@ const LOGICAL_PATHS: readonly { pattern: RegExp; kind: PathKind; splittable: boo
   { pattern: /^README\.txt$/, kind: 'readme', splittable: false },
   { pattern: /^book\.json$/, kind: 'book', splittable: false },
   { pattern: /^codex\/(?:categories|entries)\.jsonl$/, kind: 'jsonl', splittable: true },
-  { pattern: /^(?:foreshadows|snapshots|warnings)\.jsonl$/, kind: 'jsonl', splittable: true },
+  {
+    pattern: /^(?:foreshadows|notes|snapshots|warnings)\.jsonl$/,
+    kind: 'jsonl',
+    splittable: true,
+  },
   {
     pattern: /^(?:manuscript|trash|maps|images)\/index(?:-\d{4,})?\.json$/,
     kind: 'index',
@@ -310,6 +315,10 @@ export function paginateInventory(lines: readonly string[], maxFileBytes: number
   }
   return pages;
 }
+
+/** Added to `README.txt` when the backup holds passage notes. */
+export const COLD_BACKUP_V2_README_NOTES =
+  "- notes.jsonl holds the author's private passage notes and their history. This folder is a full copy of the project, not a copy for readers.";
 
 /** Exact text of `README.txt` (COLD_BACKUP_FORMAT §9.9). */
 export const COLD_BACKUP_V2_README = [

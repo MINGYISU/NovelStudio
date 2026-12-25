@@ -5,6 +5,7 @@ import {
   INVENTORY_PATH,
   mapFilePath,
   MAX_PARTS,
+  NOTES_PATH,
   README_PATH,
   sectionFilePath,
   CODEX_CATEGORIES_PATH,
@@ -27,6 +28,7 @@ import {
   mapFileSchema,
   mapIndexPageSchema,
   mapPartRecordSchema,
+  noteRecordSchema,
   sectionDepthsProblem,
   sectionFileSchema,
   sectionIndexPageSchema,
@@ -388,14 +390,33 @@ export async function verifyColdBackupV2(folder: string): Promise<VerifyV2Result
     }
   });
 
+  // Passage notes, only present in a book that has them.
+  await stage(async () => {
+    if (!manifest.files.notes) return;
+    const ids: { id: string }[] = [];
+    const revisionIds: { id: string }[] = [];
+    stats.notes = await reader.forEachRecord(
+      NOTES_PATH,
+      manifest.files.notes,
+      noteRecordSchema,
+      (note) => {
+        ids.push({ id: note.id });
+        for (const revision of note.history) revisionIds.push({ id: revision.id });
+      },
+    );
+    uniqueIds('notes', ids);
+    uniqueIds('note versions', revisionIds);
+  });
+
   // 6. The manifest's counts, and nothing in the folder that the structure does not account for.
   await stage(async () => {
     if (!issues.some((i) => i.kind === 'structure')) {
-      for (const key of Object.keys(stats) as (keyof ColdBackupStats)[]) {
-        if (stats[key] !== manifest.stats[key]) {
+      const keys = new Set([...Object.keys(stats), ...Object.keys(manifest.stats)]);
+      for (const key of keys as Set<keyof ColdBackupStats>) {
+        if ((stats[key] ?? 0) !== (manifest.stats[key] ?? 0)) {
           add(
             'structure',
-            `stats.${key} says ${manifest.stats[key]} but the folder contains ${stats[key]}.`,
+            `stats.${key} says ${manifest.stats[key] ?? 0} but the folder contains ${stats[key] ?? 0}.`,
           );
         }
       }

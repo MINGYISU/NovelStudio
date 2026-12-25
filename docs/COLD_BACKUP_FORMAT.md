@@ -599,10 +599,13 @@ A field value that is too long for a record shows as a `$blob` object; its text 
 
 Any language with a JSON parser can do the same; the structure above is all you need. Restore with NovelStudio: Library > New > Import (choose the folder), or `npm run restore:cold -- <folder>`.
 
-## 10. Scheduled private-note extension (M13; not implemented)
+## 10. Private passage notes (M13, v2 only)
 
-After M12, add a note collection containing stable note/book/section IDs, body, original excerpt, revision/timestamps, deletion state and anchor state; section content contains `authorNoteAnchor { noteId }` marks. Include missing/deleted note records and each note's revision history, and include the immutable note-body/state records stored in section snapshots when snapshots are included. Absence of these additive fields in older backups means no note data; it must not invent annotations.
+A book with passage notes adds one file and two optional fields. A book without notes writes exactly what it wrote before M13, so earlier builds can still read it; an earlier build refuses a backup that has notes (`notes.jsonl` is a file it does not know), and nothing is restored partially. The v1 format has no notes: a v1 file restores with none, and the deprecated v1 writer leaves note marks out.
 
-Collision restore remaps note IDs in the note collection, section and snapshot marks, note revisions, historical note records and section/book references, including IDs represented only in history. All IDs for one historical note remain consistently mapped. Recompute anchor presence from restored content; preserve unattached notes and report repairs instead of dropping bodies. A damaged section rebuilt from plain text keeps its notes with missing anchors. Cold backups intentionally contain private author material, while manuscript exports do not.
+- `notes.jsonl` (listed as `files.notes` in `manifest.json`, counted as `stats.notes`; both keys are absent without notes): one note per record, `{ id, nodeId, body, excerpt, rev, anchorState, createdAt, updatedAt, deletedAt, history }`. `history` lists earlier states, newest first: `{ id, body, excerpt, deleted, createdAt }`. Deleted and missing notes are included. Long bodies and histories split like any other record (§9.4).
+- A record of `snapshots.jsonl` may have `notes: [{ noteId, body, excerpt }]`: the notes anchored in that version.
+- Section and snapshot content carry `authorNoteAnchor { noteId }` marks.
+- `README.txt` gains one line naming `notes.jsonl`.
 
-Finalize exact fields, defaults and schemas during M13 group A and include round-trip/collision fixtures in that same change. Adding optional collections with empty defaults may keep v2 under §8; any incompatible meaning change requires another version and upgrader. Do not add new note marks to legacy v1 output: new exports already use v2.
+**Restore.** A collision gives every note and version a new id, rewritten in section marks, snapshot marks and snapshot records. `anchorState` is recomputed from the restored text. A section rebuilt from plain text keeps its notes as missing. A note whose section is not in the backup is attached to the first section, with a warning. A backup is a full copy of the author's project: it holds the private notes, unencrypted.

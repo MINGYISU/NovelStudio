@@ -1,3 +1,4 @@
+import { NOTE_MARK, stripNotes } from '../../shared/author-notes.ts';
 import { ANCHOR_MARK, stripAnchors } from '../../shared/foreshadow-anchors.ts';
 import type { ContentDoc } from '../../shared/schemas/content.ts';
 import type { TreeNode } from '../../shared/types.ts';
@@ -75,6 +76,7 @@ export function insertNodeRow(db: Db, node: TreeNode, now: string): void {
 /**
  * Copies a section row, including its content, under a new id; snapshots are not copied.
  * Foreshadow anchors stay with the original: a copy that kept them would take the occurrence over.
+ * A copy carries no passage notes either (NOTE-05).
  */
 export function copyNodeRow(
   db: Db,
@@ -92,9 +94,11 @@ export function copyNodeRow(
   ).run(copy.id, copy.parentId, copy.title, copy.position, now, now, sourceId);
   const row = db.prepare('SELECT content FROM nodes WHERE id = ?').get(copy.id) as
     { content: string } | undefined;
-  if (row?.content.includes(ANCHOR_MARK)) {
+  if (row?.content.includes(ANCHOR_MARK) || row?.content.includes(NOTE_MARK)) {
     try {
-      const content = JSON.stringify(stripAnchors(JSON.parse(row.content) as ContentDoc));
+      const content = JSON.stringify(
+        stripNotes(stripAnchors(JSON.parse(row.content) as ContentDoc)),
+      );
       db.prepare('UPDATE nodes SET content = ? WHERE id = ?').run(content, copy.id);
     } catch {
       // Unreadable stored text is copied unchanged, like any other copy.

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { repairFields } from '../../shared/codex.ts';
 import { CODEX_SUMMARY_MAX, CODEX_TITLE_MAX } from '../../shared/schemas/codex.ts';
 import { collectImageAssetIds, remapImageAssetIds } from '../../shared/content-images.ts';
+import { extractNoteIds, remapNoteIds } from '../../shared/author-notes.ts';
 import { remapAnchorIds } from '../../shared/foreshadow-anchors.ts';
 import { remapMapLinks, remapRawMapLinks } from '../../shared/map-links.ts';
 import { docToPlainText } from '../../shared/prosemirror-text.ts';
@@ -29,6 +30,7 @@ import {
   COLD_BACKUP_VERSION,
   coldBackupSchema,
   type ColdBackupDoc,
+  type ColdNote,
   type ColdSection,
 } from '../../shared/schemas/cold-backup.ts';
 import type { Book } from '../../shared/schemas/book.ts';
@@ -48,6 +50,7 @@ import {
 } from '../repos/cold-backup.ts';
 import { insertCategory, insertEntry } from '../repos/codex.ts';
 import { insertMap } from '../repos/maps.ts';
+import { insertNote, insertNoteRevision, insertSnapshotNote } from '../repos/notes.ts';
 import {
   insertOccurrence,
   insertThread,
@@ -99,7 +102,11 @@ export interface RestoreAsset {
 export type RestoreDoc = Pick<
   ColdBackupDoc,
   'book' | 'manuscript' | 'trash' | 'codex' | 'maps' | 'foreshadows' | 'snapshots'
-> & { assets: RestoreAsset[] };
+> & {
+  assets: RestoreAsset[];
+  /** Only a v2 folder carries passage notes; a v1 file restores with none. */
+  notes?: ColdNote[];
+};
 
 /** Parses and validates the file; the version check runs first so a newer file gets a clear message. */
 export function parseColdBackup(bytes: Buffer): ColdBackupDoc {
@@ -151,6 +158,8 @@ function collectIds(doc: RestoreDoc): {
   mapIds: string[];
   threadIds: string[];
   occurrenceIds: string[];
+  noteIds: string[];
+  revisionIds: string[];
 } {
   const nodeIds: string[] = [];
   const visit = (s: ColdSection): void => {
@@ -168,6 +177,8 @@ function collectIds(doc: RestoreDoc): {
     mapIds: doc.maps.map((m) => m.id),
     threadIds: doc.foreshadows.map((f) => f.id),
     occurrenceIds: doc.foreshadows.flatMap((f) => f.occurrences.map((o) => o.id)),
+    noteIds: (doc.notes ?? []).map((n) => n.id),
+    revisionIds: (doc.notes ?? []).flatMap((n) => n.history.map((r) => r.id)),
   };
 }
 
@@ -267,6 +278,8 @@ export function restoreDocument(
     mapIds,
     threadIds,
     occurrenceIds,
+    noteIds,
+    revisionIds,
   } = collectIds(doc);
   assertNoDuplicates('section', nodeIds);
   assertNoDuplicates('image', assetIds);
@@ -276,6 +289,8 @@ export function restoreDocument(
   assertNoDuplicates('map', mapIds);
   assertNoDuplicates('foreshadow thread', threadIds);
   assertNoDuplicates('foreshadow occurrence', occurrenceIds);
+  assertNoDuplicates('note', noteIds);
+  assertNoDuplicates('note version', revisionIds);
 
   const remapped =
     anyIdExists(db, 'books', [doc.book.id]) ||
@@ -286,7 +301,9 @@ export function restoreDocument(
     anyIdExists(db, 'codex_entries', entryIds) ||
     anyIdExists(db, 'maps', mapIds) ||
     anyIdExists(db, 'foreshadows', threadIds) ||
-    anyIdExists(db, 'foreshadow_occurrences', occurrenceIds);
+    anyIdExists(db, 'foreshadow_occurrences', occurrenceIds) ||
+    anyIdExists(db, 'author_notes', noteIds) ||
+    anyIdExists(db, 'author_note_revisions', revisionIds);
   const ids = new Map<string, string>();
   for (const id of [
     doc.book.id,
@@ -298,6 +315,8 @@ export function restoreDocument(
     ...mapIds,
     ...threadIds,
     ...occurrenceIds,
+    ...noteIds,
+    ...revisionIds,
   ]) {
     ids.set(id, remapped ? crypto.randomUUID() : id);
   }
@@ -340,6 +359,8 @@ export function restoreDocument(
     const assetIdSet = new Set(assets.map((a) => a.id));
 
     const nodes: FullNodeRow[] = [];
+    /** Restored section id → the note ids its restored text anchors. */
+    const anchoredNotes = new Map<string, Set<string>>();
     const rebuild = (
       section: ColdSection,
     ): { content: string; plainText: string; wordCount: number } => {
@@ -354,6 +375,7 @@ export function restoreDocument(
         );
       }
       content = remapAnchorIds(content, (id) => ids.get(id));
+      content = remapNoteIds(content, (id) => ids.get(id));
       // An image whose file is not in the backup is kept: it shows as missing (IMG-07).
       let missingImages = 0;
       for (const assetId of collectImageAssetIds(content)) {
@@ -375,6 +397,7 @@ export function restoreDocument(
       deletedAt: string | null,
     ): void => {
       const text = rebuild(section);
+      anchoredNotes.set(mapped(section.id), extractNoteIds(JSON.parse(text.content) as ContentDoc));
       let headerAssetId: string | null = null;
       if (section.headerAssetId !== null) {
         const mappedHeader = ids.get(section.headerAssetId);
@@ -448,11 +471,15 @@ export function restoreDocument(
       }
       return [
         {
+          notes: s.notes ?? [],
           id: mapped(s.id),
           nodeId: mapped(s.nodeId),
           content: JSON.stringify(
-            remapImageAssetIds(
-              remapAnchorIds(parsed.data, (id) => ids.get(id)),
+            remapNoteIds(
+              remapImageAssetIds(
+                remapAnchorIds(parsed.data, (id) => ids.get(id)),
+                (id) => ids.get(id),
+              ),
               (id) => ids.get(id),
             ),
           ),
@@ -606,6 +633,41 @@ export function restoreDocument(
       }
     }
 
+    // Notes keep their bodies whatever happens to their passage: presence is read from the restored
+    // text, and a note whose section is not in the backup is attached to the first one.
+    const notes = (doc.notes ?? []).map((n) => {
+      let nodeId = ids.get(n.nodeId);
+      if (nodeId === undefined || !nodeIdSet.has(nodeId)) {
+        const first = nodes[0];
+        if (!first) throw invalid('The backup has passage notes but no section to hold them.');
+        warnings.push(
+          'A passage note belonged to a section that is not in this backup; it was attached to the first section.',
+        );
+        nodeId = first.id;
+      }
+      const id = mapped(n.id);
+      return {
+        row: {
+          id,
+          bookId,
+          nodeId,
+          body: n.body,
+          excerpt: n.excerpt,
+          rev: n.rev,
+          anchorState:
+            n.deletedAt === null && anchoredNotes.get(nodeId)?.has(id)
+              ? ('present' as const)
+              : ('missing' as const),
+          createdAt: n.createdAt,
+          updatedAt: n.updatedAt,
+          deletedAt: n.deletedAt,
+        },
+        // Stored newest first; inserted oldest first so equal timestamps keep their order.
+        history: n.history.map((r) => ({ ...r, id: mapped(r.id) })).reverse(),
+      };
+    });
+    const noteIdSet = new Set(notes.map((n) => n.row.id));
+
     db.transaction(() => {
       db.pragma('defer_foreign_keys = ON');
       insertBookRow(db, {
@@ -622,7 +684,21 @@ export function restoreDocument(
       for (const row of assets) insertAsset(db, row);
       for (const category of categories) insertCategory(db, category);
       for (const entry of entries) insertEntry(db, entry);
-      for (const snapshot of snapshots) insertSnapshot(db, snapshot);
+      for (const note of notes) {
+        insertNote(db, note.row);
+        for (const revision of note.history) insertNoteRevision(db, note.row.id, revision);
+      }
+      for (const snapshot of snapshots) {
+        insertSnapshot(db, snapshot);
+        for (const record of snapshot.notes) {
+          const noteId = ids.get(record.noteId);
+          if (noteId === undefined || !noteIdSet.has(noteId)) {
+            warnings.push('A note kept with a snapshot is not in this backup and was skipped.');
+            continue;
+          }
+          insertSnapshotNote(db, snapshot.id, { ...record, noteId });
+        }
+      }
       for (const map of maps) insertMap(db, map);
       for (const thread of threads) insertThread(db, thread);
       for (const occurrence of occurrences) insertOccurrence(db, occurrence);
