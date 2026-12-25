@@ -38,6 +38,7 @@ It exists for one reason: **reordering a long manuscript should be effortless an
 | **Editor** | Clean rich text with just the formatting a novel needs, ~1 s autosave, section snapshots, find and replace across the whole book, focus mode, and per-book display settings (fonts, themes, indent, width). |
 | **Illustrations** | Images between paragraphs and a header image per section, always on a line of their own so they can never break your layout. |
 | **Story maps** | Node-and-edge diagrams for plot, timelines and character arcs, with auto-layout and links to chapters and characters. |
+| **Passage notes** | Private notes on selected words, with history. They move with cut and paste and stay out of exports and the clipboard. |
 | **Foreshadowing** | Track setups, hints and payoffs per thread, see them in a chapter-by-chapter matrix, get warnings when a reorder breaks the order, and anchor clues to the exact words. |
 | **Codex** | Character cards and worldbuilding entries with custom fields and one search across everything. |
 | **Import / export** | Import `.txt` or `.md` (UTF-8 or GB18030) with a preview first; export Markdown or plain text. |

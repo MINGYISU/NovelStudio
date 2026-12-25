@@ -191,9 +191,9 @@ Pictures of scenes and characters (for example AI-generated ones) can sit betwee
 | IMG-22 | Must | The header image is not part of the text: it does not affect word count, find & replace or snapshots. Duplicating a section copies its header image; trash and restore keep it. A replaced or removed header image keeps its file (IMG-07). |
 | IMG-23 | Must | Header images are in the cold backup and restored with their section (COLD-09). The Markdown/TXT export leaves them out. |
 
-### 5.4 Private passage notes (M13 — scheduled, not implemented)
+### 5.4 Private passage notes (M13)
 
-Independent annotations for the author, without a foreshadow thread. Existing synopsis and foreshadow notes remain available. These requirements take effect in M13; they do not describe a currently shipped feature.
+Independent annotations for the author, without a foreshadow thread. Existing synopsis and foreshadow notes remain available.
 
 | ID | Pri | Requirement |
 |---|---|---|

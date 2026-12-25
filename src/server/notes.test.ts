@@ -270,3 +270,33 @@ describe('privacy (NOTE-04)', () => {
     expect((await h.api('GET', `/api/books/${bookId}`)).json()).toMatchObject({ wordCount: 2 });
   });
 });
+
+describe('note privacy (NOTE-04)', () => {
+  it('keeps note text and ids out of exports, search, replace and word counts', async () => {
+    const before = paragraphs('The lamp flickered.');
+    await save(before);
+    const counted = (await h.api('GET', `/api/books/${bookId}/tree`)).json<{
+      nodes: { wordCount: number }[];
+    }>().nodes[0]!.wordCount;
+    const note = await addNote('SENTINEL private thought about the ending');
+    const secrets = ['SENTINEL', note.id, 'authorNote'];
+
+    for (const format of ['md', 'txt']) {
+      const res = await h.api('GET', `/api/books/${bookId}/export?format=${format}`);
+      expect(res.body).toContain('The lamp flickered.');
+      for (const secret of secrets) expect(res.body).not.toContain(secret);
+    }
+    const found = await h.api('POST', `/api/books/${bookId}/search`, { query: 'SENTINEL' });
+    expect(found.json()).toMatchObject({ total: 0 });
+    const replaced = await h.api('POST', `/api/books/${bookId}/replace`, {
+      query: 'SENTINEL',
+      replacement: 'x',
+    });
+    expect(replaced.json()).toMatchObject({ replaced: 0 });
+    const tree = await h.api('GET', `/api/books/${bookId}/tree`);
+    expect(tree.json()).toMatchObject({ nodes: [{ wordCount: counted }] });
+    const row = h.store.db.prepare('SELECT plain_text AS text FROM nodes WHERE id = ?').get(nodeId);
+    expect(row).toEqual({ text: 'The lamp flickered.' });
+    expect((await notes())[0]!.body).toContain('SENTINEL');
+  });
+});

@@ -414,4 +414,29 @@ test.describe('private passage notes', () => {
     await saved(page);
     expect((await apiNotes(request, nodeId))[0]!.anchorState).toBe('present');
   });
+
+  test('when a moved note cannot be transferred, the text stays and the note is not taken', async ({
+    page,
+    request,
+  }) => {
+    const book = await seed(request, 'E2E notes transfer failure', 'Carry me. Stay.', 'Second.');
+    const first = book.nodes.c1!.id;
+    const second = book.nodes.c2!.id;
+    await openSection(page, book.id, first);
+    await addNote(page, 'Carry me.', 'must not get lost');
+    await page.route('**/api/nodes/*/notes/transfer', (route) => route.abort());
+    await select(page, 'Carry me.');
+    await page.keyboard.press('ControlOrMeta+x');
+    await page.getByTestId('tree-row').filter({ hasText: 'Ch2' }).click();
+    await expect(editorOf(page)).toContainText('Second.');
+    await caretAtEnd(page);
+    await page.keyboard.press('ControlOrMeta+v');
+    await expect(page.getByText('its notes stayed in the original section')).toBeVisible();
+    await expect(editorOf(page)).toContainText('Second.Carry me.');
+    await saved(page);
+    expect(await stored(request, second)).not.toContain('authorNoteAnchor');
+    expect(await apiNotes(request, first)).toMatchObject([
+      { body: 'must not get lost', anchorState: 'missing', deletedAt: null },
+    ]);
+  });
 });
