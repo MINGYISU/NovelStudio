@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Book, CreateBookBody, PatchBookBody } from '../../shared/schemas/book.ts';
-import { DEFAULT_LOCALE } from '../../shared/schemas/locale.ts';
+import { DEFAULT_LOCALE, usesChinesePreset } from '../../shared/schemas/locale.ts';
 import { CHINESE_STRUCTURE } from '../../shared/schemas/structure.ts';
 import type { DataPaths } from '../config.ts';
 import type { Db } from '../db/connection.ts';
@@ -31,7 +31,7 @@ export class LibraryService {
       const book = insertBook(this.db, body, now);
       insertDefaultCategories(this.db, book.id, locale);
       // I18N-06: a book created in Chinese starts with the Chinese numbering preset.
-      if (locale === 'zh-CN') {
+      if (usesChinesePreset(locale)) {
         updateBookFields(this.db, book.id, { structure: CHINESE_STRUCTURE }, now);
         return this.requireBook(book.id);
       }

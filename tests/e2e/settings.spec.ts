@@ -10,7 +10,7 @@ test.describe('settings categories (WS-04)', () => {
   }) => {
     await page.goto('/settings');
     const tab = (name: string) => page.getByRole('tab', { name, exact: true });
-    const language = tab('Language · 语言');
+    const language = tab('Language');
     const folder = page.getByRole('textbox', { name: 'Cold backup folder (absolute path)' });
 
     await expect(language).toHaveAttribute('aria-selected', 'true');

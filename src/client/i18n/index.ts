@@ -8,11 +8,22 @@ import { DEFAULT_LOCALE, type Locale } from '../../shared/schemas/locale.ts';
 import { ApiRequestError } from '../api/http.ts';
 import { useLocaleStore } from '../stores/locale.ts';
 import { en, type MessageKey } from './en.ts';
+import { fr } from './fr.ts';
+import { ja } from './ja.ts';
+import { ko } from './ko.ts';
 import { zhCN } from './zh-CN.ts';
+import { zhTW } from './zh-TW.ts';
 
 export type { MessageKey } from './en.ts';
 
-const DICTIONARIES: Record<Locale, Record<MessageKey, string>> = { en, 'zh-CN': zhCN };
+const DICTIONARIES: Record<Locale, Record<MessageKey, string>> = {
+  en,
+  fr,
+  ja,
+  ko,
+  'zh-CN': zhCN,
+  'zh-TW': zhTW,
+};
 
 /** `'words'` for `'words.one'` / `'words.other'`: a key that is chosen by `params.count`. */
 type PluralBase<K extends string> = K extends `${infer B}.other` ? B : never;

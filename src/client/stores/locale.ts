@@ -4,16 +4,38 @@ import { en } from '../i18n/en.ts';
 
 export const LOCALE_KEY = 'novelstudio:locale';
 
-/** I18N-02: a stored choice wins; otherwise a browser language starting with `zh` means 简体中文. */
+/**
+ * I18N-12: the language for a browser language tag. For Chinese the script decides, then the
+ * region. Other languages match by their base language; anything else is English.
+ */
+export function matchBrowserLocale(tag: string | null | undefined): Locale {
+  let parsed: Intl.Locale;
+  try {
+    parsed = new Intl.Locale(tag ?? '');
+  } catch {
+    return DEFAULT_LOCALE;
+  }
+  switch (parsed.language) {
+    case 'zh':
+      if (parsed.script === 'Hant') return 'zh-TW';
+      if (parsed.script === 'Hans') return 'zh-CN';
+      return ['TW', 'HK', 'MO'].includes(parsed.region ?? '') ? 'zh-TW' : 'zh-CN';
+    case 'fr':
+    case 'ja':
+    case 'ko':
+      return parsed.language;
+    default:
+      return DEFAULT_LOCALE;
+  }
+}
+
+/** I18N-12: a stored choice wins; otherwise the browser language decides. */
 export function resolveInitialLocale(
   stored: string | null | undefined,
   browserLanguage: string | null | undefined,
 ): Locale {
   const parsed = localeSchema.safeParse(stored);
-  if (parsed.success) return parsed.data;
-  return typeof browserLanguage === 'string' && /^zh/i.test(browserLanguage)
-    ? 'zh-CN'
-    : DEFAULT_LOCALE;
+  return parsed.success ? parsed.data : matchBrowserLocale(browserLanguage);
 }
 
 function readInitialLocale(): Locale {
@@ -27,7 +49,7 @@ function readInitialLocale(): Locale {
   return resolveInitialLocale(stored, language);
 }
 
-/** I18N-08: the page language drives the glyph forms of Chinese text. */
+/** I18N-08: the page language drives the glyph forms of Chinese, Japanese and Korean text. */
 function applyLocale(locale: Locale): void {
   if (typeof document === 'undefined') return;
   document.documentElement.lang = locale;

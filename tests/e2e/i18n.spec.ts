@@ -7,7 +7,7 @@ async function switchToChinese(page: Page): Promise<void> {
   await page.getByRole('radio', { name: '简体中文' }).check();
 }
 
-async function setLocaleFromPage(page: Page, locale: 'en' | 'zh-CN'): Promise<void> {
+async function setLocaleFromPage(page: Page, locale: string): Promise<void> {
   await page.evaluate(async (next) => {
     // Vite serves the module the app already loaded, so this is the app's own store.
     const url = '/src/client/stores/locale.ts';
@@ -36,7 +36,7 @@ test.describe('interface language (M10)', () => {
     await switchToChinese(page);
     await expect(page.getByRole('heading', { name: '设置' })).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
-    await expect(page.getByRole('heading', { name: /Language · 语言/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '语言', exact: true })).toBeVisible();
     await expect(page.getByRole('radio', { name: 'English' })).not.toBeChecked();
     await page.getByRole('tab', { name: '备份' }).click();
     await page.getByRole('tab', { name: '文件夹与选项' }).click();
@@ -167,3 +167,147 @@ test.describe('interface language (M10)', () => {
     await expect(page.getByRole('link', { name: 'Manuscript', exact: true })).toBeVisible();
   });
 });
+
+/** Literal strings on purpose: a second check on the dictionaries, not a copy of them. */
+const LANGUAGES = [
+  {
+    locale: 'en',
+    title: 'Language',
+    name: 'English',
+    settings: 'Settings',
+    library: 'Library',
+    codex: 'Codex',
+    saved: 'Saved',
+  },
+  {
+    locale: 'fr',
+    title: 'Langue',
+    name: 'Français',
+    settings: 'Réglages',
+    library: 'Bibliothèque',
+    codex: 'Codex',
+    saved: 'Enregistré',
+  },
+  {
+    locale: 'ja',
+    title: '言語',
+    name: '日本語',
+    settings: '設定',
+    library: 'ライブラリ',
+    codex: '設定集',
+    saved: '保存済み',
+  },
+  {
+    locale: 'ko',
+    title: '언어',
+    name: '한국어',
+    settings: '설정',
+    library: '서재',
+    codex: '설정집',
+    saved: '저장됨',
+  },
+  {
+    locale: 'zh-CN',
+    title: '语言',
+    name: '简体中文',
+    settings: '设置',
+    library: '书库',
+    codex: '设定集',
+    saved: '已保存',
+  },
+  {
+    locale: 'zh-TW',
+    title: '語言',
+    name: '繁體中文',
+    settings: '設定',
+    library: '書庫',
+    codex: '設定集',
+    saved: '已儲存',
+  },
+] as const;
+
+const overflowsSideways = (page: Page): Promise<boolean> =>
+  page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+
+test.describe('interface languages (M15)', () => {
+  test('lists six languages by name and can be switched from the keyboard', async ({ page }) => {
+    await page.goto('/settings');
+    // Found through its panel: the group's name changes with the language.
+    const picker = page.getByRole('tabpanel').getByRole('radiogroup');
+    await expect(picker).toHaveAccessibleName('Language');
+    await expect(picker.getByRole('radio')).toHaveCount(LANGUAGES.length);
+    for (const [index, { name }] of LANGUAGES.entries()) {
+      await expect(picker.getByRole('radio').nth(index)).toHaveAccessibleName(name);
+    }
+
+    await picker.getByRole('radio', { name: 'English' }).focus();
+    for (const language of LANGUAGES.slice(1)) {
+      await page.keyboard.press('ArrowRight');
+      await expect(picker.getByRole('radio', { name: language.name })).toBeChecked();
+      await expect(page.locator('html')).toHaveAttribute('lang', language.locale);
+      await expect(page.getByRole('heading', { name: language.settings, level: 1 })).toBeVisible();
+      await expect(picker).toHaveAccessibleName(language.title);
+      await expect(page.getByRole('tab', { name: language.title, exact: true })).toBeVisible();
+    }
+  });
+
+  test('switching through all six right after typing loses nothing and survives reloads', async ({
+    page,
+    request,
+  }) => {
+    test.setTimeout(90_000);
+    const book = await seedBook(request, 'E2E six languages', async (add) => {
+      await add('c1', 'chapter', null, 'First');
+    });
+    const section = book.nodes.c1!;
+    await openSection(page, book.id, section.id);
+    await editorOf(page).click();
+    await page.keyboard.type('Kept words.');
+    for (const { locale } of LANGUAGES) await setLocaleFromPage(page, locale);
+    await expect.poll(() => savedText(request, section.id)).toBe('Kept words.');
+
+    for (const language of LANGUAGES) {
+      await setLocaleFromPage(page, language.locale);
+      await page.reload();
+      await expect(page.locator('html')).toHaveAttribute('lang', language.locale);
+      await openSection(page, book.id, section.id);
+      await expect(editorOf(page)).toHaveText('Kept words.');
+      await expect(page.getByTestId('save-status')).toHaveText(language.saved);
+      await expect(page.getByRole('link', { name: language.codex, exact: true })).toBeVisible();
+
+      for (const path of [
+        '/',
+        '/settings',
+        `/book/${book.id}/maps`,
+        `/book/${book.id}/foreshadow`,
+        `/book/${book.id}/codex`,
+        `/book/${book.id}/manuscript`,
+      ]) {
+        await page.goto(path);
+        await expect(page.locator('html')).toHaveAttribute('lang', language.locale);
+        await expect.poll(() => overflowsSideways(page), `${language.locale} ${path}`).toBe(false);
+      }
+    }
+    expect(await savedText(request, section.id)).toBe('Kept words.');
+  });
+});
+
+for (const [browser, expected, heading] of [
+  ['zh-CN', 'zh-CN', '书库'],
+  ['zh-TW', 'zh-TW', '書庫'],
+  ['zh-HK', 'zh-TW', '書庫'],
+  ['ja-JP', 'ja', 'ライブラリ'],
+  ['ko-KR', 'ko', '서재'],
+  ['fr-FR', 'fr', 'Bibliothèque'],
+  ['de-DE', 'en', 'Library'],
+] as const) {
+  test.describe(`first start with a ${browser} browser (I18N-12)`, () => {
+    test.use({ locale: browser });
+
+    test(`opens in ${expected}`, async ({ page }) => {
+      await page.goto('/');
+      await expect(page.locator('html')).toHaveAttribute('lang', expected);
+      await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
+    });
+  });
+}

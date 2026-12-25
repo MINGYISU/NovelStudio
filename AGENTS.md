@@ -66,7 +66,7 @@ Then read [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) for shared project orientatio
 - Server binds to `127.0.0.1` only. No telemetry, analytics, update checks, CDN fonts/scripts, or other network calls at runtime.
 - Treat imported files, pasted HTML, and uploaded images as untrusted (ARCHITECTURE §13).
 - Keep UI minimal and calm; follow existing components and CSS variables. No new visual frameworks.
-- All interface text goes through `t()` with both `en` and `zh-CN` entries; never hardcode UI text; follow the glossary in ROADMAP M10.
+- All interface text goes through `t()` with entries in all six languages (`en`, `fr`, `ja`, `ko`, `zh-CN`, `zh-TW`); never hardcode UI text; follow the glossaries in ROADMAP M10 and M15.
 - Comments only where the code needs clarification.
 
 ## When unsure
