@@ -1,5 +1,5 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
-import { MoreHorizontal, Plus, Settings, Trash2 } from 'lucide-react';
+import { Download, Plus, Settings, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useBooks } from '../../api/books.ts';
@@ -55,6 +55,12 @@ export function LibraryPage() {
         <Link className={styles.sort} to="/trash">
           <Trash2 size={18} /> {t('library.trash')}
         </Link>
+        <button type="button" className={styles.sort} onClick={() => setExportingAll(true)}>
+          <Download size={18} /> {t('library.exportAll')}
+        </button>
+        <Link className={styles.sort} to="/settings">
+          <Settings size={18} /> {t('library.settings')}
+        </Link>
         <DropdownMenu.Root>
           <DropdownMenu.Trigger asChild>
             <Button variant="primary">
@@ -74,23 +80,6 @@ export function LibraryPage() {
               </DropdownMenu.Item>
               <DropdownMenu.Item className={styles.menuItem} onSelect={() => setImporting(true)}>
                 {t('library.importColdBackup')}
-              </DropdownMenu.Item>
-            </DropdownMenu.Content>
-          </DropdownMenu.Portal>
-        </DropdownMenu.Root>
-        <DropdownMenu.Root>
-          <DropdownMenu.Trigger className={styles.menuButtonInline} aria-label={t('library.menu')}>
-            <MoreHorizontal size={18} />
-          </DropdownMenu.Trigger>
-          <DropdownMenu.Portal>
-            <DropdownMenu.Content className={styles.menu} align="end" sideOffset={4}>
-              <DropdownMenu.Item className={styles.menuItem} onSelect={() => setExportingAll(true)}>
-                {t('library.exportAll')}
-              </DropdownMenu.Item>
-              <DropdownMenu.Item className={styles.menuItem} asChild>
-                <Link to="/settings">
-                  <Settings size={16} /> {t('library.settings')}
-                </Link>
               </DropdownMenu.Item>
             </DropdownMenu.Content>
           </DropdownMenu.Portal>

@@ -22,7 +22,6 @@
 }
 
 .health a {
-  min-width: 0.6rem;
   color: inherit;
   text-decoration: none;
 }
@@ -34,4 +33,33 @@
 .stopped {
   color: var(--color-error);
   font-weight: 600;
+}
+
+/* The workspace's top bar has room for a symbol only. */
+.health a.symbol {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  padding: 0 0.4rem;
+  border-radius: var(--radius);
+}
+
+.health a.symbol:hover {
+  background: rgb(var(--tint-rgb) / 9%);
+  text-decoration: none;
+}
+
+.icon_checking {
+  color: var(--color-warn);
+}
+
+.icon_ok {
+  color: var(--color-ok);
+}
+
+.icon_down {
+  color: var(--color-error);
 }

@@ -59,7 +59,14 @@
   text-decoration: none;
 }
 
-a.sort:hover {
+button.sort {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+a.sort:hover,
+button.sort:hover {
   background: rgb(var(--tint-rgb) / 9%);
   color: var(--color-text);
 }

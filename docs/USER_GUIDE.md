@@ -53,7 +53,7 @@ If you already use NovelStudio in its own app window, the same rule applies: kee
 
 ### Check or stop NovelStudio
 
-A small line near the top of each page says whether NovelStudio’s server is running (inside a book it is just a green dot while all is well). Click it, or open **Settings** and choose **Server**, to see more.
+A small line near the top of each page says whether NovelStudio’s server is running (inside a book it is just a small server symbol, green while all is well; hover over it for the words). Click it, or open **Settings** and choose **Server**, to see more.
 
 - **Stop the server…** saves your open windows, lets an export finish, and stops NovelStudio.
 - **Stop the server when all NovelStudio windows are closed** does that for you about 15 seconds after you close the last window. It is off until you turn it on.
@@ -108,7 +108,7 @@ The links along the top open four different views of the same book:
 
 Click **Library** at the upper left to return to your books. Opening a book again normally takes you back to the last section you opened in that browser.
 
-The **three-dot menu** at the upper right of a book is the **Book menu**. It contains focus mode, find and replace, exports, and Settings. The Library has its own three-dot menu for Settings and exporting all books.
+The **three-dot menu** at the upper right of a book is the **Book menu**. It contains focus mode, find and replace, exports, and Settings. In the Library, **Settings** and **Export all books…** are buttons at the top of the page.
 
 ![The Book menu with Focus mode, Find and replace in book, manuscript exports, cold backup export, and Settings.](images/user-guide/12-book-menu.jpg)
 
@@ -220,7 +220,7 @@ Both apply at once and are remembered in this browser.
 
 ### Switch the interface language
 
-Open **Settings** from the Library’s three-dot menu or the Book menu. Choose **Language · 语言** on the left, then **English** or **简体中文**. The change applies at once, without reloading, and does not touch your text. NovelStudio remembers the choice on this computer; the first time it opens, it follows your browser’s language.
+Open **Settings** from the button at the top of the Library, or from the Book menu. Choose **Language · 语言** on the left, then **English** or **简体中文**. The change applies at once, without reloading, and does not touch your text. NovelStudio remembers the choice on this computer; the first time it opens, it follows your browser’s language.
 
 Only the interface changes. Titles, text, Codex names, and map contents stay exactly as you wrote them; in the example below, the chapter titles and text stay in English because that is how they were written. Text that NovelStudio creates for you, such as the default Codex categories of a new book, uses the language that is active at that moment and is not rewritten later. This guide stays in English for now.
 
@@ -480,7 +480,7 @@ There is no limit on how many pictures a book can have: very large files are spl
 
 ### Choose a backup folder
 
-1. Open **Settings** from the Library’s three-dot menu or the Book menu.
+1. Open **Settings** from the button at the top of the Library, or from the Book menu.
 2. Choose **Backups** on the left, then **Folder & options**. Click **Choose…** and select a folder. A folder on a separate drive protects against losing this computer; a folder that your own sync service backs up can also be useful.
 3. Click **Validate** to check the location, then **Save settings**.
 4. Leave **Keep only the newest…** unchecked if you want to keep all backup copies. Turning it on allows older copies to be deleted.
@@ -501,7 +501,7 @@ A cold backup is written to the selected folder; it is not a normal browser down
 
 **Settings → Backups → Books** shows one book at a time: choose it from the list to see when it was last backed up, then **Export this book** or **Verify this backup**. The line above the list counts the books that are due.
 
-For every book at once, use **Export all books…** there, or the same command in the Library menu. Check each book’s result: one book can succeed while another fails.
+For every book at once, use **Export all books…** there, or the same button at the top of the Library. Check each book’s result: one book can succeed while another fails.
 
 Use **Verify latest backups** there to check the most recent recorded copies again. This checks existing files; it does not create a fresh backup. A Library card saying **Never backed up** or showing an overdue reminder is a prompt to make one.
 
