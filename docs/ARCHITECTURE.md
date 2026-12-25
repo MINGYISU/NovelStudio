@@ -51,7 +51,7 @@ Why a server instead of browser-only storage: browser storage (IndexedDB/localSt
 | Editor | **Tiptap** (free extensions only): StarterKit, Underline, Highlight (multicolor), TextAlign, CharacterCount, Placeholder | Custom mark `foreshadowAnchor` in M7b; custom node `image` in M11 (own node with a React node view; **no** new dependency, `@tiptap/extension-image` is not used). No Tiptap Pro / paid extensions. |
 | Story maps | **@xyflow/react** (React Flow) + **@dagrejs/dagre** for auto-layout | |
 | Validation | **Zod** in `src/shared/schemas` | Same schemas on client and server. |
-| Interface language (M10) | Typed dictionaries in `src/client/i18n/` + the browser's `Intl` | No i18n library: two languages do not need one, and the compiler catches missing keys. §16. |
+| Interface language (M10) | Typed dictionaries in `src/client/i18n/` + the browser's `Intl` | The compiler catches missing keys. See §16 for M10 and the planned M15 extension. |
 | Server | **Fastify** + `@fastify/static` + `@fastify/multipart` | |
 | Database | SQLite via **better-sqlite3** | WAL mode, foreign keys on. `node:sqlite` is still a release candidate (stability 1.2) — revisit later; all DB access goes through `src/server/db/` so the driver is swappable. |
 | IDs | `crypto.randomUUID()` | No ID library. |
@@ -385,7 +385,7 @@ All under `/api`, JSON in/out, bodies validated with Zod. Errors: `{ "error": { 
 | `GET /hot-backups` · `POST /hot-backups/:name/restore` · `DELETE /hot-backups/pending-restore` | Hot backups (HOT-02). `GET` → `{ backups: [{ name, bytes, createdAt }] (newest first), pending, failed }`. `restore` accepts only a name of the form `novelstudio-YYYYMMDD-HHmmss.db` that exists in `backups/`, validates the file (SQLite integrity check, a `books` table, schema not newer than this app: otherwise `409 BACKUP_UNUSABLE`), stages it and writes a pending marker → `{ pending }`; nothing is replaced while the server runs (§10.1). `DELETE …/pending-restore` withdraws a pending restore or dismisses the notice about a failed one. |
 | `GET /server/status` · `PUT /server/settings` · `POST /server/shutdown` · `GET /server/events` | The server itself (SRV-01..03, §15). `status` → `{ mode, port, pid, startedAt, dataDir, databaseBytes, schemaVersion, stopWhenClosed, canStop }`. `settings` takes `{ stopWhenClosed }` (kept in `config.json`) → the status. `shutdown` → `202 { stopping: true }`, or `409 SERVER_STOP_UNAVAILABLE` when the app was built without a way to end its process. `events` is a server-sent event stream that a window holds open: `ready`, then `stopping` when a stop begins (`503 SERVER_STOPPING` afterwards). A request whose `Sec-Fetch-Site` is not `same-origin` or `none` is `403 FORBIDDEN_ORIGIN`, so another site cannot keep the server alive. |
 
-**Language parameters (M10, §16).** The endpoints that create text for the user take the interface language of that moment, always sent by the client: an optional `locale` (`en` | `zh-CN`, default `en`, anything else is `400 VALIDATION_ERROR`) in the JSON body of `POST /books` (default Codex categories; `zh-CN` also sets the Chinese numbering preset), `POST /books/:id/codex/seed`, `POST /books/:id/maps` (default title and template node titles), `POST /nodes/:id/duplicate` and `POST /maps/:id/duplicate` (copy suffix; the duplicate endpoints accept an empty body); as a multipart field of `POST /import/text` (both modes: the *Front matter* title and the Codex defaults; the numbering preset stays the user's choice) and `POST /import/cold-backup` (the suffix of a restored book's title). `GET /books/:id/export` takes `lang` (`en` | `zh-CN`, default `en`) for the `(untitled)` placeholder. Error responses stay English; the client translates by `error.code`.
+**Language parameters (M10 baseline, extended in M15 by §16.1).** The endpoints that create text for the user take the interface language of that moment, always sent by the client: an optional `locale` (`en` | `zh-CN`, default `en`, anything else is `400 VALIDATION_ERROR`) in the JSON body of `POST /books` (default Codex categories; `zh-CN` also sets the Chinese numbering preset), `POST /books/:id/codex/seed`, `POST /books/:id/maps` (default title and template node titles), `POST /nodes/:id/duplicate` and `POST /maps/:id/duplicate` (copy suffix; the duplicate endpoints accept an empty body); as a multipart field of `POST /import/text` (both modes: the *Front matter* title and the Codex defaults; the numbering preset stays the user's choice) and `POST /import/cold-backup` (the suffix of a restored book's title). `GET /books/:id/export` takes `lang` (`en` | `zh-CN`, default `en`) for the `(untitled)` placeholder. Error responses stay English; the client translates by `error.code`.
 
 Client routes: `/` (library), `/trash`, `/settings`, `/book/:bookId/manuscript/:nodeId?`, `/book/:bookId/maps/:mapId?`, `/book/:bookId/foreshadow`, `/book/:bookId/codex/:entryId?`, `/book/:bookId/settings`.
 
@@ -665,3 +665,43 @@ English and Simplified Chinese, switchable at any time (PRD §12.1). No i18n lib
 - **Names that belong to the app, not to the book** (section kinds, statuses, template names, foreshadow roles, statuses and warnings, themes, `(untitled)`) are translated when shown. A foreshadow warning is built on the client from its `kind` and `threadTitle`; the English `message` is only the fallback. `computeDisplayTitles` and `map-links` take the `(untitled)` / `(missing)` texts as parameters with English defaults.
 - **Stays English** (I18N-10): the cold backup `_readme` and JSON keys, CLI output, server logs, the `beforeunload` prompt, restore warnings sent by the server, and the user guide.
 - **Rule.** Stored data is never translated or rewritten by a language change: titles, text, Codex names and labels, map contents and numbering formats stay exactly as saved.
+
+### 16.1 Six interface languages (M15 plan, I18N-11..13)
+
+- Define one pure locale registry and Zod enum in `src/shared/` for `en`, `zh-CN`, `zh-TW`, `ja`, `ko` and `fr`. Use it for the picker, typed dictionaries, seed text and all §6 locale/lang parameters, including multipart imports. Missing API values still default to English and unsupported explicit values still fail validation.
+- Resolve a valid stored choice first. For browser detection, prefer explicit Chinese script (`Hant` or `Hans`), then region (`TW`, `HK`, `MO` → `zh-TW`), then `zh-CN` for other Chinese. Match English, Japanese, Korean and French by base language. Fall back to English for malformed or unsupported tags. Keep the existing storage key and editor lifetime.
+- Use English keys as the contract for each area. Check each translation against the English placeholders. Use locale-aware number, date and plural formatting, with `.other` for plural categories without a dedicated key. Extend the literal-text guard to the new scripts. Review layouts for long French labels and offline glyph coverage.
+- Supply localized defaults and placeholders through the existing I18N-06/07 paths. Both Chinese locales use the existing Chinese numbering preset. Other locales use the existing English preset unless the user chooses otherwise. File-based import preset selection is unchanged. No per-book locale, migration, backup format change or new dependency.
+
+## 17. Local CLI and window control (M16 plan)
+
+### 17.1 Command contract (M16A, CLI-01..04)
+
+Build a TypeScript command entry point using Node's argument parsing and HTTP client. Keep command parsing separate from the typed API client. Share Zod request and response schemas in `src/shared/schemas/`. Connect only to the intended running NovelStudio instance at `127.0.0.1`, check health and expected mode first, reject redirects and fail closed on mismatch. Preserve §13 Host/Origin checks. Never start a server implicitly, open SQLite or fall back to a different data directory. Existing offline recovery scripts retain their §10 behavior.
+
+Proposed command families (illustrative syntax, all object references are IDs):
+
+| Commands | Contract |
+|---|---|
+| `books list`, `tree`, `section read`, `search` | Saved state only. Search returns section ID, revision, excerpt and a precise range for §17.3. |
+| `codex list`, `maps list`, `foreshadow list --unresolved` | Book-scoped structured results. |
+| `books create`, `section create/rename/move/edit/trash`, `codex create/edit` | Preview the affected IDs and changes. Accept prose via stdin so it need not appear in shell history. |
+| `export`, `backup` | Stream reader export to stdout or return it in JSON. Run private cold backup through the configured v2 writer, including existing verification and retention rules. |
+
+With `--json`, stdout contains one versioned result with `ok` and either `data` or `error.code` plus a message. Keep diagnostics on stderr and manuscript text out of logs. Document exit codes for success, invalid input, unavailable server, conflict, refusal and unknown outcome. Never blindly retry a timed-out write. CLI flags protect against mistakes, they do not sandbox an external program with local access.
+
+### 17.2 Safe writes and live updates (M16A, CLI-04/07)
+
+- Use existing routes and services where safe. Add narrow validated operations for missing guarantees. Return only permitted fields for reads, never raw editor JSON with private note marks. Treat manuscript text strictly as data.
+- Require `--dry-run` or `--apply` for mutations, mutually exclusive. A preview performs validation without saving, creating snapshots, writing backup files or running retention. Require the exact target ID again for trash. Refuse pending hot restore or shutdown for new mutations.
+- Recheck preconditions inside the write transaction. Use section `rev` for prose and expected prior values or a comparison of the relevant ordered tree for metadata and moves. Reject conflicts atomically. Apply a passage edit to the current rich document only where the range and expected text match unambiguously. Preserve unrelated marks, images and anchors. Reject unsafe transformations. Capture the pre-edit snapshot including anchored notes in the same transaction using §8/§10 recovery rules.
+- Before changing affected data, coordinate with connected editors via the §15 event channel. Require affected windows to confirm clean state and guard against new conflicting edits until completion. Refuse busy, failed or unconfirmed editors. Enforce server-side preconditions even after acknowledgement. After commit, broadcast affected IDs and revisions, invalidate clean caches and recheck on reconnect. Release temporary guards on failure or expiry and revalidate before saving. Never force-refresh dirty state. Reads and exports identify that they reflect saved data.
+
+### 17.3 Addressing an open window (M16B, CLI-05..07)
+
+Reuse the §15 server-sent event stream and BroadcastChannel relay. Keep a short-lived in-memory registry of per-window UUIDs, availability and explicit control opt-in. Distinguish window IDs from the browser connection owner. Keep lifecycle events working and never count a CLI request as an open window.
+
+1. `windows list` exposes eligible targets. With one eligible window it can be inferred. With several, require `--window <id>`. With none, return an error. No queued actions for future windows.
+2. Accept only typed actions (`open`, `navigate`, `highlight`, `view`, `focus`). Route a request ID, target, expiry and validated arguments through the relay. Ignore duplicate, expired or misaddressed requests. Never accept scripts, selectors or arbitrary URLs.
+3. The target checks opt-in, save state, active input composition and navigation guards before acting. For highlights, verify section revision and range against the same plain-text projection used by search. Use a shared mapping from UTF-16 offsets to editor positions and a temporary decoration. Reject stale matches instead of guessing among repeated phrases.
+4. Return a correlated acknowledgement over local HTTP after the requested view or passage is visible in the target. Distinguish refusal from an unknown outcome after disconnect or timeout. Do not replay on reconnect. Keep IDs, commands and highlights transient. No persistent automation data or change to cold backup contents.
