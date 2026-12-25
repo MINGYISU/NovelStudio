@@ -532,3 +532,21 @@ test.describe('section header images (M11)', () => {
     await expect(page.getByTestId('header-image')).toHaveCount(0);
   });
 });
+
+test('the image picker shows a large total without an aggregate size warning (IMG-14)', async ({
+  page,
+  request,
+}) => {
+  const book = await seedBook(request, 'E2E large image total', async (add) => {
+    await add('c1', 'chapter', null, 'Heavy');
+  });
+  // Only the reported total is made up; no large files are needed.
+  await page.route(`**/api/books/${book.id}/assets`, (route) =>
+    route.fulfill({ json: { assets: [], totalBytes: 250 * 1024 * 1024 } }),
+  );
+  await openSection(page, book.id, book.nodes.c1!.id);
+  await page.getByRole('button', { name: 'Insert image' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Insert image' });
+  await expect(dialog.getByTestId('image-total')).toContainText('250 MB');
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+});

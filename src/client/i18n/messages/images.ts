@@ -27,8 +27,6 @@ export const en = {
   'images.picker.empty': 'This book has no images yet.',
   'images.picker.use': 'Use {name}',
   'images.picker.total': 'Total size of this book’s images: {size}',
-  'images.picker.warn':
-    'This book’s images are over 200 MB. A cold backup file can hold about 300 MB of images.',
   'images.picker.loadFailed': 'The images of this book could not be loaded. {message}',
 
   'images.notice.uploading': 'Uploading image…',
@@ -77,7 +75,6 @@ export const zh: Record<keyof typeof en, string> = {
   'images.picker.empty': '本作品还没有图片。',
   'images.picker.use': '使用 {name}',
   'images.picker.total': '本作品图片总大小：{size}',
-  'images.picker.warn': '本作品的图片已超过 200 MB。单个冷备份文件大约只能容纳 300 MB 的图片。',
   'images.picker.loadFailed': '无法加载本作品的图片。{message}',
 
   'images.notice.uploading': '正在上传图片…',

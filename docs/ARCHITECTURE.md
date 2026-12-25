@@ -26,7 +26,7 @@ For a phased walkthrough of the implemented system, with component charts, a sou
           │ manual / scheduled export
           ▼
    Cold backup folder (user-chosen, e.g. external drive / iCloud Drive)
-   <book>/<timestamp>.novelstudio.json + .sha256
+   <book>/<timestamp>__<title>.novelstudio/  (folder, with SHA256SUMS)
 ```
 
 Why a server instead of browser-only storage: browser storage (IndexedDB/localStorage) is tied to the exact origin (`localhost:5173` ≠ `localhost:4317`), can be wiped by "clear site data", and cannot write files to a chosen folder. A tiny local server writes real files, which makes backups and cold backups trivial.
@@ -451,7 +451,7 @@ The client computes display titles from the cached tree on every change (cheap: 
   - *Clipboard:* the node serializes to `<figure data-ns-image data-asset-id data-book-id data-size>` (+ `<figcaption>`); `parseHTML` accepts only that form. `cleanPastedHtmlReport` (`paste.ts`) removes every `<img>` and `<picture>` and keeps only those attributes on our own figure; when it removed anything, a notice says to paste or drop the image file itself (IMG-09). Pasted HTML is parsed with `DOMParser` (an inert document), so **nothing is ever fetched**.
   - *Paste and drop of files:* `handlePaste` / `handleDrop` take `image/*` files, optimize them, upload with `POST /books/:id/assets`, and insert at the cursor or drop point once the upload succeeds. While uploading, a plugin keeps the target position mapped through the edits made meanwhile; no placeholder node is ever stored. A failed upload inserts nothing and shows the translated error. An internal drag (moving an image) is left to ProseMirror (`view.dragging`). A figure whose `data-book-id` is another book triggers `POST /books/:id/assets/copy` before the paste (IMG-10); a failed copy leaves that image out with a notice. The sidebar's `react-dnd` backend is scoped to the tree element (`dndRootElement`): a window-wide backend calls `preventDefault` on every drop and ProseMirror then ignores it.
   - *Optimization (IMG-06):* `shared/image-sizing.ts` decides (`needsOptimizing`: long edge over 2,400 px or file over 1.5 MB, never a GIF; `targetSize`), `features/editor/image-optimize.ts` does it with `createImageBitmap` (EXIF applied), a canvas and `toBlob('image/webp', 0.85)`. The original is uploaded unchanged for a GIF, when WebP is not produced, when the result is not smaller, on any error, or with **Keep original** (`localStorage` key `novelstudio:keepOriginalImages`). It applies to text and header images, not to covers, Codex images or the background.
-  - *Picker:* one `ImagePickerDialog` for insert, replace and header images: upload (with Keep original), thumbnails of `GET /books/:id/assets`, the total size, and a warning above 200 MB.
+  - *Picker:* one `ImagePickerDialog` for insert, replace and header images: upload (with Keep original), thumbnails of `GET /books/:id/assets` and the total size (no aggregate limit or warning, IMG-14).
   - *Text, counts, export:* `docToPlainText` skips images, so `plain_text`, word counts, find, replace and foreshadow anchors ignore them. The manuscript export writes `[Image: <caption>]` / `[Image]` as its own block in the request's language (`[插图：…]` / `[插图]`), escaping the caption in Markdown.
   - *Show images (IMG-12):* `settings.display.showImages` (default `true`; older settings read as `true`). When off, the editor panel's `.prose` gets `data-images="off"` and CSS swaps each figure for a one-line placeholder with the caption; the header image becomes a placeholder too. Nothing in the text changes.
   - *Header image (IMG-20..23):* `nodes.header_asset_id`, shown above the title in `EditorPanel` (`SectionHeader`: the whole picture, `max-height: 40vh`, a slim **Image missing** bar when the file is gone) with hover controls, and in the details panel (`HeaderImageSection`). The client reads it from `GET /nodes/:id` (`useNodeHeader`) and writes it with `PATCH`.
@@ -639,15 +639,9 @@ English and Simplified Chinese, switchable at any time (PRD §12.1). No i18n lib
 - **Rule.** Stored data is never translated or rewritten by a language change: titles, text, Codex names and labels, map contents and numbering formats stay exactly as saved.
 
 
-## 17. Scheduled architecture work (M12–M13; not implemented)
+## 17. Scheduled architecture work (M13; not implemented)
 
 The preceding schema, APIs and §10.2 describe the current implementation. The following changes are scheduled, not evidence that the code supports them. Implementation must update the relevant sections and remove superseded current-behavior wording in the same milestone.
-
-### M12 — Folder cold backups
-
-Follow ROADMAP M12 groups A–C and COLD_BACKUP_FORMAT §9. **Group A is done: the v2 layout is frozen in COLD_BACKUP_FORMAT §9** (folder layout, 64 MiB / 8 MiB / 5,000-entry limits, parts, JSONL records with side files and continuation records, paged indexes and checksums), with pure helpers in `src/shared/cold-backup-v2-paths.ts`, `cold-backup-v2-records.ts`, `cold-backup-version.ts` and `schemas/cold-backup-v2.ts`, and golden fixtures in `tests/fixtures/cold-backup-v2/`. The writer, verifier and restore are still groups B and C; the app still writes v1, whose export functions are marked `@deprecated`. Separate version dispatch, pure format/path schemas, repository traversal, streaming filesystem I/O, verification and transactional restore. v2 emits a directory; the v1 reader stays supported. A consistent SQLite read transaction supplies bounded record traversal, while file streams apply backpressure. Avoid the current whole-book object/string and base64 path for v2. Resolve the exact paged manifest/part schemas with fixtures before writer implementation. No dependency is approved by this plan.
-
-The 64 MiB physical limit applies to metadata/indexes/checksums as well as payloads. Split logical JSON must not be concatenated into an unbounded string on restore; use incremental record parsing or bounded entity records. Large individual values require a documented incremental path, not a hidden fallback to `JSON.parse` on the reconstructed whole file. Stage assets and commit restored rows atomically; failed exports/restore never touch existing backups/books. Coordinate file lifetime with explicit book purge during export.
 
 ### M13 — Passage notes
 

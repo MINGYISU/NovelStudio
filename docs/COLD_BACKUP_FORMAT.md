@@ -1,12 +1,12 @@
 # NovelStudio — Cold Backup Format (v1, and the v2 folder format in §9)
 
-A **cold backup** is the last line of defense: one pretty-printed JSON file per book that contains everything needed to rebuild the book, readable by a human or any programming language **without NovelStudio, SQLite, or the data directory**. It is intentionally not optimized for size or speed.
+A **cold backup** is the last line of defense: a self-contained copy of one book, in plain text and JSON, that contains everything needed to rebuild it, readable by a human or any programming language **without NovelStudio, SQLite, or the data directory**. It is intentionally not optimized for size or speed.
 
 The same format is the app's native project export/import format (PRD `EXP-02`, `IMP-01`).
 
-**Sections 1–8 describe v1, the single-file format the app writes today. Section 9 is the frozen specification of v2, the folder format that replaces it for new exports (M12); v1 files stay importable forever.**
+**The app writes v2, the folder format specified in section 9 (M12). Sections 1–8 describe v1, the older single-file format: the app no longer writes it, but v1 files stay importable and verifiable forever.**
 
-Requirements: PRD §11.4 (`COLD-01` … `COLD-11`). Implementation: ARCHITECTURE §10.2.
+Requirements: PRD §11.4–11.5 (`COLD-01` … `COLD-16`). Implementation: ARCHITECTURE §10.2.
 
 ---
 

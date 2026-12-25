@@ -22,7 +22,7 @@ NovelStudio is a personal writing app for long-form fiction. It combines:
 3. **Story maps**: node-and-edge diagrams for plot structure, timelines and character arcs.
 4. A **foreshadowing tracker** that links setups to payoffs and warns when reordering breaks them.
 5. A **Codex**: character cards and worldbuilding entries with customizable fields.
-6. Layered local data protection, ending in a human-readable **cold backup** JSON file.
+6. Layered local data protection, ending in a human-readable **cold backup** folder.
 7. **Illustrations**: images placed between paragraphs and a header image per section, always on a line of their own (§5.2, §5.3).
 8. An interface in **English or Simplified Chinese**, switchable at any time (§12.1).
 
@@ -267,7 +267,7 @@ One module for both. A **category** has a field template; an **entry** has a tit
 
 | ID | Pri | Requirement |
 |---|---|---|
-| IMP-01 | Must | Import a **cold backup / project file** (`.novelstudio.json`, §11.4) as a new book. |
+| IMP-01 | Must | Import a **cold backup / project** (a v2 backup folder, or an older v1 `.novelstudio.json` file, §11.4) as a new book. |
 | IMP-02 | Must | Import TXT or Markdown as a new book. Chapter detection splits on headings such as `第十二章 …`, `Chapter 12 …`, `CHAPTER XII`, Markdown `#`/`##`. A preview shows the detected sections before confirming; the user can turn detection off (single section). |
 | IMP-03 | Must | A failed or cancelled import changes nothing. |
 | IMP-04 | Later | DOCX import. |
@@ -279,7 +279,7 @@ One module for both. A **category** has a field template; an **entry** has a tit
 | ID | Pri | Requirement |
 |---|---|---|
 | EXP-01 | Must | Export manuscript as Markdown or TXT: sections in reading order with display titles; trashed sections excluded. |
-| EXP-02 | Must | Export the full project as a cold backup file (§11.4). This is the **only** native project format. |
+| EXP-02 | Must | Export the full project as a cold backup folder (§11.4). This is the **only** native project format. |
 | EXP-03 | Later | DOCX / EPUB export. |
 
 ---
@@ -409,7 +409,7 @@ Accounts, cloud sync, collaboration, mobile apps, AI writing features (including
 | Default Codex categories (M9) | Created on the server together with the book (blank book and TXT/Markdown import, same transaction). A cold backup restore keeps exactly the categories in the file. A Codex with no categories stays empty and offers an **Add default categories** button (`POST /books/:id/codex/seed`), which is also how pre-M5 books get them | Deleting the last category, or restoring a backup without categories, never silently brings the defaults back; no migration and no new stored data. |
 | Nested blockquotes (M9) | Blockquotes never nest: `normalizeContent` unwraps a quote inside a quote into the outer one (text, marks and order unchanged) in the editor, the paste cleaner, the server before validating a save, cold backup restore, find & replace and snapshot restore. The content depth limit stays as a safety bound | A pasted email thread or repeated `> ` could exceed the depth limit and make every later save of the section fail. |
 | "Characters in this section" | Computed from names and aliases in the section text, not from stored links | No new data to back up or remap; manual links stay possible later. |
-| Native project format | The cold backup JSON | One format to maintain, readable without the app. |
+| Native project format | The cold backup: a v2 folder since M12 (v1 JSON files stay readable) | One format to write, readable without the app. |
 | Hot backup restore (HOT-02) | Staged, applied at the next server start before the database opens; the replaced database files are kept in `backups/replaced-<time>/` | The running server never swaps its own SQLite file, and nothing that was written after the request is lost. |
 | Pending hot restore and the CLI scripts (M9) | Only the server applies a pending restore. While one is pending, `restore:cold` and `seed:dev` refuse (exit code 1); `backup:cold` runs and notes that it backs up the current database | A script must not swap the database files under a running server, and a book restored now would vanish when the pending restore is applied. |
 | Text import size | 25 MB; larger files are refused with a warning, never truncated | A silently cut manuscript is worse than a refusal. |

@@ -598,12 +598,6 @@
   font-size: 0.8rem;
 }
 
-.pickerWarn {
-  margin: 0.3rem 0;
-  color: var(--color-error);
-  font-size: 0.85rem;
-}
-
 .pickerCheck {
   display: flex;
   align-items: center;
