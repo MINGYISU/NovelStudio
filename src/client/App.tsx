@@ -1,5 +1,4 @@
 import { Navigate, Route, Routes } from 'react-router';
-import { HealthIndicator } from './components/HealthIndicator.tsx';
 import { LibraryPage } from './pages/library/LibraryPage.tsx';
 import { TrashPage } from './pages/library/TrashPage.tsx';
 import { SettingsPage } from './pages/settings/SettingsPage.tsx';
@@ -24,9 +23,6 @@ export function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </div>
-      <footer className={styles.footer}>
-        <HealthIndicator />
-      </footer>
     </div>
   );
 }

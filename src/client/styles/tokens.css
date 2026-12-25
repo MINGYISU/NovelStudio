@@ -1,7 +1,8 @@
 :root {
   --font-ui: system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-title: Georgia, 'Songti SC', 'Noto Serif CJK SC', serif;
-  --radius: 6px;
+  --radius: 8px;
+  --radius-lg: 14px;
 }
 
 /*
@@ -10,11 +11,11 @@
  */
 :root,
 [data-editor-theme] {
-  --color-bg: #faf8f4;
+  --color-bg: #f7f4ee;
   --color-surface: #ffffff;
-  --color-text: #2b2723;
-  --color-text-muted: #7a7168;
-  --color-border: #e3ded5;
+  --color-text: #25211d;
+  --color-text-muted: #625a51;
+  --color-border: #e4ded3;
   --color-accent: #5b4a8a;
   --color-accent-contrast: #ffffff;
   --color-ok: #3d8b5a;
@@ -34,7 +35,7 @@
   --color-bg: #1c1a18;
   --color-surface: #262320;
   --color-text: #e8e2d9;
-  --color-text-muted: #a39b90;
+  --color-text-muted: #b8b0a5;
   --color-border: #3d3935;
   --color-accent: #b3a0e6;
   --color-accent-contrast: #1c1a18;
@@ -51,21 +52,28 @@
 }
 
 /* Interface font (DISP-04): system fonts only, each with Chinese fallbacks. */
-:root[data-app-font='sans'] {
+span[data-app-font='default'] {
+  --font-ui: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+:root[data-app-font='sans'],
+span[data-app-font='sans'] {
   --font-ui:
     system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei',
     sans-serif;
   --font-title: var(--font-ui);
 }
 
-:root[data-app-font='serif'] {
+:root[data-app-font='serif'],
+span[data-app-font='serif'] {
   --font-ui:
     Georgia, 'Times New Roman', 'Songti SC', 'Noto Serif CJK SC', 'Source Han Serif SC', SimSun,
     serif;
   --font-title: var(--font-ui);
 }
 
-:root[data-app-font='kaiti'] {
+:root[data-app-font='kaiti'],
+span[data-app-font='kaiti'] {
   --font-ui: Palatino, 'Book Antiqua', 'Kaiti SC', STKaiti, KaiTi, serif;
   --font-title: var(--font-ui);
 }
@@ -77,10 +85,40 @@ body,
   margin: 0;
 }
 
+/* A larger base size: everything in the interface is sized from it. */
+html {
+  font-size: 106.25%;
+}
+
 body {
   background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-ui);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  width: 1.05rem;
+  height: 1.05rem;
+  flex: none;
+  accent-color: var(--color-accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Read by screen readers only. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 * {
@@ -97,4 +135,19 @@ select {
 
 a {
   color: inherit;
+}
+
+/* One chevron for every drop-down, with room around it. */
+select:not([multiple]):not([size]) {
+  appearance: none;
+  padding-right: 2.4rem;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--color-text-muted) 50%),
+    linear-gradient(135deg, var(--color-text-muted) 50%, transparent 50%);
+  background-position:
+    right 1.1rem center,
+    right 0.75rem center;
+  background-repeat: no-repeat;
+  background-size: 0.36rem 0.36rem;
+  cursor: pointer;
 }

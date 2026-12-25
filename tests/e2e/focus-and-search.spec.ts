@@ -232,7 +232,7 @@ test.describe('display: sepia, spacing, background (DISP-02)', () => {
     await openSection(page, book.id, book.nodes.c1!.id);
     const panel = page.getByLabel('Editor', { exact: true });
     const backdrop = page.getByTestId('editor-backdrop');
-    const themeColor = 'rgb(250, 248, 244)';
+    const themeColor = 'rgb(247, 244, 238)';
     const custom = 'rgb(153, 204, 255)';
 
     let dialog = await openDialog(page);
@@ -343,7 +343,7 @@ test.describe('display: sepia, spacing, background (DISP-02)', () => {
     await expect(dialog.getByLabel('Background color', { exact: true })).toHaveValue('#99ccff');
     await expect(dialog.getByLabel('Background image opacity')).toBeVisible();
     await expect(backdrop).toHaveCount(0);
-    await expect(panel).toHaveCSS('background-color', 'rgb(250, 248, 244)');
+    await expect(panel).toHaveCSS('background-color', 'rgb(247, 244, 238)');
     const uploadedSoFar = uploads;
 
     await page.unroute(bookUrl);

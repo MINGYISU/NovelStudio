@@ -1,5 +1,6 @@
 import { ArrowLeft } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router';
+import { HealthIndicator } from '../../components/HealthIndicator.tsx';
 import { useT } from '../../i18n/index.ts';
 import { AppearanceSection } from '../../features/settings/AppearanceSection.tsx';
 import { BackupsSection, parseBackupView } from '../../features/settings/BackupsSection.tsx';
@@ -42,7 +43,10 @@ export function SettingsPage() {
         <h1 className={libraryStyles.heading}>{t('settings.page.title')}</h1>
       </header>
       <div className={styles.layout}>
-        <SettingsNav selected={category} onSelect={(next) => choose('category', next)} />
+        <div className={styles.side}>
+          <SettingsNav selected={category} onSelect={(next) => choose('category', next)} />
+          <HealthIndicator />
+        </div>
         <div className={styles.panels}>
           <div {...panel('language')}>
             <LanguageSection />

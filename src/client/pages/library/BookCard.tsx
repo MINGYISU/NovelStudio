@@ -44,8 +44,11 @@ export function BookCard({ book, backup }: { book: Book; backup?: BackupInfo }) 
     <li className={styles.card}>
       <Link className={styles.cardLink} to={`/book/${book.id}/manuscript`}>
         <BookCover book={book} />
-        <h2 className={styles.cardTitle}>{book.title}</h2>
-        {book.author ? <p className={styles.meta}>{book.author}</p> : null}
+        <h2 className={styles.cardTitle} title={book.title}>
+          {book.title}
+        </h2>
+        {/* Kept when empty, so the lines below stay level across cards. */}
+        <p className={styles.meta}>{book.author || '\u00a0'}</p>
         <p className={styles.meta}>
           {formatDate(book.updatedAt)} · {formatWords(book.wordCount)}
         </p>

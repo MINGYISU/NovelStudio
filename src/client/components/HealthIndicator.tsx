@@ -10,8 +10,11 @@ type HealthState = { kind: 'checking' } | { kind: 'ok'; health: Health } | { kin
 
 const POLL_MS = 10_000;
 
-/** Says on every page whether the server is there, and leads to its settings (SRV-01). */
-export function HealthIndicator() {
+/**
+ * Says on every page whether the server is there, and leads to its settings (SRV-01). `compact`
+ * shows only the dot while all is well with the real data.
+ */
+export function HealthIndicator({ compact = false }: { compact?: boolean }) {
   const t = useT();
   const connection = useServerStore((s) => s.state);
   const [state, setState] = useState<HealthState>({ kind: 'checking' });
@@ -48,10 +51,15 @@ export function HealthIndicator() {
           })
         : t('app.health.checking');
 
+  const quiet =
+    compact && kind === 'ok' && state.kind === 'ok' && state.health.mode === 'production';
+
   return (
     <div className={`${styles.health} ${kind === 'down' ? styles.stopped : ''}`} role="status">
       <span className={`${styles.dot} ${dotClass ?? ''}`} aria-hidden="true" />
-      <Link to="/settings?category=server">{label}</Link>
+      <Link to="/settings?category=server" title={label}>
+        <span className={quiet ? 'sr-only' : undefined}>{label}</span>
+      </Link>
     </div>
   );
 }

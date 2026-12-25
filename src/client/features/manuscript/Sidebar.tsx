@@ -17,7 +17,7 @@ import { TreeRow } from './TreeRow.tsx';
 import { useTreeActions } from './useTreeActions.ts';
 import styles from './manuscript.module.css';
 
-const ROW_HEIGHT = 30;
+const ROW_HEIGHT = 36;
 const INDENT = 20;
 
 interface SidebarProps {

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useBooks } from '../../api/books.ts';
 import { useColdBackupSettings } from '../../api/cold-backup.ts';
+import { HealthIndicator } from '../../components/HealthIndicator.tsx';
 import { Button } from '../../components/ui.tsx';
 import { bookSortSchema, type BookSort } from '../../../shared/schemas/book.ts';
 import { BookCard } from './BookCard.tsx';
@@ -31,7 +32,10 @@ export function LibraryPage() {
         <div className={styles.identity}>
           <img src="/icons/icon-192.png" width={56} height={56} alt="" />
           <div>
-            <span className={styles.brandName}>{t('app.name')}</span>
+            <div className={styles.brandName}>
+              <span>{t('app.name')}</span>
+              <HealthIndicator />
+            </div>
             <h1 className={styles.heading}>{t('library.title')}</h1>
           </div>
         </div>
@@ -49,12 +53,12 @@ export function LibraryPage() {
           </select>
         </label>
         <Link className={styles.sort} to="/trash">
-          <Trash2 size={16} /> {t('library.trash')}
+          <Trash2 size={18} /> {t('library.trash')}
         </Link>
         <DropdownMenu.Root>
           <DropdownMenu.Trigger asChild>
             <Button variant="primary">
-              <Plus size={16} /> {t('library.new')}
+              <Plus size={18} /> {t('library.new')}
             </Button>
           </DropdownMenu.Trigger>
           <DropdownMenu.Portal>

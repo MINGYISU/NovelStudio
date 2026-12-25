@@ -47,7 +47,7 @@
 
 .summary {
   color: var(--color-text-muted);
-  font-size: 0.85rem;
+  font-size: 0.92rem;
 }
 
 .dormant {
@@ -55,7 +55,7 @@
   align-items: center;
   gap: 0.4rem;
   color: var(--color-text-muted);
-  font-size: 0.85rem;
+  font-size: 0.92rem;
 }
 
 .dormantInput {
@@ -106,19 +106,19 @@
 
 /* Thread list */
 .threadList {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  max-width: 52rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(32rem, 100%), 1fr));
+  align-items: start;
+  gap: 1.25rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .thread {
-  padding: 0.9rem 1rem;
+  padding: 1.15rem 1.35rem;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
 }
 
@@ -137,7 +137,7 @@
 .threadDescription {
   margin: 0.4rem 0 0;
   color: var(--color-text-muted);
-  font-size: 0.9rem;
+  font-size: 0.96rem;
   white-space: pre-wrap;
 }
 
@@ -155,7 +155,7 @@
   border: 1px solid var(--color-border);
   border-radius: 999px;
   color: var(--color-text-muted);
-  font-size: 0.75rem;
+  font-size: 0.84rem;
 }
 
 .status_planted {
@@ -191,7 +191,7 @@
   border-left: 3px solid var(--color-error);
   border-radius: 0 4px 4px 0;
   background: rgb(179 64 47 / 8%);
-  font-size: 0.88rem;
+  font-size: 0.94rem;
 }
 
 .warningInfo {
@@ -227,7 +227,7 @@
 
 .roleLabel {
   color: var(--color-text-muted);
-  font-size: 0.85rem;
+  font-size: 0.92rem;
 }
 
 .sectionLink {
@@ -240,13 +240,13 @@
   border-left: 2px solid var(--color-border);
   color: var(--color-text-muted);
   font-family: var(--font-title);
-  font-size: 0.9rem;
+  font-size: 0.96rem;
   white-space: pre-wrap;
 }
 
 .note {
   margin: 0.25rem 0 0;
-  font-size: 0.85rem;
+  font-size: 0.92rem;
   white-space: pre-wrap;
 }
 
@@ -262,7 +262,7 @@
 .matrix {
   border-collapse: separate;
   border-spacing: 0;
-  font-size: 0.85rem;
+  font-size: 0.92rem;
 }
 
 .matrix th,
@@ -334,7 +334,7 @@
 .sectionThreadsHeading {
   margin: 0 0 0.5rem;
   color: var(--color-text-muted);
-  font-size: 0.8rem;
+  font-size: 0.88rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -381,18 +381,18 @@
   border-radius: 50%;
   background: var(--color-error);
   color: var(--color-accent-contrast);
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   font-weight: 700;
 }
 
 .anchorMissing {
   margin: 0.15rem 0 0;
   color: var(--color-error);
-  font-size: 0.85rem;
+  font-size: 0.92rem;
 }
 
 .anchorMissingTag {
   color: var(--color-error);
-  font-size: 0.75rem;
+  font-size: 0.84rem;
   white-space: nowrap;
 }

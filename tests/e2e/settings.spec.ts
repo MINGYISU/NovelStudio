@@ -130,7 +130,7 @@ test.describe('interface font (DISP-04)', () => {
 
 test.describe('app appearance (DISP-05)', () => {
   const DARK = 'rgb(28, 26, 24)';
-  const LIGHT = 'rgb(250, 248, 244)';
+  const LIGHT = 'rgb(247, 244, 238)';
   const body = (page: Page) => page.locator('body');
 
   test('Dark applies at once and survives a reload, leaving each book its editor theme', async ({
@@ -165,7 +165,7 @@ test.describe('app appearance (DISP-05)', () => {
     const sidebar = page.getByRole('complementary', { name: 'Manuscript' });
     await expect(sidebar).toHaveCSS('background-color', 'rgb(38, 35, 32)');
     await expect(panel).toHaveCSS('background-color', LIGHT);
-    await expect(panel).toHaveCSS('color', 'rgb(43, 39, 35)');
+    await expect(panel).toHaveCSS('color', 'rgb(37, 33, 29)');
 
     await openSection(page, sepia.id, sepia.nodes.c1!.id);
     await expect(panel).toHaveAttribute('data-theme', 'sepia');

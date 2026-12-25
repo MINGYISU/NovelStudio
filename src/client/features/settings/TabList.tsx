@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent } from 'react';
+import { useRef, type KeyboardEvent, type ReactNode } from 'react';
 
 export const tabId = (prefix: string, value: string) => `${prefix}-tab-${value}`;
 export const panelId = (prefix: string, value: string) => `${prefix}-panel-${value}`;
@@ -26,7 +26,7 @@ export function TabList<T extends string>({
 }: {
   prefix: string;
   label: string;
-  items: { value: T; label: string }[];
+  items: { value: T; label: string; icon?: ReactNode }[];
   selected: T;
   onSelect: (value: T) => void;
   orientation: 'horizontal' | 'vertical';
@@ -79,6 +79,7 @@ export function TabList<T extends string>({
           className={itemClassName}
           onClick={() => onSelect(item.value)}
         >
+          {item.icon}
           {item.label}
         </button>
       ))}

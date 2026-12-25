@@ -11,16 +11,22 @@ export function AppearanceSection() {
       <section className={styles.section} aria-labelledby="appearance-heading">
         <h2 id="appearance-heading">{t('settings.appearance.title')}</h2>
         <p className={styles.hint}>{t('settings.appearance.hint')}</p>
-        <div className={styles.choice} role="radiogroup" aria-labelledby="appearance-heading">
+        <div className={styles.tiles} role="radiogroup" aria-labelledby="appearance-heading">
           {APPEARANCES.map((option) => (
-            <label key={option} className={styles.option}>
-              <input
-                type="radio"
-                name="app-appearance"
-                checked={appearance === option}
-                onChange={() => setAppearance(option)}
+            <label key={option} className={styles.tile}>
+              <span
+                className={`${styles.sample} ${styles[`theme_${option}`]}`}
+                aria-hidden="true"
               />
-              {t(`appearance.${option}`)}
+              <span className={styles.option}>
+                <input
+                  type="radio"
+                  name="app-appearance"
+                  checked={appearance === option}
+                  onChange={() => setAppearance(option)}
+                />
+                {t(`appearance.${option}`)}
+              </span>
             </label>
           ))}
         </div>
@@ -28,16 +34,26 @@ export function AppearanceSection() {
       <section className={styles.section} aria-labelledby="font-heading">
         <h2 id="font-heading">{t('settings.font.title')}</h2>
         <p className={styles.hint}>{t('settings.font.hint')}</p>
-        <div className={styles.choice} role="radiogroup" aria-labelledby="font-heading">
+        <div className={styles.tiles} role="radiogroup" aria-labelledby="font-heading">
           {INTERFACE_FONTS.map((option) => (
-            <label key={option} className={styles.option}>
-              <input
-                type="radio"
-                name="interface-font"
-                checked={font === option}
-                onChange={() => setFont(option)}
-              />
-              {t(`interfaceFont.${option}`)}
+            <label key={option} className={styles.tile}>
+              <span
+                className={styles.sample}
+                style={{ fontFamily: 'var(--font-ui)' }}
+                data-app-font={option}
+                aria-hidden="true"
+              >
+                {t('settings.font.sample')}
+              </span>
+              <span className={styles.option}>
+                <input
+                  type="radio"
+                  name="interface-font"
+                  checked={font === option}
+                  onChange={() => setFont(option)}
+                />
+                {t(`interfaceFont.${option}`)}
+              </span>
             </label>
           ))}
         </div>

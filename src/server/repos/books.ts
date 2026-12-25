@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import type { Book, BookSort, CreateBookBody } from '../../shared/schemas/book.ts';
+import { coverSettingsSchema, type CoverStyle } from '../../shared/schemas/cover.ts';
 import {
   DEFAULT_DISPLAY,
   displaySettingsSchema,
@@ -41,6 +42,11 @@ export function parseSettingsObject(settingsJson: string | null): Record<string,
   }
 }
 
+export function parseCoverStyle(settingsJson: string | null): CoverStyle | null {
+  const parsed = coverSettingsSchema.safeParse(parseSettingsObject(settingsJson).cover);
+  return parsed.success ? parsed.data.style : null;
+}
+
 /** Each settings key is validated on its own; one that fails falls back to its defaults. */
 export function parseStructure(settingsJson: string | null): StructureSettings {
   const parsed = structureSettingsSchema.safeParse(parseSettingsObject(settingsJson).structure);
@@ -69,6 +75,7 @@ function toBook(row: RawBook, wordCount: number): Book {
     coverUrl: row.cover_asset_id ? `/assets/${row.id}/${row.cover_asset_id}` : null,
     wordCount,
     structure: parseStructure(row.settings),
+    coverStyle: parseCoverStyle(row.settings),
     display: parseDisplay(row.settings),
     foreshadow: parseForeshadowSettings(row.settings),
     createdAt: row.created_at,
@@ -130,6 +137,12 @@ export function insertBook(db: Db, body: CreateBookBody, now: string): Book {
     `INSERT INTO books (id, title, author, description, created_at, updated_at)
      VALUES (?, ?, ?, ?, ?, ?)`,
   ).run(id, body.title, body.author ?? '', body.description ?? '', now, now);
+  if (body.coverStyle) {
+    db.prepare('UPDATE books SET settings = ? WHERE id = ?').run(
+      mergeSettings(getBookSettingsJson(db, id), { cover: { style: body.coverStyle } }),
+      id,
+    );
+  }
   const book = getBook(db, id);
   if (!book) throw new Error('Inserted book not found');
   return book;
@@ -145,6 +158,7 @@ export interface BookUpdate {
   author?: string;
   description?: string;
   coverAssetId?: string | null;
+  coverStyle?: CoverStyle | null;
   structure?: StructureSettings;
   display?: DisplaySettings;
   foreshadow?: ForeshadowSettings;
@@ -170,11 +184,15 @@ export function updateBookFields(db: Db, id: string, update: BookUpdate, now: st
     values.push(update.coverAssetId);
   }
   if (
+    update.coverStyle !== undefined ||
     update.structure !== undefined ||
     update.display !== undefined ||
     update.foreshadow !== undefined
   ) {
     const changes: Record<string, unknown> = {};
+    if (update.coverStyle !== undefined) {
+      changes.cover = update.coverStyle === null ? null : { style: update.coverStyle };
+    }
     if (update.structure !== undefined) changes.structure = update.structure;
     if (update.display !== undefined) changes.display = update.display;
     if (update.foreshadow !== undefined) changes.foreshadow = update.foreshadow;

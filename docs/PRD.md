@@ -42,8 +42,8 @@ NovelStudio is a personal writing app for long-form fiction. It combines:
 |---|---|---|
 | LIB-01 | Must | Grid of book cards: cover image, title, author (optional), last-modified date, total word count. |
 | LIB-02 | Must | Clicking a card opens the book workspace. |
-| LIB-03 | Must | **New** button → *Create blank* (enter title) or *Import* (see §9). |
-| LIB-04 | Must | Books without a cover get a generated cover (title on a color derived from the book ID). |
+| LIB-03 | Must | **New** button → *Create blank* or *Import* (see §9). Only the title is needed for a blank book; an author and a cover can be chosen at the same time: a built-in illustration (one is already picked), a plain colour or the writer's own picture. |
+| LIB-04 | Must | A book without an uploaded picture shows the built-in cover chosen for it (eight illustrations, eight plain colours; the app draws the title, so renaming updates it). With none chosen, it gets a generated cover (title on a color derived from the book ID). |
 | LIB-05 | Must | Card menu: edit metadata (title, author, description, cover), export, move to trash. |
 | LIB-06 | Must | Trashed books are restorable from a *Trash* view; permanent deletion needs typed confirmation of the title. |
 | LIB-07 | Should | Sort by last modified (default) or title. |
@@ -69,6 +69,7 @@ Views: **Manuscript** (default), **Story Maps**, **Foreshadowing**, **Codex**.
 | WS-03 | Should | Focus mode (`Cmd+Shift+F`) hides sidebar, panels and top bar. |
 | WS-04 | Must | The app-wide Settings page lists its categories (**Language**, **Appearance**, **Backups**, **Server**) on the left and shows one at a time, usable with mouse and keyboard. Switching category keeps unsaved backup form edits. |
 | WS-05 | Should | **Backups** is split into three parts, one at a time: **Books** (pick one book from a list to see, export or verify its cold backup, with a count of books that are due; export and verify all), **Database copies** (hot backups and restore, five shown until more are asked for) and **Folder & options**. A waiting or failed restore and a failed daily backup show above all three. |
+| WS-06 | Should | The interface is comfortable to read: a larger base text size, controls at least about 2.5 rem high where they are primary, pages that use the window's width, and library cards whose title, author, date and backup lines stay level across a row. The server status sits in each page's header, not in a bar of its own. |
 | SRV-01 | Should | Settings → **Server** shows whether the server is running, its address, start time, data folder, database size and process ID. Every page says when the server is not running. |
 | SRV-02 | Should | **Stop the server** from Settings, after a confirmation. Open windows save first and requests in progress, such as an export, finish; the database is then closed. Starting it again is done with `NovelStudio.command`. |
 | SRV-03 | Should | **Stop the server when all NovelStudio windows are closed** (off by default): about 15 seconds after the last one closes, so a reload does not stop it. A server no window has connected to keeps running. |

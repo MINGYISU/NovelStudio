@@ -10,7 +10,7 @@ NovelStudio gives your novel a place to grow. Write your chapters, rearrange the
 
 Your books stay on your computer. You do not need an account or an internet connection to write.
 
-This guide uses a made-up novel, **The Lantern Road**. The screenshots show the actual app with sample content. The small “dev data” label at the bottom identifies the demonstration library; your own library may look different.
+This guide uses a made-up novel, **The Lantern Road**. The screenshots show the actual app with sample content. Some were taken with an earlier design, so sizes and placement differ a little. The small “dev data” label identifies the demonstration library.
 
 ### Find what you need
 
@@ -53,7 +53,7 @@ If you already use NovelStudio in its own app window, the same rule applies: kee
 
 ### Check or stop NovelStudio
 
-The line at the bottom of each page says whether NovelStudio’s server is running. Click it, or open **Settings** and choose **Server**, to see more.
+A small line near the top of each page says whether NovelStudio’s server is running (inside a book it is just a green dot while all is well). Click it, or open **Settings** and choose **Server**, to see more.
 
 - **Stop the server…** saves your open windows, lets an export finish, and stops NovelStudio.
 - **Stop the server when all NovelStudio windows are closed** does that for you about 15 seconds after you close the last window. It is off until you turn it on.
@@ -69,7 +69,7 @@ You can still press **Control+C** in its Terminal window. To start again, double
 3. Enter a title, such as *The Lantern Road*.
 4. Click **Create**, then click the new book’s card to open it.
 
-You can change the title later. You do not need to choose a cover or plan the whole novel first.
+A cover is already picked for you. Keep it, choose another illustration or a plain colour, or click **Upload cover…** to use your own picture. You can also add an author now. Everything can be changed later, and you do not need to plan the whole novel first.
 
 ![The New book dialog with The Lantern Road entered as the title and a Create button.](images/user-guide/01-new-book.jpg)
 
@@ -112,7 +112,7 @@ The **three-dot menu** at the upper right of a book is the **Book menu**. It con
 
 ![The Book menu with Focus mode, Find and replace in book, manuscript exports, cold backup export, and Settings.](images/user-guide/12-book-menu.jpg)
 
-To change a book’s title, author, description, or cover, return to the Library and open the three-dot menu on its card. Choose **Edit metadata**, make your changes, and click **Save**. Cover pictures can be PNG, JPEG, WebP, or GIF files.
+To change a book’s title, author, description, or cover, return to the Library and open the three-dot menu on its card. Choose **Edit metadata**, make your changes, and click **Save**. For the cover, pick an illustration or a plain colour, or upload a picture. Cover pictures can be PNG, JPEG, WebP, or GIF files.
 
 ## Organize and rearrange chapters
 
@@ -588,7 +588,7 @@ Refreshing the browser alone does not complete the restore. Before restarting, y
 | **Copy section text** appears in an error banner. | Click it, paste into a separate document, and save that document before closing or reloading. If copying fails, select and copy the writing manually. |
 | **Changed elsewhere — reload** appears. | Another window has saved a newer version. Copy your current text somewhere safe first. Then reload and compare with the saved version before continuing. Use one writing window per book to avoid competing edits. |
 | The browser asks whether you want to leave. | Stay on the page while work is unsaved. Wait for saving to finish, or preserve the text elsewhere before leaving. |
-| The bottom of the page says the server is not running. | Keep the page open and double-click **NovelStudio.command**. The page reconnects by itself. |
+| The top of the page says the server is not running. | Keep the page open and double-click **NovelStudio.command**. The page reconnects by itself. |
 | The page will not load. | Start NovelStudio with its launcher and leave the Terminal window open. If it reports an error, keep the message for the person helping you. |
 | The launcher says a port is used by a NovelStudio development server. | That is not your real library. Stop the development server, or ask whoever set up NovelStudio to help; the launcher does not open it for you. |
 | A chapter seems missing. | Expand any collapsed groups in the manuscript list, then check that book’s **Trash**. |

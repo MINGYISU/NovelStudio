@@ -1,7 +1,7 @@
 .codex {
   display: grid;
   flex: 1;
-  grid-template-columns: 16rem 1fr;
+  grid-template-columns: 18rem 1fr;
   min-height: 0;
 }
 
@@ -18,9 +18,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.5rem 0.6rem 0.5rem 0.9rem;
+  padding: 0.75rem 0.75rem 0.5rem 1rem;
   color: var(--color-text-muted);
-  font-size: 0.8rem;
+  font-size: 0.88rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -47,7 +47,7 @@
   align-items: center;
   justify-content: space-between;
   min-width: 0;
-  padding: 0.5rem 0.4rem 0.5rem 0.9rem;
+  padding: 0.7rem 0.4rem 0.7rem 1rem;
   border: 0;
   background: none;
   cursor: pointer;
@@ -62,7 +62,7 @@
 
 .count {
   color: var(--color-text-muted);
-  font-size: 0.8rem;
+  font-size: 0.88rem;
 }
 
 .iconButton {
@@ -103,7 +103,7 @@
 .menuHint {
   padding: 0.2rem 0.75rem 0.4rem;
   color: var(--color-text-muted);
-  font-size: 0.8rem;
+  font-size: 0.88rem;
 }
 
 .main {
@@ -162,7 +162,7 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
   gap: 1rem;
   margin: 0;
   padding: 0;
@@ -222,7 +222,7 @@
 .cardCategory {
   margin: 0.1rem 0 0;
   color: var(--color-text-muted);
-  font-size: 0.8rem;
+  font-size: 0.88rem;
 }
 
 .cardSummary {
@@ -230,7 +230,7 @@
   margin: 0.35rem 0 0;
   overflow: hidden;
   color: var(--color-text-muted);
-  font-size: 0.9rem;
+  font-size: 0.96rem;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
 }
@@ -260,13 +260,13 @@
   align-items: center;
   gap: 0.25rem;
   color: var(--color-text-muted);
-  font-size: 0.9rem;
+  font-size: 0.96rem;
 }
 
 .status {
   margin-left: auto;
   color: var(--color-text-muted);
-  font-size: 0.85rem;
+  font-size: 0.92rem;
 }
 
 .statusError {
@@ -315,7 +315,7 @@
   border-radius: var(--radius);
   background: rgb(var(--tint-rgb) / 6%);
   color: var(--color-text-muted);
-  font-size: 0.85rem;
+  font-size: 0.92rem;
 }
 
 .portraitImage img {
@@ -361,7 +361,7 @@
   border-radius: 4px;
   background: none;
   color: var(--color-text-muted);
-  font-size: 0.85rem;
+  font-size: 0.92rem;
   font-weight: 600;
 }
 
@@ -385,7 +385,7 @@
   align-items: center;
   gap: 0.3rem;
   color: var(--color-error);
-  font-size: 0.8rem;
+  font-size: 0.88rem;
 }
 
 .addField {
@@ -444,7 +444,7 @@
 .charactersHeading {
   margin: 0 0 0.5rem;
   color: var(--color-text-muted);
-  font-size: 0.8rem;
+  font-size: 0.88rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
@@ -482,7 +482,7 @@
   border-radius: 50%;
   background: rgb(var(--tint-rgb) / 12%);
   color: var(--color-text-muted);
-  font-size: 0.8rem;
+  font-size: 0.88rem;
 }
 
 .avatar img {
