@@ -22,6 +22,8 @@ Specs: [PRD.md](./PRD.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [COLD_BACKU
 | M12 | Cold backup folder format (v2) | COLD-12..16, COLD-02..09/11, IMG-14, IMP-01, EXP-02 | ☐ Implemented; in review, not accepted |
 | M13 | Private passage notes | NOTE-01..10, ED-12, COLD-09, I18N-01..10 | ☐ Implemented on `claude/m13-passage-notes`; awaiting review |
 | M14 | Settings and manuscript sidebar polish | TREE-05/06/11, DISP-01..03, I18N-01/02, COLD-01/06/09..11, HOT-02 | ☐ Implemented on `claude/m14-settings-polish`; awaiting review |
+| M15 | Four additional interface languages | I18N-01..13 | ☐ Planned |
+| M16 | Local CLI for data and window control | CLI-01..07, ED-12, NOTE-04/06/09, SNAP-01 | ☐ Planned |
 
 **Before writing real chapters**, set a cold backup folder and make sure one export has succeeded. (M9 fixed the ways typed text could be lost that the post-M8 review found; see M9 group A.)
 
@@ -842,6 +844,52 @@ Work in group order. Several commits (`M11: …`) are fine; the milestone is acc
 - [ ] E2E uses keyboard input immediately after section creation, without clicking the title field first, then saves and verifies the title after reload. Cover root, sibling, and child creation, including a row that requires scrolling. Verify rename, cancel, and save-failure recovery, and manually check Simplified Chinese input composition.
 - [ ] Typecheck, lint, unit/API tests, and serialized E2E tests pass with temporary data. Update the PRD, architecture, and user guide to reflect the implemented behavior, and complete the user’s manual check before marking M14 accepted.
 
+## M15 — Four additional interface languages
+
+**Planned.** PRD §12.1, I18N-01..13 and acceptance scenario 20. Architecture §16.1.
+
+Extend English and Simplified Chinese with **繁體中文** (`zh-TW`), **日本語** (`ja`), **한국어** (`ko`) and **Français** (`fr`). Keep the change within the existing interface localization system.
+
+1. Generalize locale detection, the Settings picker, dictionary checks, formatting and shared API validation. Preserve saved choices and the English fallback.
+2. Translate all interface areas, including accessibility text, errors, notes, backups and server controls. Extend existing localized defaults and export placeholders. Keep the M10 glossary as a reference for meaning and record consistent terminology for each new language.
+3. Review the interface at desktop width in each language and update the language-switching guide. Leave manuscript processing, stored book data and backup formats unchanged.
+
+**Done when**
+
+- [ ] Tests cover exact keys, nonempty values and matching placeholders for all six locales, browser script/region detection, invalid preferences and API locale validation.
+- [ ] Switch through all six during autosave, verify formatting and page language, then reload. The choice persists and no draft or existing book data changes due to switching.
+- [ ] Verify new-book defaults, duplication, imports, restore suffixes and export labels in all six languages. Check offline fonts, long labels, keyboard navigation and accessible names.
+- [ ] Typecheck, lint, unit/API and serialized E2E checks pass with temporary data. The user reviews the translations and accepts M15.
+
+## M16 — Local CLI for data and window control
+
+**Planned in two ordered phases.** PRD §12.2, CLI-01..07 and acceptance scenarios 21–22. Architecture §17. External agents use the same documented interface as a writer. No model integration, cloud service or MCP server is required.
+
+### M16A — Data commands
+
+1. Start with local server selection, help, JSON output, stable error and exit codes. Implement library, tree, section, manuscript search, Codex, map, foreshadowing and reader export commands. Document saved-state semantics and privacy boundaries.
+2. Add previews and explicit writes for book creation, section creation, renaming, moving, passage editing, trash, Codex creation/editing and cold backup. Implement editor coordination and cache refresh before enabling writes against open books. Keep this safety mechanism independent of permission to navigate a window.
+3. Document examples for interactive and unattended use, including how to recover from conflicts and check an uncertain outcome.
+
+**Phase exit**
+
+- [ ] CLI integration tests use a temporary server with no browser. Verify JSON, exit codes, invalid IDs, wrong server mode, unavailable server and absence of private notes in reader output.
+- [ ] A dry run leaves data, snapshots and files unchanged. Missing confirmation, stale edits, invalid moves, pending restore and failed transactions cause no partial changes. Recover the original rich text and anchored notes from a snapshot and verify a cold backup round trip.
+- [ ] Test a concurrent browser edit, failed save and disconnect. Clean views update after commit. Unsaved drafts remain recoverable.
+
+### M16B — Visible app control
+
+1. Add per-window opt-in, target discovery, routing and acknowledgements through the existing browser connection. Localize all new UI in six languages.
+2. Open a book, navigate to a section, reveal a specific match with a temporary highlight, switch workspace views and toggle focus mode. Document window selection and limits.
+
+**Done when**
+
+- [ ] From the terminal, find a repeated phrase and reveal the chosen occurrence in one of two windows. Only the target navigates. Test CJK and emoji, stale results, view switching and focus mode. Highlighting leaves text, notes and revision unchanged.
+- [ ] Exercise no target, ambiguous targets, disabled control, active composition, unsaved or failed drafts, timeout, disconnection and relay ownership changes. No false success or replay. M14 shutdown behavior still works.
+- [ ] Both phases pass typecheck, lint, unit/API/CLI and serialized E2E checks with temporary data. The user guide covers safe command use and the user accepts M16.
+
 ## Later (not scheduled)
 
-Multi-select drag · swimlane timeline view · codex field types & relationship graph · DOCX/EPUB (with images) · writing goals · Electron wrapper · per-heading toggles in the import preview · cleanup of orphaned image uploads (a cover uploaded but never attached, e.g. when saving the book fails; images removed from the text or replaced as cover, background, Codex or header image, once `isAssetInUse` is false and no open editor can still hold them) · image notes (e.g. the prompt that generated an illustration) · a gallery view of a book's images · a Chinese user guide · more interface languages.
+**Only if real users ask for it:** deeper multilingual writing support, including per-book language selection, language-specific counting, punctuation, manuscript typography, numbering and import recognition. No milestone is reserved.
+
+Multi-select drag · swimlane timeline view · codex field types & relationship graph · DOCX/EPUB (with images) · writing goals · Electron wrapper · per-heading toggles in the import preview · cleanup of orphaned image uploads (a cover uploaded but never attached, e.g. when saving the book fails; images removed from the text or replaced as cover, background, Codex or header image, once `isAssetInUse` is false and no open editor can still hold them) · image notes (e.g. the prompt that generated an illustration) · a gallery view of a book's images · a Chinese user guide · interface languages beyond the M15 set.

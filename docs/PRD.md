@@ -361,9 +361,11 @@ M12 replaced the single JSON file/base64 representation of COLD-02/03/04/07/08 a
 - **Reliability**: no data loss in normal navigation; failed saves always surfaced; no invalid tree states in the database (checked by an invariant function in tests).
 - **Usability**: desktop layouts from 1280 px wide; keyboard shortcuts for common actions; consistent save behavior everywhere.
 - **Security**: server binds to `127.0.0.1` only; rejects requests whose `Host`/`Origin` is not the app's own; all request bodies validated; imported files and pasted HTML treated as untrusted; SVG uploads rejected; image uploads limited to 20 MB.
-- **Language**: the interface is in English or Simplified Chinese (§12.1); content fully supports CJK text.
+- **Language**: the interface supports two languages from M10 and six from M15 (§12.1); content fully supports CJK text.
 
 ### 12.1 Interface language
+
+I18N-01..10 describe the M10 baseline. M15 extends the same interface guarantees to all six languages. Its locale list, detection, and completeness rules below replace the two-language assumptions in M10.
 
 | ID | Pri | Requirement |
 |---|---|---|
@@ -377,6 +379,30 @@ M12 replaced the single JSON file/base64 representation of COLD-02/03/04/07/08 a
 | I18N-08 | Must | The page's `lang` attribute follows the interface language (`en` / `zh-CN`), so Chinese interface text uses Simplified Chinese glyph forms. |
 | I18N-09 | Must | Completeness is enforced: a missing or extra key in the Chinese file is a type error; a test fails on empty translations or placeholders that differ between languages; lint rejects literal text in components. |
 | I18N-10 | Should | Fixed English stays English: the cold backup `_readme` and its JSON keys, CLI output, server logs, and the `beforeunload` prompt (the browser controls that text). The user guide stays English for now. |
+
+#### M15 — Additional interface languages (planned)
+
+| ID | Pri | Requirement |
+|---|---|---|
+| I18N-11 | Must | Keep English (`en`) and 简体中文 (`zh-CN`). Add 繁體中文 (`zh-TW`), 日本語 (`ja`), 한국어 (`ko`) and Français (`fr`). Show all six by their own names in Settings, retaining the bilingual language label. |
+| I18N-12 | Must | A saved choice wins. Otherwise match the browser language, including regional variants. Traditional Chinese script or Taiwan, Hong Kong and Macao select 繁體中文 unless the script specifies Simplified. Other Chinese defaults to 简体中文. Unsupported languages fall back to English. Switching updates formatting, page language and title immediately without losing drafts or rewriting book data. |
+| I18N-13 | Must | Cover every interface area, accessible label, app-defined error and placeholder, including I18N-06/07 defaults and export labels. Check key and placeholder parity and nonempty translations for every locale. Preserve the existing English exceptions and numbering presets. |
+
+**Deferred until actual users request it.** Per-book writing languages, language-specific counting, punctuation, manuscript typography, numbering systems and import recognition have no scheduled milestone. M15 leaves ED-06, NUM-04 and import splitting unchanged.
+
+### 12.2 Local command-line control (M16, planned)
+
+A writer or external tool can use the same local commands. NovelStudio runs no AI model and sends no manuscript data to an external service. A tool given command output can read that content.
+
+| ID | Pri | Requirement |
+|---|---|---|
+| CLI-01 | Must | M16A works against a running local server without requiring a browser window. Provide English help, stable commands, ID-based targeting, machine-readable JSON results and errors, and documented exit codes. |
+| CLI-02 | Must | List books and their trees, read and search saved manuscript text, inspect Codex entries, maps and unresolved foreshadowing, and export TXT/Markdown. Exclude private note content, IDs and marks from these results (NOTE-04). |
+| CLI-03 | Must | Create books and sections, rename and move sections, edit a specific passage, move sections to trash, create and edit Codex entries, and request a cold backup through the existing backup workflow. Backups retain private notes (NOTE-09). |
+| CLI-04 | Must | Default to read-only. Support a side-effect-free preview and require explicit application of writes. Require additional target-specific confirmation for destructive actions. Refuse stale changes, preserve rich content and anchors, and snapshot before editing prose. No permanent deletion, database restore or server shutdown through the new commands. |
+| CLI-05 | Must | M16B lets the writer enable control of an open window, list available targets, open a book, navigate to a section, scroll to and temporarily highlight a search result, switch workspace views and turn focus mode on or off. These actions never edit the manuscript. |
+| CLI-06 | Must | Require a clear window target. Report missing, ambiguous, busy, disconnected or unresponsive targets and stale passages. Report success only after the window confirms the action. |
+| CLI-07 | Must | Protect unsaved changes across windows (ED-12, NOTE-06). Refresh clean views after a write. Preserve dirty or failed drafts and surface conflicts without forced reload, silent overwrite or automatic retry. |
 
 ---
 
@@ -401,12 +427,15 @@ M12 replaced the single JSON file/base64 representation of COLD-02/03/04/07/08 a
 17. Put the cursor in the middle of a paragraph and paste an image file → the paragraph splits and the image sits on its own line between the halves; set it to *Small*, add a caption, reload → unchanged.
 18. Give a chapter a header image → it shows above the chapter title; move the chapter → the image moves with it.
 19. Cold backup a book with images in the text and header images, restore it into an empty data directory → every image is back in place; remove an image from the text and restore the previous snapshot → the image shows again.
+20. M15: switch through all six languages during autosave, reload and verify the last choice, typed text and existing book settings. Check defaults in a new book in each language.
+21. M16A: read a passage, preview an edit, then save a competing change. Applying the stale edit fails without changing the newer text. A fresh edit succeeds and the previous version is recoverable.
+22. M16B: find a passage and reveal it in one of two windows. Only the chosen window navigates. Repeat with a failed save and verify the draft remains copyable.
 
 ---
 
 ## 14. Out of scope for v1
 
-Accounts, cloud sync, collaboration, mobile apps, AI writing features (including generating images inside the app), publishing integrations, typesetting/print layout, DOCX/EPUB, signed or notarized macOS app bundles, image editing (crop, rotate, filters), text wrapping around images, fetching images from the web, interface languages other than English and Simplified Chinese.
+Accounts, cloud sync, collaboration, mobile apps, AI writing features (including generating images inside the app), publishing integrations, typesetting/print layout, DOCX/EPUB, signed or notarized macOS app bundles, image editing (crop, rotate, filters), text wrapping around images, fetching images from the web, interface languages beyond the six in §12.1. M16 supports external automation only. Built-in AI writing remains out of scope.
 
 ## 15. Decisions log
 
