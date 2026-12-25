@@ -1,5 +1,6 @@
 import type { Slice } from '@tiptap/pm/model';
 import { Slice as PmSlice } from '@tiptap/pm/model';
+import { TextSelection } from '@tiptap/pm/state';
 import { dropPoint } from '@tiptap/pm/transform';
 import type { EditorView } from '@tiptap/pm/view';
 import { filterNoteMarks, noteIdsIn } from './note-marks.ts';
@@ -109,7 +110,13 @@ function handleDrop(view: EditorView, event: DragEvent, moved: boolean): boolean
   const at = dropPoint(view.state.doc, found.pos, slice) ?? found.pos;
   const tr = view.state.tr.deleteSelection();
   const to = tr.mapping.map(at);
-  view.dispatch(tr.replaceRange(to, to, slice).setMeta('uiEvent', 'drop'));
+  tr.replaceRange(to, to, slice);
+  // Like any other drop, the moved words stay selected.
+  let end = to;
+  tr.mapping.maps.at(-1)!.forEach((_from, _to, _newFrom, newTo) => (end = newTo));
+  tr.setSelection(TextSelection.between(tr.doc.resolve(to), tr.doc.resolve(end)));
+  view.focus();
+  view.dispatch(tr.setMeta('uiEvent', 'drop'));
   return true;
 }
 

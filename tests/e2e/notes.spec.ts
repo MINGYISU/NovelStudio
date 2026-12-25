@@ -410,6 +410,10 @@ test.describe('private passage notes', () => {
     );
     await expect(last).toContainText('flickered');
     await expect(last.locator('.author-note-text')).toHaveText('flickered');
+    // The dropped words stay selected.
+    await expect
+      .poll(() => page.evaluate(() => window.getSelection()!.toString()))
+      .toBe('flickered');
     await expect(noteItems(page)).toContainText('ties to the ending');
     await saved(page);
     expect((await apiNotes(request, nodeId))[0]!.anchorState).toBe('present');
