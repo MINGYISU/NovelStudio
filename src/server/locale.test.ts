@@ -1,8 +1,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { defaultCategories } from '../shared/seed-text.ts';
+import {
+  copyTitle,
+  defaultCategories,
+  defaultMapTitle,
+  frontMatterTitle,
+  restoredSuffix,
+  untitledLabel,
+} from '../shared/seed-text.ts';
 import { isCharacterCategory } from '../shared/codex.ts';
+import { LOCALES, usesChinesePreset } from '../shared/schemas/locale.ts';
 import { computeDisplayTitles } from '../shared/numbering.ts';
 import type { Book } from '../shared/schemas/book.ts';
 import type { CodexCategory } from '../shared/schemas/codex.ts';
@@ -66,7 +74,7 @@ describe('POST /api/books with a locale (I18N-06)', () => {
   });
 
   it('rejects an invalid locale', async () => {
-    const res = await h.api('POST', '/api/books', { title: 'X', locale: 'fr' });
+    const res = await h.api('POST', '/api/books', { title: 'X', locale: 'de' });
     expect(res.statusCode).toBe(400);
     expect(res.json().error.code).toBe('VALIDATION_ERROR');
   });
@@ -263,5 +271,74 @@ describe('cold backup import with a locale (I18N-06)', () => {
     expect(ok.statusCode).toBe(201);
     expect(ok.json<{ book: Book }>().book.title).toContain('（恢复于 ');
     expect((await send('xx')).statusCode).toBe(400);
+  });
+});
+
+describe('text the app creates, in every offered language (I18N-06, I18N-07, I18N-11)', () => {
+  it.each(LOCALES)('%s: books, Codex, maps, copies and exports', async (locale) => {
+    const res = await h.api('POST', '/api/books', { title: `Book ${locale}`, locale });
+    expect(res.statusCode).toBe(201);
+    const book = res.json<Book>();
+    expect(book.structure).toEqual(
+      usesChinesePreset(locale) ? CHINESE_STRUCTURE : DEFAULT_STRUCTURE,
+    );
+
+    const categories = await categoriesOf(book.id);
+    expect(categories.map((c) => c.name)).toEqual(defaultCategories(locale).map((c) => c.name));
+    expect(categories.map((c) => c.fieldTemplate)).toEqual(
+      defaultCategories(locale).map((c) => c.fieldTemplate),
+    );
+    expect(isCharacterCategory(categories[0]!)).toBe(true);
+
+    const map = (
+      await h.api('POST', `/api/books/${book.id}/maps`, { template: 'blank', locale })
+    ).json<{ map: StoryMap }>().map;
+    expect(map.title).toBe(defaultMapTitle('blank', locale));
+    const mapCopy = await h.api('POST', `/api/maps/${map.id}/duplicate`, { locale });
+    expect(mapCopy.json<{ map: StoryMap }>().map.title).toBe(copyTitle(map.title, locale));
+
+    const chapter = await h.createNode(book.id, 'chapter', null, 'Rain');
+    const copy = await h.api('POST', `/api/nodes/${chapter.id}/duplicate`, { locale });
+    expect(copy.json<{ node: TreeNode }>().node.title).toBe(copyTitle('Rain', locale));
+
+    await h.createNode(book.id, 'chapter', null, '', { numbered: false });
+    const exported = await h.api('GET', `/api/books/${book.id}/export?format=txt&lang=${locale}`);
+    expect(exported.statusCode).toBe(200);
+    expect(exported.body).toContain(untitledLabel(locale));
+  });
+
+  it.each(LOCALES)('%s: the front matter of an imported text', async (locale) => {
+    const text = ['作者的话', '', '第一章 开始', '他回来了。'].join('\n');
+    const res = await h.app.inject({
+      method: 'POST',
+      url: '/api/import/text',
+      ...multipartBody([
+        { name: 'mode', data: 'commit' },
+        { name: 'locale', data: locale },
+        { name: 'file', filename: 'book.txt', data: text },
+      ]),
+    });
+    expect(res.statusCode).toBe(201);
+    const { book } = res.json<ImportTextCommitResponse>();
+    expect((await treeOf(book.id))[0]!.title).toBe(frontMatterTitle(locale));
+    expect((await categoriesOf(book.id))[0]!.name).toBe(defaultCategories(locale)[0]!.name);
+    // The imported manuscript is never translated.
+    expect((await treeOf(book.id))[1]!.title).toBe('开始');
+  });
+
+  it.each(LOCALES)('%s: the suffix of a restored book', async (locale) => {
+    const book = await h.createBook('The Lantern Road');
+    const dir = path.join(h.tmp, 'cold');
+    fs.mkdirSync(dir);
+    const { file } = new ColdBackupService({
+      db: h.store.db,
+      paths: h.store.paths,
+      homedir: h.home,
+    }).exportBookV1(book.id, { dir });
+    const restored = restoreColdBackup(h.store.db, h.store.paths, fs.readFileSync(file), {
+      now: new Date('2026-11-02T10:00:00Z'),
+      locale,
+    });
+    expect(restored.book.title).toBe(`The Lantern Road${restoredSuffix('2026-11-02', locale)}`);
   });
 });

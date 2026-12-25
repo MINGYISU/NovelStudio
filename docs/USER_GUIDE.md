@@ -220,7 +220,7 @@ Both apply at once and are remembered in this browser.
 
 ### Switch the interface language
 
-Open **Settings** from the button at the top of the Library, or from the Book menu. Choose **Language · 语言** on the left, then **English** or **简体中文**. The change applies at once, without reloading, and does not touch your text. NovelStudio remembers the choice on this computer; the first time it opens, it follows your browser’s language.
+Open **Settings** from the button at the top of the Library, or from the Book menu. Choose **Language** on the left (it is named in the current interface language, such as **语言** or **言語**), then **English**, **Français**, **日本語**, **한국어**, **简体中文** or **繁體中文**. The change applies at once, without reloading, and does not touch your text. NovelStudio remembers the choice on this computer; the first time it opens, it follows your browser’s language, and uses English if that is not one of the six.
 
 Only the interface changes. Titles, text, Codex names, and map contents stay exactly as you wrote them; in the example below, the chapter titles and text stay in English because that is how they were written. Text that NovelStudio creates for you, such as the default Codex categories of a new book, uses the language that is active at that moment and is not rewritten later. This guide stays in English for now.
 

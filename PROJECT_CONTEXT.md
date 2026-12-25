@@ -21,7 +21,7 @@ The app uses React and TypeScript with Vite, a loopback-only Fastify server, SQL
 
 - `src/shared/`: pure domain logic and schemas, with unit tests.
 - `src/server/`: routes, services, repositories, and numbered database migrations.
-- `src/client/`: UI, feature modules, state, and English/Simplified Chinese dictionaries.
+- `src/client/`: UI, feature modules, state, and the interface dictionaries (six languages).
 - `tests/e2e/`: browser acceptance tests.
 - `docs/`: durable specifications and decisions.
 

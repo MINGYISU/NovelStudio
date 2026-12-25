@@ -4,6 +4,8 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 const TEXT_ATTRIBUTES = '/^(title|placeholder|aria-label|alt|label)$/';
+// A letter in any script the interface is translated into: Latin (with accents), kana, Han, hangul.
+const LETTERS = String.raw`/[A-Za-z\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u024f\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/`;
 
 export default tseslint.config(
   {
@@ -43,15 +45,15 @@ export default tseslint.config(
       'no-restricted-syntax': [
         'error',
         {
-          selector: 'JSXText[value=/[A-Za-z\u4e00-\u9fff]/]',
+          selector: `JSXText[value=${LETTERS}]`,
           message: 'Interface text must come from t() (src/client/i18n), not a literal.',
         },
         {
-          selector: `JSXAttribute[name.name=${TEXT_ATTRIBUTES}] > Literal[value=/[A-Za-z\u4e00-\u9fff]/]`,
+          selector: `JSXAttribute[name.name=${TEXT_ATTRIBUTES}] > Literal[value=${LETTERS}]`,
           message: 'Interface text must come from t() (src/client/i18n), not a literal.',
         },
         {
-          selector: `JSXAttribute[name.name=${TEXT_ATTRIBUTES}] > JSXExpressionContainer > Literal[value=/[A-Za-z\u4e00-\u9fff]/]`,
+          selector: `JSXAttribute[name.name=${TEXT_ATTRIBUTES}] > JSXExpressionContainer > Literal[value=${LETTERS}]`,
           message: 'Interface text must come from t() (src/client/i18n), not a literal.',
         },
         {

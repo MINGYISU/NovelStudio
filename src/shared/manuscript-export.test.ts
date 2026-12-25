@@ -146,5 +146,18 @@ describe('renderManuscript', () => {
       const md = renderManuscript({ title: 'T', author: '' }, withImages, 'md', 'zh-CN');
       expect(md).toContain('[插图]');
     });
+
+    it.each([
+      ['zh-TW', '[插圖：Dawn]\n\n[插圖]'],
+      ['ja', '[挿絵：Dawn]\n\n[挿絵]'],
+      ['ko', '[삽화: Dawn]\n\n[삽화]'],
+      ['fr', '[Illustration\u00a0: Dawn]\n\n[Illustration]'],
+    ] as const)('writes the %s placeholder and leaves the text alone', (locale, expected) => {
+      const sections: ExportSection[] = [
+        { ...withImages[0]!, doc: doc(para({ text: '原文 untouched' }), img('Dawn'), img('')) },
+      ];
+      const txt = renderManuscript({ title: 'T', author: '' }, sections, 'txt', locale);
+      expect(txt).toContain(`原文 untouched\n\n${expected}`);
+    });
   });
 });

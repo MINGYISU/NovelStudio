@@ -24,7 +24,7 @@ NovelStudio is a personal writing app for long-form fiction. It combines:
 5. A **Codex**: character cards and worldbuilding entries with customizable fields.
 6. Layered local data protection, ending in a human-readable **cold backup** folder.
 7. **Illustrations**: images placed between paragraphs and a header image per section, always on a line of their own (§5.2, §5.3).
-8. An interface in **English or Simplified Chinese**, switchable at any time (§12.1).
+8. An interface in **English, 简体中文, 繁體中文, 日本語, 한국어 or Français**, switchable at any time (§12.1).
 
 ### Principles
 
@@ -361,7 +361,7 @@ M12 replaced the single JSON file/base64 representation of COLD-02/03/04/07/08 a
 - **Reliability**: no data loss in normal navigation; failed saves always surfaced; no invalid tree states in the database (checked by an invariant function in tests).
 - **Usability**: desktop layouts from 1280 px wide; keyboard shortcuts for common actions; consistent save behavior everywhere.
 - **Security**: server binds to `127.0.0.1` only; rejects requests whose `Host`/`Origin` is not the app's own; all request bodies validated; imported files and pasted HTML treated as untrusted; SVG uploads rejected; image uploads limited to 20 MB.
-- **Language**: the interface supports two languages from M10 and six from M15 (§12.1); content fully supports CJK text.
+- **Language**: the interface supports six languages (two from M10, four more from M15; §12.1); content fully supports CJK text.
 
 ### 12.1 Interface language
 
@@ -370,21 +370,21 @@ I18N-01..10 describe the M10 baseline. M15 extends the same interface guarantees
 | ID | Pri | Requirement |
 |---|---|---|
 | I18N-01 | Must | The whole interface is available in **English** (`en`) and **Simplified Chinese** (`zh-CN`). Every text the app shows comes from the language files, including menus, buttons, dialogs, tooltips, placeholders, empty states, notices, confirmations, error messages, save status, word count labels, `aria-label`s, `title` attributes and the browser tab title. |
-| I18N-02 | Must | Switch in **Settings → Language · 语言** (label always shown in both languages). Each language is listed by its own name (`English`, `简体中文`). The switch applies immediately, without reload, and never touches unsaved text. The choice is remembered on this computer. On first start the app follows the browser's language: `zh*` → 简体中文, anything else → English. |
+| I18N-02 | Must | Switch in **Settings → Language** (the label is in the current interface language: `Language`, `语言`, …). Each language is listed by its own name (`English`, `简体中文`). The switch applies immediately, without reload, and never touches unsaved text. The choice is remembered on this computer. On first start the app follows the browser's language: `zh*` → 简体中文, anything else → English. |
 | I18N-03 | Must | Numbers, dates and times are formatted for the chosen language. Word count labels read naturally (`1,234 words` / `1,234 字`); the counting rule itself (ED-06) does not change. |
 | I18N-04 | Must | Server errors are shown in the chosen language: the client translates each error `code`. A code without a translation falls back to the server's English message. |
 | I18N-05 | Must | **Switching never changes stored data.** Section titles, text, Codex category and field names, map contents, numbering labels and formats stay exactly as they are. |
 | I18N-06 | Must | **Text the app creates for you** uses the language active at that moment: a new book's default Codex categories and field labels (field keys stay the same in both languages), its numbering preset (Chinese → `第{n:cn}章` etc., NUM-04), map template titles and node titles, the "copy" suffix of duplicated sections and maps, the *Front matter* section of a text import, and the title suffix of a restored book. TXT/Markdown import keeps offering the preset that fits the file. The CLI scripts and the sample book (`seed:dev`) stay English. |
 | I18N-07 | Must | Names that belong to the app, not the book, are translated when shown: section kinds in menus, statuses, map template names, foreshadow roles, statuses and warnings, highlight color names, themes, `(untitled)`. The Markdown/TXT export uses the current interface language for `(untitled)` and image placeholders (IMG-11). |
-| I18N-08 | Must | The page's `lang` attribute follows the interface language (`en` / `zh-CN`), so Chinese interface text uses Simplified Chinese glyph forms. |
+| I18N-08 | Must | The page's `lang` attribute follows the interface language (`en`, `fr`, `ja`, `ko`, `zh-CN`, `zh-TW`), so Chinese, Japanese and Korean interface text uses the glyph forms of that language. |
 | I18N-09 | Must | Completeness is enforced: a missing or extra key in the Chinese file is a type error; a test fails on empty translations or placeholders that differ between languages; lint rejects literal text in components. |
 | I18N-10 | Should | Fixed English stays English: the cold backup `_readme` and its JSON keys, CLI output, server logs, and the `beforeunload` prompt (the browser controls that text). The user guide stays English for now. |
 
-#### M15 — Additional interface languages (planned)
+#### M15 — Additional interface languages
 
 | ID | Pri | Requirement |
 |---|---|---|
-| I18N-11 | Must | Keep English (`en`) and 简体中文 (`zh-CN`). Add 繁體中文 (`zh-TW`), 日本語 (`ja`), 한국어 (`ko`) and Français (`fr`). Show all six by their own names in Settings, retaining the bilingual language label. |
+| I18N-11 | Must | Keep English (`en`) and 简体中文 (`zh-CN`). Add 繁體中文 (`zh-TW`), 日本語 (`ja`), 한국어 (`ko`) and Français (`fr`). Show all six by their own names in Settings; the language label itself uses only the current interface language. |
 | I18N-12 | Must | A saved choice wins. Otherwise match the browser language, including regional variants. Traditional Chinese script or Taiwan, Hong Kong and Macao select 繁體中文 unless the script specifies Simplified. Other Chinese defaults to 简体中文. Unsupported languages fall back to English. Switching updates formatting, page language and title immediately without losing drafts or rewriting book data. |
 | I18N-13 | Must | Cover every interface area, accessible label, app-defined error and placeholder, including I18N-06/07 defaults and export labels. Check key and placeholder parity and nonempty translations for every locale. Preserve the existing English exceptions and numbering presets. |
 

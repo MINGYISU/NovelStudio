@@ -13,7 +13,7 @@ Drag chapters into a new order and every number follows. Plan with story maps, f
 [![License: MIT](https://img.shields.io/badge/license-MIT-5b4a8a.svg)](LICENSE)
 ![Node 24+](https://img.shields.io/badge/node-%E2%89%A5%2024-3d8b5a)
 ![macOS](https://img.shields.io/badge/made%20for-macOS-2b2723)
-![English · 简体中文](https://img.shields.io/badge/interface-English%20%C2%B7%20%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-c0841a)
+![Interface in six languages](https://img.shields.io/badge/interface-6%20languages-c0841a)
 
 [Website](https://mingyisu.github.io/NovelStudio/) · [Start writing](docs/QUICK_START.md) · [User guide](docs/USER_GUIDE.md) · [Setup](#quick-start) · [For developers](#for-developers)
 
@@ -42,7 +42,7 @@ It exists for one reason: **reordering a long manuscript should be effortless an
 | **Foreshadowing** | Track setups, hints and payoffs per thread, see them in a chapter-by-chapter matrix, get warnings when a reorder breaks the order, and anchor clues to the exact words. |
 | **Codex** | Character cards and worldbuilding entries with custom fields and one search across everything. |
 | **Import / export** | Import `.txt` or `.md` (UTF-8 or GB18030) with a preview first; export Markdown or plain text. |
-| **Two languages** | Switch the whole interface between English and 简体中文 at any time. Your books are never changed by it. |
+| **Six languages** | Switch the whole interface between English, Français, 日本語, 한국어, 简体中文 and 繁體中文 at any time. Your books are never changed by it. |
 
 <table>
   <tr>
@@ -144,7 +144,7 @@ Before you push, `typecheck`, `lint`, `test` and `test:e2e` must pass; CI runs t
 - Schema changes only through a **new numbered file** in `src/server/db/migrations/`; never edit an existing one. Writes touching several rows run in one transaction.
 - Any new persistent data must also be added to the cold backup export, restore and its Zod schema in the same change.
 - SQL lives only in `src/server/repos/`; `src/shared/` stays pure (no DOM, no Node APIs, no I/O).
-- All interface text goes through `t()` with both `en` and `zh-CN` entries.
+- All interface text goes through `t()` with an entry in all six interface languages.
 - No new dependencies without asking; versions are pinned exactly.
 
 ### Project website

@@ -1,8 +1,33 @@
 :root {
   --font-ui: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-title: Georgia, 'Songti SC', 'Noto Serif CJK SC', serif;
+  /* CJK fallbacks. Each language draws shared characters its own way, so `lang` swaps these. */
+  --cjk-sans: 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei';
+  --cjk-serif: 'Songti SC', 'Noto Serif CJK SC', 'Source Han Serif SC', SimSun;
+  --cjk-kai: 'Kaiti SC', STKaiti, KaiTi;
+  --font-title: Georgia, var(--cjk-serif), serif;
   --radius: 8px;
   --radius-lg: 14px;
+}
+
+:root:lang(zh-TW),
+span:lang(zh-TW) {
+  --cjk-sans: 'PingFang TC', 'Noto Sans CJK TC', 'Microsoft JhengHei';
+  --cjk-serif: 'Songti TC', 'Noto Serif CJK TC', 'Source Han Serif TC', PMingLiU;
+  --cjk-kai: 'Kaiti TC', BiauKai, DFKai-SB;
+}
+
+:root:lang(ja),
+span:lang(ja) {
+  --cjk-sans: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic';
+  --cjk-serif: 'Hiragino Mincho ProN', 'Noto Serif CJK JP', 'Yu Mincho';
+  --cjk-kai: Klee, 'Hiragino Mincho ProN', 'Yu Mincho';
+}
+
+:root:lang(ko),
+span:lang(ko) {
+  --cjk-sans: 'Apple SD Gothic Neo', 'Noto Sans CJK KR', 'Malgun Gothic';
+  --cjk-serif: AppleMyungjo, 'Noto Serif CJK KR', Batang;
+  --cjk-kai: GungSeo, Gungsuh, AppleMyungjo;
 }
 
 /*
@@ -58,23 +83,19 @@ span[data-app-font='default'] {
 
 :root[data-app-font='sans'],
 span[data-app-font='sans'] {
-  --font-ui:
-    system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei',
-    sans-serif;
+  --font-ui: system-ui, -apple-system, 'Segoe UI', var(--cjk-sans), sans-serif;
   --font-title: var(--font-ui);
 }
 
 :root[data-app-font='serif'],
 span[data-app-font='serif'] {
-  --font-ui:
-    Georgia, 'Times New Roman', 'Songti SC', 'Noto Serif CJK SC', 'Source Han Serif SC', SimSun,
-    serif;
+  --font-ui: Georgia, 'Times New Roman', var(--cjk-serif), serif;
   --font-title: var(--font-ui);
 }
 
 :root[data-app-font='kaiti'],
 span[data-app-font='kaiti'] {
-  --font-ui: Palatino, 'Book Antiqua', 'Kaiti SC', STKaiti, KaiTi, serif;
+  --font-ui: Palatino, 'Book Antiqua', var(--cjk-kai), serif;
   --font-title: var(--font-ui);
 }
 

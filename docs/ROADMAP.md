@@ -22,7 +22,7 @@ Specs: [PRD.md](./PRD.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [COLD_BACKU
 | M12 | Cold backup folder format (v2) | COLD-12..16, COLD-02..09/11, IMG-14, IMP-01, EXP-02 | ☐ Implemented; in review, not accepted |
 | M13 | Private passage notes | NOTE-01..10, ED-12, COLD-09, I18N-01..10 | ☐ Implemented on `claude/m13-passage-notes`; awaiting review |
 | M14 | Settings and manuscript sidebar polish | TREE-05/06/11, DISP-01..03, I18N-01/02, COLD-01/06/09..11, HOT-02 | ☐ Implemented on `claude/m14-settings-polish`; awaiting review |
-| M15 | Four additional interface languages | I18N-01..13 | ☐ Planned |
+| M15 | Four additional interface languages | I18N-01..13 | ☐ Implemented on `claude/m15-interface-languages`; awaiting review |
 | M16 | Local CLI for data and window control | CLI-01..07, ED-12, NOTE-04/06/09, SNAP-01 | ☐ Planned |
 
 **Before writing real chapters**, set a cold backup folder and make sure one export has succeeded. (M9 fixed the ways typed text could be lost that the post-M8 review found; see M9 group A.)
@@ -376,7 +376,7 @@ Work in group order. Several commits (`M10: …`) are fine; the milestone is acc
 - A Zustand store `stores/locale.ts`, persisted in `localStorage` under `novelstudio:locale`.
 - First start: `navigator.language` beginning with `zh` → `zh-CN`, anything else → `en`. An unreadable stored value counts as unset.
 - On change, set `document.documentElement.lang` and `document.title`.
-- Settings page: a **Language · 语言** section (label always in both languages), with options `English` / `简体中文`, each in its own language.
+- Settings page: a **Language · 语言** section (label always in both languages; replaced in M15 by the current language's own word), with options `English` / `简体中文`, each in its own language.
 - Switching must not remount the editor or touch savers. Test this (C2).
 
 **A3. Lint guard (I18N-09).**
@@ -789,7 +789,7 @@ Work in group order. Several commits (`M11: …`) are fine; the milestone is acc
 
 ### Settings categories
 
-- Put a vertical category list on the left of the app-wide **Settings** page and show only the selected category in the main panel. Use **Language**, **Appearance**, and **Backups**. Keep the bilingual **Language · 语言** label and make the active category clear.
+- Put a vertical category list on the left of the app-wide **Settings** page and show only the selected category in the main panel. Use **Language**, **Appearance**, and **Backups**. Label it in the current interface language (M15 replaced the earlier bilingual label) and make the active category clear.
 - Group cold backup settings, export and verification actions, and hot backup and restore controls under **Backups**. Switching categories keeps unsaved backup form edits available when the writer returns. Keep the existing explicit Save action and restore confirmations.
 
 ### Backups layout (added during M14)
@@ -846,7 +846,7 @@ Work in group order. Several commits (`M11: …`) are fine; the milestone is acc
 
 ## M15 — Four additional interface languages
 
-**Planned.** PRD §12.1, I18N-01..13 and acceptance scenario 20. Architecture §16.1.
+**Implemented on `claude/m15-interface-languages`; awaiting review.** PRD §12.1, I18N-01..13 and acceptance scenario 20. Architecture §16.1.
 
 Extend English and Simplified Chinese with **繁體中文** (`zh-TW`), **日本語** (`ja`), **한국어** (`ko`) and **Français** (`fr`). Keep the change within the existing interface localization system.
 
@@ -860,6 +860,28 @@ Extend English and Simplified Chinese with **繁體中文** (`zh-TW`), **日本�
 - [ ] Switch through all six during autosave, verify formatting and page language, then reload. The choice persists and no draft or existing book data changes due to switching.
 - [ ] Verify new-book defaults, duplication, imports, restore suffixes and export labels in all six languages. Check offline fonts, long labels, keyboard navigation and accessible names.
 - [ ] Typecheck, lint, unit/API and serialized E2E checks pass with temporary data. The user reviews the translations and accepts M15.
+
+**Glossary.** The translations are not yet reviewed by native speakers. Keep these terms consistent; ask before changing one.
+
+| English | 繁體中文 | 日本語 | 한국어 | Français |
+|---|---|---|---|---|
+| Library | 書庫 | ライブラリ | 서재 | Bibliothèque |
+| Book | 作品 | 作品 | 작품 | Livre |
+| Manuscript | 正文 | 本文 | 원고 | Manuscrit |
+| Section | 章節 | セクション | 섹션 | Section |
+| Volume / Part / Chapter / Scene | 卷 / 部 / 章 / 場景 | 巻 / 部 / 章 / シーン | 권 / 부 / 장 / 장면 | Volume / Partie / Chapitre / Scène |
+| Synopsis | 梗概 | あらすじ | 시놉시스 | Synopsis |
+| Idea / Draft / Revising / Done | 構思 / 草稿 / 修改中 / 完成 | 構想 / 下書き / 推敲中 / 完成 | 구상 / 초고 / 퇴고 중 / 완료 | Idée / Brouillon / En révision / Terminé |
+| Trash | 垃圾桶 | ゴミ箱 | 휴지통 | Corbeille |
+| Restore / Undo | 還原 / 復原 | 復元 / 元に戻す | 복원 / 실행 취소 | Restaurer / Annuler |
+| Snapshot | 快照 | スナップショット | 스냅샷 | Instantané |
+| Cold backup | 冷備份 | コールドバックアップ | 콜드 백업 | Sauvegarde à froid |
+| Codex | 設定集 | 設定集 | 설정집 | Codex |
+| Story map | 故事圖 | ストーリーマップ | 스토리 맵 | Carte narrative (tab: Cartes) |
+| Foreshadowing | 伏筆 | 伏線 | 복선 | Amorces |
+| Setup / Hint / Payoff | 埋設 / 暗示 / 回收 | 仕込み / ほのめかし / 回収 | 설치 / 암시 / 회수 | Mise en place / Indice / Résolution |
+| Passage notes | 文段批註 | 本文メモ | 본문 메모 | Notes de passage |
+| Illustration (export) | 插圖 | 挿絵 | 삽화 | Illustration |
 
 ## M16 — Local CLI for data and window control
 
