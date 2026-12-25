@@ -34,6 +34,7 @@ import {
 } from '../../../shared/schemas/map.ts';
 import { cacheMapData, putMapData } from '../../api/maps.ts';
 import { apiErrorMessage, t as translateNow, useT, type MessageKey } from '../../i18n/index.ts';
+import { useAppearanceStore } from '../../stores/appearance.ts';
 import { useWorkspaceStore } from '../../stores/workspace.ts';
 import { MapCanvasContext, type MapCanvasContextValue } from './map-context.ts';
 import { MapSaver, trackMapSaver, type MapSaveState } from './map-saver.ts';
@@ -121,6 +122,7 @@ function MapCanvasInner({
   onOpenLink,
 }: MapCanvasProps) {
   const t = useT();
+  const theme = useAppearanceStore((state) => state.theme);
   const client = useQueryClient();
   const { screenToFlowPosition, fitView, deleteElements, getViewport } = useReactFlow();
   const readOnly = map.damaged;
@@ -425,6 +427,7 @@ function MapCanvasInner({
             </p>
           ) : null}
           <ReactFlow
+            colorMode={theme}
             ariaLabelConfig={flowLabels}
             nodes={nodes}
             edges={edges}

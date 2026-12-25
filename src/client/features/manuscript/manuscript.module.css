@@ -60,12 +60,12 @@
 }
 
 .viewTab:hover {
-  background: rgb(91 74 138 / 9%);
+  background: rgb(var(--tint-rgb) / 9%);
 }
 
 .viewTabActive,
 .viewTabActive:hover {
-  background: rgb(91 74 138 / 15%);
+  background: rgb(var(--tint-rgb) / 15%);
   color: var(--color-text);
   font-weight: 600;
 }
@@ -261,12 +261,12 @@
 }
 
 .row:hover {
-  background: rgb(91 74 138 / 7%);
+  background: rgb(var(--tint-rgb) / 7%);
 }
 
 .rowSelected,
 .rowSelected:hover {
-  background: rgb(91 74 138 / 15%);
+  background: rgb(var(--tint-rgb) / 15%);
 }
 
 .rowDropTarget {
@@ -298,7 +298,7 @@
 }
 
 .fold:hover {
-  background: rgb(43 39 35 / 8%);
+  background: rgb(var(--shade-rgb) / 8%);
 }
 
 .foldOpen {
@@ -379,8 +379,49 @@
   background: var(--color-warn);
 }
 
-.row:hover .words {
+.row:hover .words,
+:global([role='treeitem']):focus-visible .words {
   opacity: 1;
+}
+
+/* react-arborist lets a row grow with its text, which would push the right edge out of view. */
+.treeRow {
+  min-width: 0 !important;
+}
+
+/* Quick add (TREE-12): shown on hover and on the row the keyboard is on. */
+.rowActions {
+  display: none;
+  flex: none;
+  gap: 1px;
+}
+
+.row:hover .rowActions,
+:global([role='treeitem']):focus-visible .rowActions {
+  display: inline-flex;
+}
+
+.rowAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.rowAction:hover {
+  background: rgb(var(--shade-rgb) / 12%);
+  color: var(--color-text);
+}
+
+.renameInput[aria-invalid='true'] {
+  border-color: var(--color-error);
 }
 
 .renameInput {
@@ -417,7 +458,7 @@
 }
 
 .menuItem[data-highlighted] {
-  background: rgb(91 74 138 / 12%);
+  background: rgb(var(--tint-rgb) / 12%);
 }
 
 .menuItem[data-disabled] {
@@ -455,7 +496,7 @@
 }
 
 .iconButton:hover {
-  background: rgb(43 39 35 / 8%);
+  background: rgb(var(--shade-rgb) / 8%);
 }
 
 /* Notices */

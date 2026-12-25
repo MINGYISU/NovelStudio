@@ -62,16 +62,24 @@ export function Sidebar({ bookId, nodes, structure, selectedId, warnings }: Side
   const [initialOpen] = useState(() => initialOpenState(bookId, nodes));
   const { ref: boxRef, element: boxElement, width, height } = useElementSize<HTMLDivElement>();
   const pendingEditId = useWorkspaceStore((s) => s.pendingEditId);
+  // The root menu's choice, run once it has closed so that the title field keeps the focus.
+  const afterMenu = useRef<(() => void) | null>(null);
 
+  // TREE-13: a section that was just created is revealed, selected and opened for its title.
   useEffect(() => {
     if (!pendingEditId) return;
     const tree = treeRef.current;
-    if (!tree?.get(pendingEditId)) return;
-    useWorkspaceStore.getState().setPendingEditId(null);
+    if (!tree || !nodes.some((n) => n.id === pendingEditId)) return;
     tree.openParents(pendingEditId);
-    const frame = requestAnimationFrame(() => void tree.edit(pendingEditId));
+    const frame = requestAnimationFrame(() => {
+      if (!tree.get(pendingEditId)) return;
+      // Cleared only now: clearing it earlier re-ran this effect, which cancelled the frame.
+      useWorkspaceStore.getState().setPendingEditId(null);
+      tree.select(pendingEditId);
+      void tree.edit(pendingEditId);
+    });
     return () => cancelAnimationFrame(frame);
-  }, [pendingEditId, nodes]);
+  }, [pendingEditId, nodes, width]);
 
   useEffect(() => {
     if (selectedId) treeRef.current?.openParents(selectedId);
@@ -105,6 +113,12 @@ export function Sidebar({ bookId, nodes, structure, selectedId, warnings }: Side
       actions.undoMove();
     } else if (!focused) {
       return;
+    } else if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && !event.altKey) {
+      handled();
+      if (event.repeat) return;
+      const section = focused.data.node;
+      if (event.shiftKey) actions.createChild(section);
+      else actions.createSibling(section);
     } else if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
       handled();
       keyMove(event.key === 'ArrowUp' ? 'up' : 'down');
@@ -134,12 +148,25 @@ export function Sidebar({ bookId, nodes, structure, selectedId, warnings }: Side
                 </button>
               </DropdownMenu.Trigger>
               <DropdownMenu.Portal>
-                <DropdownMenu.Content className={styles.menu} align="end" sideOffset={4}>
+                <DropdownMenu.Content
+                  className={styles.menu}
+                  align="end"
+                  sideOffset={4}
+                  onCloseAutoFocus={(event) => {
+                    const run = afterMenu.current;
+                    if (!run) return;
+                    afterMenu.current = null;
+                    event.preventDefault();
+                    run();
+                  }}
+                >
                   {NODE_KINDS.slice(0, 3).map((kind) => (
                     <DropdownMenu.Item
                       key={kind}
                       className={styles.menuItem}
-                      onSelect={() => actions.createAtRoot(kind)}
+                      onSelect={() => {
+                        afterMenu.current = () => actions.createAtRoot(kind);
+                      }}
                     >
                       {t('manuscript.sidebar.newKind', { kind: t(`kind.${kind}`).toLowerCase() })}
                     </DropdownMenu.Item>
@@ -181,7 +208,9 @@ export function Sidebar({ bookId, nodes, structure, selectedId, warnings }: Side
                   if (!id) return;
                   actions.move(id, parentId, arboristIndexToFinalIndex(nodes, id, parentId, index));
                 }}
-                onRename={({ id, name }) => actions.rename(id, name)}
+                // Present so that rows can be renamed; the row's own field does the saving.
+                onRename={({ id, name }) => void actions.rename(id, name)}
+                rowClassName={styles.treeRow}
                 onToggle={persistOpenState}
                 onSelect={(selected) => {
                   const id = selected[0]?.id;

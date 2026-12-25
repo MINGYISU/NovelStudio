@@ -18,6 +18,7 @@ import { saverRegistry } from '../editor/save-registry.ts';
 import { hasUnsavedWork } from '../editor/unsaved-work.ts';
 import { childKindOf } from './build-items.ts';
 import { recordMoveUndo } from './move-undo.ts';
+import { useTitleDrafts } from './title-edit.ts';
 
 function messageOf(error: unknown): string {
   return apiErrorMessage(error);
@@ -31,7 +32,8 @@ export interface TreeActions {
   createChild: (node: TreeNode) => void;
   createAtRoot: (kind: NodeKind) => void;
   duplicate: (node: TreeNode) => void;
-  rename: (nodeId: string, title: string) => void;
+  /** Resolves false, with a notice, when the title could not be saved; the typed one is kept. */
+  rename: (nodeId: string, title: string) => Promise<boolean>;
   setNumbered: (node: TreeNode, numbered: boolean) => void;
   trash: (node: TreeNode) => void;
   /** Restores a trashed section and opens it; rejects with the server's message. */
@@ -148,10 +150,19 @@ export function useTreeActions(bookId: string, nodes: readonly TreeNode[]): Tree
           .catch(fail('manuscript.action.duplicateFailed')),
       rename: (nodeId, title) => {
         const trimmed = title.trim();
-        if (nodes.find((n) => n.id === nodeId)?.title === trimmed) return;
-        updateMutation
-          .mutateAsync({ id: nodeId, patch: { title: trimmed } })
-          .catch(fail('manuscript.action.renameFailed'));
+        const current = latest().find((n) => n.id === nodeId);
+        if (!current || current.title === trimmed) return Promise.resolve(true);
+        return updateMutation.mutateAsync({ id: nodeId, patch: { title: trimmed } }).then(
+          () => {
+            useTitleDrafts.getState().discard(nodeId);
+            return true;
+          },
+          (error: unknown) => {
+            useTitleDrafts.getState().keep(nodeId, current.title, trimmed);
+            fail('manuscript.action.renameFailed')(error);
+            return false;
+          },
+        );
       },
       setNumbered: (node, numbered) =>
         updateMutation

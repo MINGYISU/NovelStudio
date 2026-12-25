@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
-import { editorOf, openSection, rows, savedText, seedBook, seedText } from './helpers.ts';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { editorOf, makePng, openSection, rows, savedText, seedBook, seedText } from './helpers.ts';
 
 const TOGGLE_FOCUS = 'ControlOrMeta+Shift+F';
 const OPEN_REPLACE = 'ControlOrMeta+Alt+F';
@@ -206,5 +206,151 @@ test.describe('display: sepia, spacing, background (DISP-02)', () => {
       .getByRole('button', { name: 'Save' })
       .click();
     await expect(page.getByTestId('editor-backdrop')).toHaveCount(0);
+  });
+
+  const openDialog = async (page: Page) => {
+    await page.getByRole('button', { name: 'Display settings' }).click();
+    return page.getByRole('dialog', { name: 'Display settings' });
+  };
+  const saveDialog = async (dialog: Locator) => {
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(dialog).toHaveCount(0);
+  };
+  const picture = (name: string, rgb: [number, number, number]) => ({
+    name,
+    mimeType: 'image/png',
+    buffer: makePng(8, 8, rgb),
+  });
+
+  test('color and image work together through opacity, replace, remove, reload and focus mode', async ({
+    page,
+    request,
+  }) => {
+    const book = await seedBook(request, 'E2E layered background', async (add) => {
+      await add('c1', 'chapter', null, 'Look');
+    });
+    await openSection(page, book.id, book.nodes.c1!.id);
+    const panel = page.getByLabel('Editor', { exact: true });
+    const backdrop = page.getByTestId('editor-backdrop');
+    const themeColor = 'rgb(250, 248, 244)';
+    const custom = 'rgb(153, 204, 255)';
+
+    let dialog = await openDialog(page);
+    await dialog.getByLabel('Use a custom background color').check();
+    await dialog.getByLabel('Background color', { exact: true }).fill('#99ccff');
+    await dialog
+      .getByLabel('Background image', { exact: true })
+      .setInputFiles(picture('red.png', [200, 30, 30]));
+    await dialog.getByLabel('Background image opacity').fill('0.8');
+    await saveDialog(dialog);
+    await expect(panel).toHaveCSS('background-color', custom);
+    await expect(backdrop).toHaveCSS('opacity', '0.8');
+    const first = await backdrop.evaluate((el) => getComputedStyle(el).backgroundImage);
+
+    dialog = await openDialog(page);
+    await dialog
+      .getByLabel('Background image', { exact: true })
+      .setInputFiles(picture('green.png', [30, 160, 30]));
+    await saveDialog(dialog);
+    await expect(backdrop).not.toHaveCSS('background-image', first);
+
+    await page.reload();
+    await expect(panel).toHaveCSS('background-color', custom);
+    await expect(backdrop).toHaveCSS('opacity', '0.8');
+
+    await page.keyboard.press('ControlOrMeta+Shift+F');
+    await expect(page.getByRole('button', { name: 'Display settings' })).toBeVisible();
+    await expect(page.getByTestId('tree-row')).toHaveCount(0);
+    await expect(panel).toHaveCSS('background-color', custom);
+    await expect(backdrop).toHaveCSS('background-image', /\/assets\/.+/);
+    await page.keyboard.press('Escape');
+
+    dialog = await openDialog(page);
+    await dialog.getByRole('button', { name: 'Remove background image' }).click();
+    await saveDialog(dialog);
+    await expect(backdrop).toHaveCount(0);
+    await expect(panel).toHaveCSS('background-color', custom);
+
+    // Turning the color off and on brings the chosen one back; off shows the theme's.
+    dialog = await openDialog(page);
+    const use = dialog.getByLabel('Use a custom background color');
+    await use.uncheck();
+    await expect(dialog.getByLabel('Background color', { exact: true })).toHaveValue('#99ccff');
+    await use.check();
+    await expect(dialog.getByLabel('Background color', { exact: true })).toHaveValue('#99ccff');
+    // Clicking the caption is not a click on the checkbox.
+    await dialog.getByText('Background color', { exact: true }).click();
+    await expect(use).toBeChecked();
+    await use.uncheck();
+    await dialog.getByText('Background color', { exact: true }).click();
+    await expect(use).not.toBeChecked();
+    await saveDialog(dialog);
+    await expect(panel).toHaveCSS('background-color', themeColor);
+  });
+
+  test('a failed upload or save keeps the stored background and the pending choices', async ({
+    page,
+    request,
+  }) => {
+    const book = await seedBook(request, 'E2E failing background', async (add) => {
+      await add('c1', 'chapter', null, 'Look');
+    });
+    await openSection(page, book.id, book.nodes.c1!.id);
+    const panel = page.getByLabel('Editor', { exact: true });
+    const backdrop = page.getByTestId('editor-backdrop');
+    let uploads = 0;
+    page.on('request', (r) => {
+      if (r.method() === 'POST' && r.url().endsWith(`/api/books/${book.id}/assets`)) uploads++;
+    });
+
+    const dialog = await openDialog(page);
+    await dialog.getByLabel('Use a custom background color').check();
+    await dialog.getByLabel('Background color', { exact: true }).fill('#99ccff');
+    await dialog
+      .getByLabel('Background image', { exact: true })
+      .setInputFiles(picture('red.png', [200, 30, 30]));
+
+    const assets = `**/api/books/${book.id}/assets`;
+    await page.route(assets, (route) =>
+      route.fulfill({
+        status: 415,
+        json: { error: { code: 'UNSUPPORTED_IMAGE_TYPE', message: 'No.' } },
+      }),
+    );
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(dialog.getByRole('alert')).toBeVisible();
+    await expect(backdrop).toHaveCount(0);
+    await page.unroute(assets);
+
+    // The upload now works and the save after it fails, slowly enough to try closing the dialog.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const bookUrl = `**/api/books/${book.id}`;
+    await page.route(bookUrl, async (route) => {
+      if (route.request().method() !== 'PATCH') return route.continue();
+      await held;
+      await route.fulfill({
+        status: 500,
+        json: { error: { code: 'X', message: 'Disk said no.' } },
+      });
+    });
+    await dialog.getByRole('button', { name: 'Save' }).click();
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeVisible();
+    release();
+    await expect(dialog.getByRole('alert')).toContainText('Disk said no.');
+    await expect(dialog.getByLabel('Background color', { exact: true })).toHaveValue('#99ccff');
+    await expect(dialog.getByLabel('Background image opacity')).toBeVisible();
+    await expect(backdrop).toHaveCount(0);
+    await expect(panel).toHaveCSS('background-color', 'rgb(250, 248, 244)');
+    const uploadedSoFar = uploads;
+
+    await page.unroute(bookUrl);
+    await saveDialog(dialog);
+    await expect(backdrop).toHaveCount(1);
+    await expect(panel).toHaveCSS('background-color', 'rgb(153, 204, 255)');
+    // The retry reuses the picture that already reached the server.
+    expect(uploads).toBe(uploadedSoFar);
   });
 });

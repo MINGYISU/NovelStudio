@@ -124,6 +124,7 @@ export function EditorPanel(props: EditorPanelProps) {
     <section
       className={styles.panel}
       data-theme={display.theme}
+      data-editor-theme={display.theme}
       style={displayStyle(display)}
       aria-label={t('editor.region')}
     >

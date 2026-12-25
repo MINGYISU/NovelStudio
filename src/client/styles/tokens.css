@@ -1,4 +1,15 @@
 :root {
+  --font-ui: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-title: Georgia, 'Songti SC', 'Noto Serif CJK SC', serif;
+  --radius: 6px;
+}
+
+/*
+ * Light colors: the app's default, and always the base inside a book's writing area, whose own
+ * theme (Display settings) does not follow the app appearance (DISP-05).
+ */
+:root,
+[data-editor-theme] {
   --color-bg: #faf8f4;
   --color-surface: #ffffff;
   --color-text: #2b2723;
@@ -8,11 +19,55 @@
   --color-accent-contrast: #ffffff;
   --color-ok: #3d8b5a;
   --color-warn: #c0841a;
+  --color-warn-bg: #fff4dc;
+  --color-warn-text: #5c3d00;
+  --color-warn-strong: #8a5a00;
   --color-error: #b3402f;
-  --font-ui: system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --radius: 6px;
+  /* For translucent washes: the accent (selection, hover) and a darkening or lightening. */
+  --tint-rgb: 91 74 138;
+  --shade-rgb: 43 39 35;
   --shadow: 0 1px 3px rgb(43 39 35 / 14%), 0 4px 14px rgb(43 39 35 / 8%);
-  --font-title: Georgia, 'Songti SC', 'Noto Serif CJK SC', serif;
+  color-scheme: light;
+}
+
+:root[data-app-theme='dark'] {
+  --color-bg: #1c1a18;
+  --color-surface: #262320;
+  --color-text: #e8e2d9;
+  --color-text-muted: #a39b90;
+  --color-border: #3d3935;
+  --color-accent: #b3a0e6;
+  --color-accent-contrast: #1c1a18;
+  --color-ok: #6fbf8c;
+  --color-warn: #dda13f;
+  --color-warn-bg: #3a2f17;
+  --color-warn-text: #f0d9a0;
+  --color-warn-strong: #f0c46a;
+  --color-error: #ee8a76;
+  --tint-rgb: 179 160 230;
+  --shade-rgb: 232 226 217;
+  --shadow: 0 1px 3px rgb(0 0 0 / 50%), 0 4px 14px rgb(0 0 0 / 40%);
+  color-scheme: dark;
+}
+
+/* Interface font (DISP-04): system fonts only, each with Chinese fallbacks. */
+:root[data-app-font='sans'] {
+  --font-ui:
+    system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Noto Sans CJK SC', 'Microsoft YaHei',
+    sans-serif;
+  --font-title: var(--font-ui);
+}
+
+:root[data-app-font='serif'] {
+  --font-ui:
+    Georgia, 'Times New Roman', 'Songti SC', 'Noto Serif CJK SC', 'Source Han Serif SC', SimSun,
+    serif;
+  --font-title: var(--font-ui);
+}
+
+:root[data-app-font='kaiti'] {
+  --font-ui: Palatino, 'Book Antiqua', 'Kaiti SC', STKaiti, KaiTi, serif;
+  --font-title: var(--font-ui);
 }
 
 html,

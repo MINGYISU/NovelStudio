@@ -69,26 +69,33 @@ export interface UpdateBookVars {
   patch: Omit<PatchBookBody, 'coverAssetId'>;
   /** `undefined` keeps the cover, `null` removes it, a File replaces it. */
   cover?: File | null;
-  /** `undefined` keeps the background image, `null` removes it, a File replaces it (DISP-02). */
-  background?: File | null;
+  /**
+   * `undefined` keeps the background image, `null` removes it, a File replaces it (DISP-02). A
+   * string is the id of an image already uploaded for it.
+   */
+  background?: File | string | null;
+  /** Called once a new background file is on the server, so that a retry does not upload it again. */
+  onBackgroundUploaded?: (assetId: string) => void;
 }
 
 export function useUpdateBook() {
-  return useBookMutation(
-    async ({ id, patch, cover, background }: UpdateBookVars): Promise<Book> => {
-      const body: PatchBookBody = { ...patch };
-      if (cover instanceof File) body.coverAssetId = (await uploadCover(id, cover)).id;
-      else if (cover === null) body.coverAssetId = null;
-      if (body.display && background !== undefined) {
-        const backgroundImageAssetId =
-          background === null ? null : (await uploadCover(id, background)).id;
-        body.display = { ...body.display, backgroundImageAssetId };
+  return useBookMutation(async (vars: UpdateBookVars): Promise<Book> => {
+    const { id, patch, cover, background, onBackgroundUploaded } = vars;
+    const body: PatchBookBody = { ...patch };
+    if (cover instanceof File) body.coverAssetId = (await uploadCover(id, cover)).id;
+    else if (cover === null) body.coverAssetId = null;
+    if (body.display && background !== undefined) {
+      let backgroundImageAssetId: string | null;
+      if (background instanceof File) {
+        backgroundImageAssetId = (await uploadCover(id, background)).id;
+        onBackgroundUploaded?.(backgroundImageAssetId);
+      } else {
+        backgroundImageAssetId = background;
       }
-      return bookSchema.parse(
-        await apiRequest(`/api/books/${id}`, { method: 'PATCH', json: body }),
-      );
-    },
-  );
+      body.display = { ...body.display, backgroundImageAssetId };
+    }
+    return bookSchema.parse(await apiRequest(`/api/books/${id}`, { method: 'PATCH', json: body }));
+  });
 }
 
 export function useTrashBook() {

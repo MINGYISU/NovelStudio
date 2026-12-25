@@ -54,9 +54,55 @@
 }
 
 .page {
-  max-width: 48rem;
+  max-width: 62rem;
   margin: 0 auto;
   padding: 2rem 1.5rem 4rem;
+}
+
+/* Categories on the left, the selected one's panel beside them (WS-04). */
+.layout {
+  display: grid;
+  grid-template-columns: 12rem minmax(0, 1fr);
+  align-items: start;
+  gap: 2rem;
+}
+
+.panels {
+  min-width: 0;
+}
+
+.nav {
+  position: sticky;
+  top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.navItem {
+  padding: 0.45rem 0.7rem;
+  border: none;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--color-text-muted);
+  text-align: left;
+  cursor: pointer;
+}
+
+.navItem:hover {
+  background: rgb(var(--tint-rgb) / 9%);
+}
+
+.navItem[aria-selected='true'] {
+  background: rgb(var(--tint-rgb) / 15%);
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .section {
@@ -84,7 +130,7 @@
 }
 
 .overdue {
-  color: #8a5a00;
+  color: var(--color-warn-strong);
   font-weight: 600;
 }
 

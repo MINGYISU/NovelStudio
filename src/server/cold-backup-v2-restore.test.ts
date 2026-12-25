@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Book } from '../shared/schemas/book.ts';
+import { DEFAULT_DISPLAY } from '../shared/schemas/display.ts';
 import { BOOK_PATH, sectionFilePath, type V2Limits } from '../shared/cold-backup-v2-paths.ts';
 import { bookFileSchema } from '../shared/schemas/cold-backup-v2.ts';
 import { ApiError } from './errors.ts';
@@ -13,7 +15,7 @@ import { exportBookV2 } from './services/cold-backup-v2-export.ts';
 import { FolderReader, V2ReadError } from './services/cold-backup-v2-reader.ts';
 import { verifyColdBackupV2 } from './services/cold-backup-v2-verify.ts';
 import { restoreColdBackupFolder } from './services/cold-backup-v2-restore.ts';
-import { Harness, paragraphs, TINY_PNG } from './test-support.ts';
+import { Harness, HOST, multipartBody, paragraphs, TINY_PNG } from './test-support.ts';
 
 const FIXTURES = path.resolve(import.meta.dirname, '../../tests/fixtures');
 const V1_FILE = path.join(
@@ -155,6 +157,44 @@ describe('restoreColdBackupFolder: round trip (COLD-07, COLD-12)', () => {
     expect(filesUnder(path.join(source.store.paths.assetsDir, result.book.id)).length).toBe(
       filesUnder(path.join(source.store.paths.assetsDir, id)).length,
     );
+  });
+
+  it('keeps the writing-area background, and its image resolves in the restored book (DISP-02)', async () => {
+    const book = await source.createBook('Painted pages');
+    const form = multipartBody([{ name: 'file', filename: 'paper.png', data: TINY_PNG }]);
+    const uploaded = await source.app.inject({
+      method: 'POST',
+      url: `/api/books/${book.id}/assets`,
+      ...form,
+    });
+    const assetId = uploaded.json<{ id: string }>().id;
+    const display = {
+      ...DEFAULT_DISPLAY,
+      theme: 'sepia' as const,
+      backgroundColor: '#99ccff',
+      backgroundImageAssetId: assetId,
+      backgroundImageOpacity: 0.55,
+    };
+    expect((await source.api('PATCH', `/api/books/${book.id}`, { display })).statusCode).toBe(200);
+    const { folder } = await exportBookV2(ctxOf(source), book.id, cold, true, {
+      includeSnapshots: false,
+    });
+
+    // Into an empty data folder the ids stay; next to the original they are all new.
+    for (const h of [target, source]) {
+      const result = await restoreColdBackupFolder(h.store.db, h.store.paths, folder, { now: T0 });
+      expect(result.remapped).toBe(h === source);
+      const restored = (await h.api('GET', `/api/books/${result.book.id}`)).json<Book>().display;
+      const newId = restored.backgroundImageAssetId!;
+      expect(restored).toEqual({ ...display, backgroundImageAssetId: newId });
+      expect(newId === assetId).toBe(h === target);
+      const image = await h.app.inject({
+        url: `/assets/${result.book.id}/${newId}`,
+        headers: HOST,
+      });
+      expect(image.statusCode).toBe(200);
+      expect(image.rawPayload.equals(TINY_PNG)).toBe(true);
+    }
   });
 
   it('gives the same book as restoring the v1 file of the same database', async () => {

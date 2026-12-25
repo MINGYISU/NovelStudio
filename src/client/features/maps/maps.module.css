@@ -33,12 +33,12 @@
 }
 
 .listRow:hover {
-  background: rgb(91 74 138 / 9%);
+  background: rgb(var(--tint-rgb) / 9%);
 }
 
 .listRowOn,
 .listRowOn:hover {
-  background: rgb(91 74 138 / 15%);
+  background: rgb(var(--tint-rgb) / 15%);
 }
 
 .listLink {
@@ -391,7 +391,7 @@
 }
 
 .pickerItem:hover:not(:disabled) {
-  background: rgb(91 74 138 / 9%);
+  background: rgb(var(--tint-rgb) / 9%);
 }
 
 .pickerItem:disabled {
@@ -401,6 +401,11 @@
 }
 
 /* React Flow's own classes: keep its labels and handles in the app's calm style. */
+:global(.react-flow.dark) {
+  --xy-background-color: var(--color-bg);
+  --xy-edge-stroke: var(--color-text-muted);
+}
+
 :global(.react-flow__edge-text) {
   font-size: 11px;
 }

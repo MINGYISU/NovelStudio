@@ -122,7 +122,16 @@ The order from largest to smallest is **Volume → Part → Chapter → Scene**.
 
 ### Add, rename, or copy a section
 
-Right-click a section in the left-hand list. On a trackpad, use a two-finger click.
+Point at a section in the left-hand list and two small buttons appear at its right edge:
+
+- **⌄** adds a section of the same kind right after it.
+- **+** adds the next smaller kind inside it, such as a scene in a chapter. Scenes have only **⌄**.
+
+With the keyboard, select a section and press **Command+Return** to add after it, or **Command+Shift+Return** to add inside it.
+
+A new section opens with its title ready to type: press **Return** to save it, or **Escape** to leave the default title. If a title cannot be saved, NovelStudio says so and keeps what you typed; rename the section again to retry.
+
+For more commands, right-click a section. On a trackpad, use a two-finger click.
 
 - **New chapter after** adds another chapter beside the selected one.
 - **New scene inside** adds a scene within a chapter. Other section types offer the corresponding choices.
@@ -191,11 +200,18 @@ The bottom of the editor shows word counts for the section and book. Select a pa
 
 These settings apply to this book’s writing space. They are not page-layout instructions for an exported manuscript.
 
+### Change the look of the app
+
+Open **Settings** and choose **Appearance**.
+
+- **App appearance** is **Light**, **Dark**, or **System** (follows your computer). It changes the library, Settings, and the controls around your text. Each book’s writing space keeps the theme you chose in **Display settings**.
+- **Interface font** changes menus, buttons, headings, and the chapter list. Your manuscript keeps its own font. Choose **Default** to go back.
+
+Both apply at once and are remembered in this browser.
+
 ### Switch the interface language
 
-Open **Settings** from the Library’s three-dot menu or the Book menu. **Language · 语言** is at the top: choose **English** or **简体中文**. The change applies at once, without reloading, and does not touch your text. NovelStudio remembers the choice on this computer; the first time it opens, it follows your browser’s language.
-
-![Settings with the Language · 语言 choice above the cold backup options.](images/user-guide/16-backup-settings.jpg)
+Open **Settings** from the Library’s three-dot menu or the Book menu. Choose **Language · 语言** on the left, then **English** or **简体中文**. The change applies at once, without reloading, and does not touch your text. NovelStudio remembers the choice on this computer; the first time it opens, it follows your browser’s language.
 
 Only the interface changes. Titles, text, Codex names, and map contents stay exactly as you wrote them; in the example below, the chapter titles and text stay in English because that is how they were written. Text that NovelStudio creates for you, such as the default Codex categories of a new book, uses the language that is active at that moment and is not rewritten later. This guide stays in English for now.
 
@@ -456,7 +472,7 @@ There is no limit on how many pictures a book can have: very large files are spl
 ### Choose a backup folder
 
 1. Open **Settings** from the Library’s three-dot menu or the Book menu.
-2. Under **Cold backup**, click **Choose…** and select a folder. A folder on a separate drive protects against losing this computer; a folder that your own sync service backs up can also be useful.
+2. Choose **Backups** on the left. Under **Cold backup**, click **Choose…** and select a folder. A folder on a separate drive protects against losing this computer; a folder that your own sync service backs up can also be useful.
 3. Click **Validate** to check the location, then **Save settings**.
 4. Leave **Keep only the newest…** unchecked if you want to keep all backup copies. Turning it on allows older copies to be deleted.
 5. Check **Include section snapshots** if you want earlier chapter versions included too. This makes larger files.
@@ -474,7 +490,7 @@ The folder cannot be inside NovelStudio’s own app or data folders. If **Choose
 
 A cold backup is written to the selected folder; it is not a normal browser download. Each export is one folder named with the date and time, for example `2026-10-20_184909Z__My-Novel.novelstudio`. Keep the whole folder together: its `SHA256SUMS` file lets NovelStudio, or the command `cat SHA256SUMS* | shasum -a 256 -c` run inside the folder, check that no file has changed or gone missing (a large backup has more than one `SHA256SUMS` file, hence the `*`). Do not save anything else into a backup folder: an extra file makes it fail that check. While a backup is being written it is in a hidden folder whose name starts with a dot; that folder only gets its final name once it has been checked, and an earlier backup is never overwritten.
 
-For every book at once, use **Settings → Export all books…**, or the same command in the Library menu. Check each book’s result: one book can succeed while another fails.
+For every book at once, use **Settings → Backups → Export all books…**, or the same command in the Library menu. Check each book’s result: one book can succeed while another fails.
 
 Use **Verify latest backups** in Settings to check the most recent recorded copies again. This checks existing files; it does not create a fresh backup. A Library card saying **Never backed up** or showing an overdue reminder is a prompt to make one.
 
@@ -541,7 +557,7 @@ If the checksum does not match (a file in the folder was changed), choose **Canc
 
 ### Roll back the whole library
 
-**Settings → Automatic database backups** lists earlier copies of the library. This recovery affects **all books**, not just the book you were viewing. It also does not replace missing image files. Prefer a chapter snapshot or a single-book cold backup when that is enough.
+**Settings → Backups → Automatic database backups** lists earlier copies of the library. This recovery affects **all books**, not just the book you were viewing. It also does not replace missing image files. Prefer a chapter snapshot or a single-book cold backup when that is enough.
 
 Before proceeding, make cold backups of any current books you need to keep.
 
@@ -579,6 +595,8 @@ Refreshing the browser alone does not complete the restore. Before restarting, y
 | Enter or leave focus mode | **Command+Shift+F** | In Manuscript. |
 | Paste plain text | **Command+Shift+V** | In the writing area. |
 | Rename a section | **F2** (or **Fn+F2** on some keyboards) | With a section selected in the chapter list. |
+| Add a section after this one | **Command+Return** | With a section selected in the chapter list. |
+| Add a section inside this one | **Command+Shift+Return** | With a section selected in the chapter list. |
 | Move a section up or down | **Option+↑ / Option+↓** | With the chapter list focused. |
 | Move inside the previous section | **Tab** | In the chapter list, when that grouping is allowed. |
 | Move out one level | **Shift+Tab** | In the chapter list. |

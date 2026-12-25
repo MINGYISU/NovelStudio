@@ -13,13 +13,13 @@ export function LanguageSection() {
       <h2 id="language-heading">{t('language.title')}</h2>
       <div className={styles.choice} role="radiogroup" aria-labelledby="language-heading">
         {LOCALES.map((option) => (
-          <label key={option} className={styles.choice}>
+          <label key={option} className={styles.option}>
             <input
               type="radio"
               name="interface-language"
               checked={locale === option}
               onChange={() => setLocale(option)}
-            />{' '}
+            />
             {t(`language.${option}`)}
           </label>
         ))}

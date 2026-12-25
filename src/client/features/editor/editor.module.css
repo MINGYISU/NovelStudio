@@ -139,8 +139,8 @@
   gap: 0.75rem;
   padding: 0.5rem 0.75rem;
   border-bottom: 1px solid var(--color-warn);
-  background: #fff4dc;
-  color: #5c3d00;
+  background: var(--color-warn-bg);
+  color: var(--color-warn-text);
   font-size: 0.9rem;
 }
 
@@ -347,8 +347,8 @@
 }
 
 .statusStale {
-  color: #8a5a00;
-  background: #fff4dc;
+  color: var(--color-warn-strong);
+  background: var(--color-warn-bg);
   font-weight: 600;
 }
 
@@ -357,8 +357,8 @@
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--color-warn);
   border-radius: var(--radius);
-  background: #fff4dc;
-  color: #5c3d00;
+  background: var(--color-warn-bg);
+  color: var(--color-warn-text);
 }
 
 .unsavedWarning p {
@@ -445,7 +445,7 @@
   border: 1px solid var(--ed-border);
   border-radius: var(--radius);
   background: var(--ed-surface);
-  font-family: system-ui, sans-serif;
+  font-family: var(--font-ui);
   font-size: 0.8rem;
   line-height: 1.2;
 }

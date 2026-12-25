@@ -67,6 +67,7 @@ Views: **Manuscript** (default), **Story Maps**, **Foreshadowing**, **Codex**.
 | WS-01 | Must | The URL reflects the open book, view and item, so reload returns to the same place. |
 | WS-02 | Must | The last opened section per book is remembered, also after a restart and when the book is opened from the library. |
 | WS-03 | Should | Focus mode (`Cmd+Shift+F`) hides sidebar, panels and top bar. |
+| WS-04 | Must | The app-wide Settings page lists its categories (**Language**, **Appearance**, **Backups**) on the left and shows one at a time, usable with mouse and keyboard. **Backups** holds cold backup settings, export, verification and hot backup restore. Switching category keeps unsaved backup form edits. |
 
 ---
 
@@ -89,6 +90,8 @@ Four kinds, ranked: **Volume (0) > Part (1) > Chapter (2) > Scene (3)**.
 | TREE-09 | Should | Each section has a status (`idea`, `draft`, `revising`, `done`) shown as a small dot. |
 | TREE-10 | Should | Each section has a synopsis (plain text), shown in the right panel and as a tooltip. |
 | TREE-11 | Should | Sidebar footer: total words; per-row word count on hover. |
+| TREE-12 | Must | Quick add: a row under the pointer or the keyboard shows **Add after** (same kind, right after it, same parent) and, except on scenes, **Add inside** (the next kind, appended as its last child, parent opened). Keyboard: `Cmd+Enter` and `Cmd+Shift+Enter` on the focused row (`Tab` already indents). |
+| TREE-13 | Must | Every creation from the sidebar reveals the new row and opens its title for typing. Double-click, `F2` and **Rename** select the existing title. `Enter` saves, `Escape` cancels (a new section stays, with its default title); confirming a character in an input method does neither. A title that cannot be saved is reported and kept for another try. |
 
 ### 4.2 Reordering (the defining feature)
 
@@ -160,6 +163,8 @@ Font family, font size, line height, paragraph spacing, first-line indent (e.g. 
 | DISP-01 | Must | Font family, size, line height, first-line indent, editor width, light/dark theme. |
 | DISP-02 | Should | Background color/image, sepia theme, paragraph spacing. |
 | DISP-03 | Must | Only system fonts and fonts bundled with the app are offered. No network font loading. |
+| DISP-04 | Should | **Interface font** (Settings → Appearance) for app text: default, sans-serif, serif or Kaiti, all system fonts with English and Chinese fallbacks. Applies at once and is remembered in the browser. The manuscript keeps its per-book font (DISP-01). |
+| DISP-05 | Should | **App appearance** (Settings → Appearance): Light (default), Dark or System, which follows the operating system while open. Applies at once and is remembered in the browser. A book's writing area keeps its own theme and background (DISP-01, DISP-02). |
 
 ### 5.2 Images in the text (illustrations)
 
@@ -418,6 +423,7 @@ Accounts, cloud sync, collaboration, mobile apps, AI writing features (including
 | Launcher | `NovelStudio.command` keeps the server in its Terminal window; Ctrl+C stops it | Simple and visible; a background service and stop command are for the later deployment stage. |
 | Interface language (M10) | English and Simplified Chinese, with typed dictionaries in the client and the browser's `Intl`. No i18n library. The choice is UI state in `localStorage` (like fold state), not book data | Two languages do not justify a dependency. The compiler catches missing keys. The language is a preference of this computer, not part of a book, so it is not in the cold backup. |
 | Text the app creates (M10) | Created in the interface language of that moment and never rewritten later. Field keys are language-neutral | Switching language must never touch the user's data. Codex logic (e.g. "characters in this section") keys on field keys, not on names. |
+| App appearance and interface font (M14) | UI state in `localStorage`, like the language: not book data, so not in the cold backup. Appearance defaults to Light | A preference of this computer. Light by default, so nothing changes until the writer asks. |
 | Images in the text (M11) | A top-level block node `image` with `assetId`, `size` (`small`/`medium`/`full`) and `caption`. Always its own line, centered. No inline images, wrapping or free resizing | Keeps the editor a writing tool. Layout can never break, and the content model stays simple to validate, normalize and restore. |
 | Images and plain text (M11) | Images are not in `plain_text` and do not count as words. Exports write a `[Image: caption]` line | Word counts, search and find & replace stay exactly as before. |
 | Deleting image files (M11, revised after the M9–M11 review) | Nothing deletes an image file except permanently deleting its book: not removing it from the text, and not replacing or removing a cover, Codex image, background or header image | Undo and snapshot restore must still find the image. The earlier rule deleted a replaced image when no *saved* text used it, but text not yet saved (or failing to save) in an open editor can use it, and hot backups do not contain image files. A missing image cannot be repaired; extra files only cost disk space. Cleanup of unused images stays a *Later* item and must use `isAssetInUse`. |

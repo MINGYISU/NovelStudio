@@ -2,6 +2,25 @@ export const en = {
   'settings.page.title': 'Settings',
   'settings.page.library': 'Library',
 
+  'settings.nav.label': 'Settings categories',
+  'settings.nav.appearance': 'Appearance',
+  'settings.nav.backups': 'Backups',
+
+  'settings.appearance.title': 'App appearance',
+  'settings.appearance.hint':
+    'For the library, Settings and the workspace around your text. Each book keeps its own writing-area theme in Display settings.',
+  'appearance.light': 'Light',
+  'appearance.dark': 'Dark',
+  'appearance.system': 'System',
+
+  'settings.font.title': 'Interface font',
+  'settings.font.hint':
+    'For menus, buttons, headings and sidebar labels. The manuscript keeps the font chosen in each book’s Display settings. Only fonts on this computer are used.',
+  'interfaceFont.default': 'Default',
+  'interfaceFont.sans': 'Sans-serif',
+  'interfaceFont.serif': 'Serif',
+  'interfaceFont.kaiti': 'Kaiti',
+
   'settings.cold.title': 'Cold backup',
   'settings.cold.intro':
     'A folder of plain text and JSON files for each book that can be read without NovelStudio. Choose a folder on another disk or in a synced folder (iCloud Drive, Dropbox). It cannot be inside the NovelStudio data or source folders. A backup is a full copy of your project, private passage notes included and not encrypted: it is not a copy to give to readers.',
@@ -131,6 +150,25 @@ export const en = {
 export const zh: Record<keyof typeof en, string> = {
   'settings.page.title': '设置',
   'settings.page.library': '书库',
+
+  'settings.nav.label': '设置分类',
+  'settings.nav.appearance': '外观',
+  'settings.nav.backups': '备份',
+
+  'settings.appearance.title': '应用外观',
+  'settings.appearance.hint':
+    '用于书库、设置页以及工作区中正文以外的部分。每部作品的写作区主题仍在“显示设置”中单独设置。',
+  'appearance.light': '浅色',
+  'appearance.dark': '深色',
+  'appearance.system': '跟随系统',
+
+  'settings.font.title': '界面字体',
+  'settings.font.hint':
+    '用于菜单、按钮、标题和侧边栏文字。正文仍使用每部作品“显示设置”中选择的字体。仅使用本机字体。',
+  'interfaceFont.default': '默认',
+  'interfaceFont.sans': '黑体',
+  'interfaceFont.serif': '宋体',
+  'interfaceFont.kaiti': '楷体',
 
   'settings.cold.title': '冷备份',
   'settings.cold.intro':

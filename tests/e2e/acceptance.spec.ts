@@ -115,7 +115,7 @@ test.describe('acceptance scenarios', () => {
 
 test.describe('settings: automatic database backups (HOT-02)', () => {
   test('lists backups and stages a restore that can be cancelled', async ({ page }) => {
-    await page.goto('/settings');
+    await page.goto('/settings?category=backups');
     const list = page.getByRole('list', { name: 'Automatic database backups' });
     await expect(list.locator('li').first()).toBeVisible();
 
@@ -136,7 +136,7 @@ test.describe('settings: automatic database backups (HOT-02)', () => {
   test('the automatic daily cold backup can be switched on and its setting persists', async ({
     page,
   }) => {
-    await page.goto('/settings');
+    await page.goto('/settings?category=backups');
     const box = page.getByLabel(/Back up automatically once a day/);
     await expect(box).not.toBeChecked();
     await box.check();

@@ -181,7 +181,7 @@
 }
 
 .iconButton:hover {
-  background: rgb(91 74 138 / 10%);
+  background: rgb(var(--tint-rgb) / 10%);
   color: var(--color-text);
 }
 
@@ -317,7 +317,7 @@
 }
 
 .matrixLink:hover {
-  background: rgb(91 74 138 / 12%);
+  background: rgb(var(--tint-rgb) / 12%);
 }
 
 .matrixFlagged {

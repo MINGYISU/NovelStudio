@@ -39,6 +39,7 @@ test.describe('interface language (M10)', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
     await expect(page.getByRole('heading', { name: /Language · 语言/ })).toBeVisible();
     await expect(page.getByRole('radio', { name: 'English' })).not.toBeChecked();
+    await page.getByRole('tab', { name: '备份' }).click();
     await expect(page.getByRole('heading', { name: '冷备份' })).toBeVisible();
 
     // The library, in Chinese.

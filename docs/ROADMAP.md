@@ -21,7 +21,7 @@ Specs: [PRD.md](./PRD.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [COLD_BACKU
 | M11 | Images: illustrations and section header images | IMG-01..14, IMG-20..23, COLD-09 | ☑ |
 | M12 | Cold backup folder format (v2) | COLD-12..16, COLD-02..09/11, IMG-14, IMP-01, EXP-02 | ☐ Implemented; in review, not accepted |
 | M13 | Private passage notes | NOTE-01..10, ED-12, COLD-09, I18N-01..10 | ☐ Implemented on `claude/m13-passage-notes`; awaiting review |
-| M14 | Settings and manuscript sidebar polish | TREE-05/06/11, DISP-01..03, I18N-01/02, COLD-01/06/09..11, HOT-02 | ☐ After M13; not implemented |
+| M14 | Settings and manuscript sidebar polish | TREE-05/06/11, DISP-01..03, I18N-01/02, COLD-01/06/09..11, HOT-02 | ☐ Implemented on `claude/m14-settings-polish`; awaiting review |
 
 **Before writing real chapters**, set a cold backup folder and make sure one export has succeeded. (M9 fixed the ways typed text could be lost that the post-M8 review found; see M9 group A.)
 
@@ -780,6 +780,10 @@ Work in group order. Several commits (`M11: …`) are fine; the milestone is acc
 ## M14 — Settings and manuscript sidebar polish
 
 **Goal.** Make app-wide preferences easier to find, make the writing space easier to customize, and let the writer add and name sections without leaving the manuscript tree.
+
+**Status:** implemented on `claude/m14-settings-polish` and awaiting review; not accepted.
+
+**Requirements:** WS-04, TREE-05/06/11..13, DISP-01..05, I18N-01/02.
 
 ### Settings categories
 

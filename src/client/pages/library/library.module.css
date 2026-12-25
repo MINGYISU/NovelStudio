@@ -128,7 +128,7 @@
   padding: 0.25rem;
   border: none;
   border-radius: var(--radius);
-  background: rgb(255 255 255 / 85%);
+  background: color-mix(in srgb, var(--color-surface) 85%, transparent);
   cursor: pointer;
   opacity: 0;
 }
@@ -230,7 +230,7 @@
 }
 
 .badgeWarn {
-  background: #fff4dc;
-  color: #8a5a00;
+  background: var(--color-warn-bg);
+  color: var(--color-warn-strong);
   font-weight: 600;
 }

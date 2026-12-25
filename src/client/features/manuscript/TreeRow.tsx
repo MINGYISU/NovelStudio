@@ -1,12 +1,13 @@
 import * as ContextMenu from '@radix-ui/react-context-menu';
-import { ChevronRight } from 'lucide-react';
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { ChevronDown, ChevronRight, Plus } from 'lucide-react';
+import { useEffect, useRef, type MouseEvent } from 'react';
 import type { NodeRendererProps } from 'react-arborist';
-import { NODE_TITLE_MAX } from '../../../shared/schemas/node.ts';
 import { useT } from '../../i18n/index.ts';
 import { warningText } from '../foreshadow/warning-text.ts';
 import { childKindOf, type TreeItem } from './build-items.ts';
+import { addKeys } from './quick-add.ts';
 import { useSectionWarnings, useSidebarActions } from './sidebar-context.ts';
+import { TitleEditor } from './TitleEditor.tsx';
 import styles from './manuscript.module.css';
 
 const AUTO_EXPAND_MS = 600;
@@ -18,6 +19,20 @@ export function TreeRow({ node, style, dragHandle }: NodeRendererProps<TreeItem>
   const warnings = useSectionWarnings(section.id);
   const childKind = childKindOf(section.kind);
   const hasChildren = (node.data.children?.length ?? 0) > 0;
+  const kindName = (kind: typeof section.kind) => t(`kind.${kind}`).toLowerCase();
+  const addAfter = t('manuscript.tree.addAfter', { kind: kindName(section.kind) });
+  const addInside = childKind
+    ? t('manuscript.tree.addInside', { kind: kindName(childKind) })
+    : null;
+  const afterHint = `${addAfter} (${addKeys('after')})`;
+  const insideHint = addInside ? `${addInside} (${addKeys('inside')})` : undefined;
+  // An action that ends in the title field runs once the menu has closed; a closing menu would
+  // otherwise take the focus back and end the edit at once.
+  const afterMenu = useRef<(() => void) | null>(null);
+  const quickAdd = (run: () => void) => (event: MouseEvent) => {
+    event.stopPropagation();
+    run();
+  };
 
   // MOVE-10: hovering a collapsed parent during a drag opens it after a short delay.
   const hoveredClosed = node.willReceiveDrop && node.isClosed;
@@ -73,12 +88,7 @@ export function TreeRow({ node, style, dragHandle }: NodeRendererProps<TreeItem>
               aria-label={t('manuscript.tree.status', { status: t(`status.${section.status}`) })}
             />
             {node.isEditing ? (
-              <TitleEditor
-                initial={section.title}
-                placeholder={displayTitle}
-                onSubmit={(value) => node.submit(value)}
-                onCancel={() => node.reset()}
-              />
+              <TitleEditor node={node} placeholder={displayTitle} onRename={actions.rename} />
             ) : (
               <>
                 <span
@@ -102,16 +112,52 @@ export function TreeRow({ node, style, dragHandle }: NodeRendererProps<TreeItem>
                 <span className={styles.words}>
                   {t('manuscript.tree.words', { count: section.wordCount })}
                 </span>
+                {/* Quick add (TREE-12). Tab indents in the tree, so the keyboard uses shortcuts. */}
+                <span className={styles.rowActions} onDoubleClick={(e) => e.stopPropagation()}>
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    className={styles.rowAction}
+                    aria-label={addAfter}
+                    title={afterHint}
+                    onClick={quickAdd(() => actions.createSibling(section))}
+                  >
+                    <ChevronDown size={14} />
+                  </button>
+                  {addInside ? (
+                    <button
+                      type="button"
+                      tabIndex={-1}
+                      className={styles.rowAction}
+                      aria-label={addInside}
+                      title={insideHint}
+                      onClick={quickAdd(() => actions.createChild(section))}
+                    >
+                      <Plus size={14} />
+                    </button>
+                  ) : null}
+                </span>
               </>
             )}
           </div>
         </div>
       </ContextMenu.Trigger>
       <ContextMenu.Portal>
-        <ContextMenu.Content className={styles.menu}>
+        <ContextMenu.Content
+          className={styles.menu}
+          onCloseAutoFocus={(event) => {
+            const run = afterMenu.current;
+            if (!run) return;
+            afterMenu.current = null;
+            event.preventDefault();
+            run();
+          }}
+        >
           <ContextMenu.Item
             className={styles.menuItem}
-            onSelect={() => actions.createSibling(section)}
+            onSelect={() => {
+              afterMenu.current = () => actions.createSibling(section);
+            }}
           >
             {t('manuscript.tree.newAfter', { kind: t(`kind.${section.kind}`).toLowerCase() })}
           </ContextMenu.Item>
@@ -119,15 +165,19 @@ export function TreeRow({ node, style, dragHandle }: NodeRendererProps<TreeItem>
             className={styles.menuItem}
             disabled={childKind === null}
             onSelect={() => {
-              node.open();
-              actions.createChild(section);
+              afterMenu.current = () => actions.createChild(section);
             }}
           >
             {t('manuscript.tree.newInside', {
               kind: childKind ? t(`kind.${childKind}`).toLowerCase() : t('manuscript.tree.child'),
             })}
           </ContextMenu.Item>
-          <ContextMenu.Item className={styles.menuItem} onSelect={() => void node.edit()}>
+          <ContextMenu.Item
+            className={styles.menuItem}
+            onSelect={() => {
+              afterMenu.current = () => void node.edit();
+            }}
+          >
             {t('common.rename')}
             {/* eslint-disable-next-line no-restricted-syntax -- keyboard key name */}
             <span className={styles.shortcut}>F2</span>
@@ -151,53 +201,5 @@ export function TreeRow({ node, style, dragHandle }: NodeRendererProps<TreeItem>
         </ContextMenu.Content>
       </ContextMenu.Portal>
     </ContextMenu.Root>
-  );
-}
-
-interface TitleEditorProps {
-  initial: string;
-  placeholder: string;
-  onSubmit: (value: string) => void;
-  onCancel: () => void;
-}
-
-function TitleEditor({ initial, placeholder, onSubmit, onCancel }: TitleEditorProps) {
-  const t = useT();
-  const input = useRef<HTMLInputElement>(null);
-  const [value, setValue] = useState(initial);
-  const finished = useRef(false);
-
-  useEffect(() => {
-    input.current?.focus();
-    input.current?.select();
-  }, []);
-
-  const finish = (commit: boolean) => {
-    if (finished.current) return;
-    finished.current = true;
-    if (commit) onSubmit(value);
-    else onCancel();
-  };
-
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    event.stopPropagation();
-    if (event.key === 'Enter') finish(true);
-    else if (event.key === 'Escape') finish(false);
-  };
-
-  return (
-    <input
-      ref={input}
-      className={styles.renameInput}
-      aria-label={t('manuscript.tree.sectionTitle')}
-      value={value}
-      maxLength={NODE_TITLE_MAX}
-      placeholder={placeholder}
-      onChange={(e) => setValue(e.target.value)}
-      onKeyDown={onKeyDown}
-      onBlur={() => finish(true)}
-      onClick={(e) => e.stopPropagation()}
-      onDoubleClick={(e) => e.stopPropagation()}
-    />
   );
 }

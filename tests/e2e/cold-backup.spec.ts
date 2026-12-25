@@ -33,7 +33,7 @@ test.describe('cold backup', () => {
     });
     await seedText(request, book.nodes.c1!.id, 'Made-up words for the backup.');
 
-    await page.goto('/settings');
+    await page.goto('/settings?category=backups');
     await page.getByRole('textbox', { name: 'Cold backup folder (absolute path)' }).fill(tmp);
     await page.getByRole('button', { name: 'Validate' }).click();
     await expect(page.getByText('This folder is ready for cold backups.')).toBeVisible();
@@ -100,7 +100,7 @@ test.describe('cold backup', () => {
     });
     const { result } = (await exported.json()) as { result: { folder: string } };
 
-    await page.goto('/settings');
+    await page.goto('/settings?category=backups');
     await page.getByRole('button', { name: 'Verify latest backups' }).click();
     const results = page.getByLabel('Verification results');
     await expect(results).toContainText('OK');

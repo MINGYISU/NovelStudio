@@ -10,6 +10,9 @@ import {
   type DisplaySettings,
 } from '../../../shared/schemas/display.ts';
 
+/** Offered when a custom background color is first turned on. */
+const FIRST_BACKGROUND_COLOR = '#f4ecd8';
+
 /** Per-book editor appearance (DISP-01, DISP-02). Stored in the book settings, never in the text. */
 export function DisplaySettingsDialog({
   bookId,
@@ -22,8 +25,13 @@ export function DisplaySettingsDialog({
 }) {
   const t = useT();
   const [draft, setDraft] = useState<DisplaySettings>(display);
-  // undefined keeps the stored image, null removes it, a File replaces it.
-  const [background, setBackground] = useState<File | null | undefined>(undefined);
+  // undefined keeps the stored image, null removes it, a File replaces it; a string is a picture
+  // that was uploaded by a save which then failed.
+  const [background, setBackground] = useState<File | string | null | undefined>(undefined);
+  // Changes to empty the file input, which cannot be cleared through its value.
+  const [fileInput, setFileInput] = useState(0);
+  // Turning the custom color off and on again brings back the color that was chosen.
+  const [color, setColor] = useState(display.backgroundColor ?? FIRST_BACKGROUND_COLOR);
   const [error, setError] = useState<string | null>(null);
   const update = useUpdateBook();
 
@@ -36,9 +44,19 @@ export function DisplaySettingsDialog({
     }
     setError(null);
     update.mutate(
-      { id: bookId, patch: { display: parsed.data }, background },
+      {
+        id: bookId,
+        patch: { display: parsed.data },
+        background,
+        onBackgroundUploaded: setBackground,
+      },
       { onSuccess: onClose },
     );
+  };
+
+  const clearBackground = (next: null | undefined) => {
+    setBackground(next);
+    setFileInput((key) => key + 1);
   };
 
   const number = (
@@ -57,7 +75,8 @@ export function DisplaySettingsDialog({
   return (
     <Dialog
       open
-      onOpenChange={(open) => !open && onClose()}
+      // Stays open while saving: a failure has to be seen (DISP-02).
+      onOpenChange={(open) => !open && !update.isPending && onClose()}
       title={t('editor.display.title')}
       description={t('editor.display.description')}
     >
@@ -107,27 +126,33 @@ export function DisplaySettingsDialog({
           />
           {t('editor.display.showImages')}
         </label>
-        <Field label={t('editor.display.backgroundColor')}>
+        {/* Not a <label>: clicking the caption would toggle the checkbox unasked. */}
+        <div className={uiStyles.field}>
+          <span>{t('editor.display.backgroundColor')}</span>
           <span className={uiStyles.inline}>
             <input
               type="checkbox"
               checked={draft.backgroundColor !== null}
               onChange={(e) =>
-                setDraft({ ...draft, backgroundColor: e.target.checked ? '#f4ecd8' : null })
+                setDraft({ ...draft, backgroundColor: e.target.checked ? color : null })
               }
               aria-label={t('editor.display.useBackgroundColor')}
             />
             <input
               type="color"
-              value={draft.backgroundColor ?? '#ffffff'}
+              value={draft.backgroundColor ?? color}
               disabled={draft.backgroundColor === null}
-              onChange={(e) => setDraft({ ...draft, backgroundColor: e.target.value })}
+              onChange={(e) => {
+                setColor(e.target.value);
+                setDraft({ ...draft, backgroundColor: e.target.value });
+              }}
               aria-label={t('editor.display.backgroundColor')}
             />
           </span>
-        </Field>
+        </div>
         <Field label={t('editor.display.backgroundImageField')}>
           <input
+            key={fileInput}
             className={uiStyles.input}
             type="file"
             accept="image/png,image/jpeg,image/webp,image/gif"
@@ -150,7 +175,7 @@ export function DisplaySettingsDialog({
                 aria-label={t('editor.display.backgroundOpacity')}
               />
             </Field>
-            <Button onClick={() => setBackground(null)}>
+            <Button onClick={() => clearBackground(null)}>
               {t('editor.display.removeBackground')}
             </Button>
           </>
@@ -160,12 +185,14 @@ export function DisplaySettingsDialog({
           <Button
             onClick={() => {
               setDraft(DEFAULT_DISPLAY);
-              setBackground(display.backgroundImageAssetId ? null : undefined);
+              clearBackground(display.backgroundImageAssetId ? null : undefined);
             }}
           >
             {t('editor.display.reset')}
           </Button>
-          <Button onClick={onClose}>{t('common.cancel')}</Button>
+          <Button onClick={onClose} disabled={update.isPending}>
+            {t('common.cancel')}
+          </Button>
           <Button type="submit" variant="primary" disabled={update.isPending}>
             {t('common.save')}
           </Button>
