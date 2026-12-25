@@ -14,6 +14,7 @@ export const en = {
   'appearance.system': 'System',
 
   'settings.font.title': 'Interface font',
+  'settings.font.sample': 'Aa 永',
   'settings.font.hint':
     'For menus, buttons, headings and sidebar labels. The manuscript keeps the font chosen in each book’s Display settings. Only fonts on this computer are used.',
   'interfaceFont.default': 'Default',
@@ -212,6 +213,7 @@ export const zh: Record<keyof typeof en, string> = {
   'appearance.system': '跟随系统',
 
   'settings.font.title': '界面字体',
+  'settings.font.sample': 'Aa 永',
   'settings.font.hint':
     '用于菜单、按钮、标题和侧边栏文字。正文仍使用每部作品“显示设置”中选择的字体。仅使用本机字体。',
   'interfaceFont.default': '默认',

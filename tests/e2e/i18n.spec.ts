@@ -3,8 +3,7 @@ import { editorOf, openBook, openSection, savedText, seedBook } from './helpers.
 
 /** Switches the language in Settings (an in-app route change, so a page marker survives). */
 async function switchToChinese(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Library menu' }).click();
-  await page.getByRole('menuitem', { name: 'Settings' }).click();
+  await page.getByRole('link', { name: 'Settings' }).click();
   await page.getByRole('radio', { name: '简体中文' }).check();
 }
 

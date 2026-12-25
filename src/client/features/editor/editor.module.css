@@ -50,16 +50,22 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.15rem;
-  padding: 0.35rem 0.75rem;
+  gap: 1px;
+  padding: 0.55rem 0.5rem;
   border-bottom: 1px solid var(--ed-border);
   background: var(--ed-surface);
+}
+
+.toolEnd {
+  display: flex;
+  gap: 1px;
+  margin-left: auto;
 }
 
 .separator {
   width: 1px;
   height: 1.3rem;
-  margin: 0 0.3rem;
+  margin: 0 0.1rem;
   background: var(--ed-border);
 }
 
@@ -67,16 +73,21 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 1.9rem;
-  height: 1.9rem;
-  padding: 0 0.35rem;
+  min-width: 1.85rem;
+  height: 2.25rem;
+  padding: 0 0.2rem;
   border: none;
   border-radius: var(--radius);
   background: transparent;
   color: var(--ed-text);
-  font-size: 0.85rem;
+  font-size: 0.92rem;
   font-weight: 600;
   cursor: pointer;
+}
+
+.tool svg {
+  width: 1.15rem;
+  height: 1.15rem;
 }
 
 .tool:hover:not(:disabled) {
@@ -116,7 +127,7 @@
   padding: 0.35rem 0.75rem;
   border-bottom: 1px solid var(--ed-border);
   background: var(--ed-surface);
-  font-size: 0.85rem;
+  font-size: 0.92rem;
 }
 
 .findInput {
@@ -141,7 +152,7 @@
   border-bottom: 1px solid var(--color-warn);
   background: var(--color-warn-bg);
   color: var(--color-warn-text);
-  font-size: 0.9rem;
+  font-size: 0.96rem;
 }
 
 .scroller {
@@ -154,7 +165,7 @@
   box-sizing: content-box;
   max-width: var(--ed-width, 720px);
   margin: 0 auto;
-  padding: 2rem 2rem 40vh;
+  padding: 3rem 2rem 40vh;
 }
 
 .title {
@@ -259,7 +270,7 @@
   border-top: 1px solid var(--ed-border);
   background: var(--ed-surface);
   color: var(--ed-muted);
-  font-size: 0.8rem;
+  font-size: 0.88rem;
 }
 
 .empty {
@@ -309,7 +320,7 @@
 .snapshotMeta {
   display: block;
   color: var(--color-text-muted);
-  font-size: 0.78rem;
+  font-size: 0.86rem;
 }
 
 .snapshotPreview {
@@ -328,7 +339,7 @@
   border: none;
   border-radius: var(--radius);
   background: transparent;
-  font-size: 0.85rem;
+  font-size: 0.92rem;
 }
 
 .statusSaved {
@@ -404,7 +415,7 @@
   border: 1px dashed var(--ed-border);
   background: var(--ed-surface);
   color: var(--ed-muted);
-  font-size: 0.85rem;
+  font-size: 0.92rem;
 }
 
 .imageCaption {
@@ -446,7 +457,7 @@
   border-radius: var(--radius);
   background: var(--ed-surface);
   font-family: var(--font-ui);
-  font-size: 0.8rem;
+  font-size: 0.88rem;
   line-height: 1.2;
 }
 
@@ -513,7 +524,7 @@
 .lightboxCaption {
   margin: 0;
   color: #fff;
-  font-size: 0.9rem;
+  font-size: 0.96rem;
 }
 
 .lightboxClose {
@@ -563,7 +574,7 @@
   padding: 0.2rem 0.5rem;
   border: 1px dashed var(--ed-border);
   color: var(--ed-muted);
-  font-size: 0.8rem;
+  font-size: 0.88rem;
   text-align: center;
 }
 
@@ -577,7 +588,7 @@
   right: 0;
   display: flex;
   gap: 0.25rem;
-  font-size: 0.8rem;
+  font-size: 0.88rem;
   opacity: 0;
   transition: opacity 0.12s;
 }
@@ -589,20 +600,20 @@
 
 .headerActions button {
   padding: 0.15rem 0.5rem;
-  font-size: 0.78rem;
+  font-size: 0.86rem;
 }
 
 /* Picker dialog (IMG-08). */
 .pickerHeading {
   margin: 1rem 0 0.4rem;
-  font-size: 0.9rem;
+  font-size: 0.96rem;
 }
 
 .pickerHelp {
   display: block;
   margin: 0.3rem 0;
   color: var(--color-text-muted);
-  font-size: 0.8rem;
+  font-size: 0.88rem;
 }
 
 .pickerCheck {
@@ -610,7 +621,7 @@
   align-items: center;
   gap: 0.4rem;
   margin: 0.4rem 0;
-  font-size: 0.85rem;
+  font-size: 0.92rem;
 }
 
 .pickerGrid {
@@ -634,7 +645,7 @@
   border-radius: var(--radius);
   background: var(--color-bg);
   color: var(--color-text-muted);
-  font-size: 0.72rem;
+  font-size: 0.82rem;
   cursor: pointer;
 }
 
@@ -655,7 +666,7 @@
 
 .detailsHeaderHeading {
   margin: 0 0 0.4rem;
-  font-size: 0.85rem;
+  font-size: 0.92rem;
 }
 
 .detailsHeaderPreview {
@@ -669,7 +680,7 @@
 .detailsHeaderNone {
   margin: 0 0 0.4rem;
   color: var(--color-text-muted);
-  font-size: 0.8rem;
+  font-size: 0.88rem;
 }
 
 .detailsHeaderButtons {

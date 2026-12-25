@@ -42,8 +42,8 @@ NovelStudio is a personal writing app for long-form fiction. It combines:
 |---|---|---|
 | LIB-01 | Must | Grid of book cards: cover image, title, author (optional), last-modified date, total word count. |
 | LIB-02 | Must | Clicking a card opens the book workspace. |
-| LIB-03 | Must | **New** button → *Create blank* (enter title) or *Import* (see §9). |
-| LIB-04 | Must | Books without a cover get a generated cover (title on a color derived from the book ID). |
+| LIB-03 | Must | **New** button → *Create blank* or *Import* (see §9). Only the title is needed for a blank book; an author and a cover can be chosen at the same time: a built-in illustration (one is already picked), a plain colour or the writer's own picture. |
+| LIB-04 | Must | A book without an uploaded picture shows the built-in cover chosen for it (eight illustrations, eight plain colours; the app draws the title, so renaming updates it). With none chosen, it gets a generated cover (title on a color derived from the book ID). |
 | LIB-05 | Must | Card menu: edit metadata (title, author, description, cover), export, move to trash. |
 | LIB-06 | Must | Trashed books are restorable from a *Trash* view; permanent deletion needs typed confirmation of the title. |
 | LIB-07 | Should | Sort by last modified (default) or title. |
@@ -69,6 +69,7 @@ Views: **Manuscript** (default), **Story Maps**, **Foreshadowing**, **Codex**.
 | WS-03 | Should | Focus mode (`Cmd+Shift+F`) hides sidebar, panels and top bar. |
 | WS-04 | Must | The app-wide Settings page lists its categories (**Language**, **Appearance**, **Backups**, **Server**) on the left and shows one at a time, usable with mouse and keyboard. Switching category keeps unsaved backup form edits. |
 | WS-05 | Should | **Backups** is split into three parts, one at a time: **Books** (pick one book from a list to see, export or verify its cold backup, with a count of books that are due; export and verify all), **Database copies** (hot backups and restore, five shown until more are asked for) and **Folder & options**. A waiting or failed restore and a failed daily backup show above all three. |
+| WS-06 | Should | The interface is comfortable to read: a larger base text size, controls at least about 2.5 rem high where they are primary, pages that use the window's width, and library cards whose title, author, date and backup lines stay level across a row. The server status sits in each page's header, not in a bar of its own. |
 | SRV-01 | Should | Settings → **Server** shows whether the server is running, its address, start time, data folder, database size and process ID. Every page says when the server is not running. |
 | SRV-02 | Should | **Stop the server** from Settings, after a confirmation. Open windows save first and requests in progress, such as an export, finish; the database is then closed. Starting it again is done with `NovelStudio.command`. |
 | SRV-03 | Should | **Stop the server when all NovelStudio windows are closed** (off by default): about 15 seconds after the last one closes, so a reload does not stop it. A server no window has connected to keeps running. |
@@ -329,7 +330,7 @@ A cold backup is a **folder of plain text and JSON files** (images as ordinary f
 | ID | Pri | Requirement |
 |---|---|---|
 | COLD-01 | Must | **Location**: the user sets a cold backup folder in Settings (absolute path; text field with *Validate*, plus a macOS *Choose…* folder picker). The server checks it exists (or can be created), is writable, and is **not inside the data directory or the source folder**. Recommended: an external drive, iCloud Drive, or Dropbox folder. The location is stored in `config.json` in the data directory, outside the database. |
-| COLD-02 | Must | **Export this book** (workspace menu, library card menu) and **Export all books** (library menu). Each export is one self-contained **folder** (COLD-12) inside a per-book subfolder of the chosen location. A one-off *Export to…* path can be given instead of the saved location. |
+| COLD-02 | Must | **Export this book** (workspace menu, library card menu) and **Export all books** (library header). Each export is one self-contained **folder** (COLD-12) inside a per-book subfolder of the chosen location. A one-off *Export to…* path can be given instead of the saved location. |
 | COLD-03 | Must | **Contents**: book metadata and settings; the full manuscript tree in reading order, each section with its rich content **and** a plain-text copy and its display title; trash; Codex; story maps; foreshadow threads and occurrences; all images as ordinary files with SHA-256 checksums. Snapshots optional (off by default). |
 | COLD-04 | Must | **Safe writing**: data read from one consistent database snapshot, written into a temporary sibling folder with every file and folder flushed, re-read and verified (every file's hash, every record, the counts), and only then published by rename. A `SHA256SUMS` list is written (verifiable with `shasum -a 256 -c SHA256SUMS`). On failure nothing partial remains under the final name and existing backups are untouched. See COLD-13. |
 | COLD-05 | Must | **Never silently redirected**: if the location is unavailable (e.g. drive unplugged), the export fails with a clear message. |

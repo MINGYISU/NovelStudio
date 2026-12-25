@@ -10,7 +10,7 @@ NovelStudio gives your novel a place to grow. Write your chapters, rearrange the
 
 Your books stay on your computer. You do not need an account or an internet connection to write.
 
-This guide uses a made-up novel, **The Lantern Road**. The screenshots show the actual app with sample content. The small “dev data” label at the bottom identifies the demonstration library; your own library may look different.
+This guide uses a made-up novel, **The Lantern Road**. The screenshots show the actual app with sample content. Some were taken with an earlier design, so sizes and placement differ a little. The small “dev data” label identifies the demonstration library.
 
 ### Find what you need
 
@@ -53,7 +53,7 @@ If you already use NovelStudio in its own app window, the same rule applies: kee
 
 ### Check or stop NovelStudio
 
-The line at the bottom of each page says whether NovelStudio’s server is running. Click it, or open **Settings** and choose **Server**, to see more.
+A small line near the top of each page says whether NovelStudio’s server is running (inside a book it is just a small server symbol, green while all is well; hover over it for the words). Click it, or open **Settings** and choose **Server**, to see more.
 
 - **Stop the server…** saves your open windows, lets an export finish, and stops NovelStudio.
 - **Stop the server when all NovelStudio windows are closed** does that for you about 15 seconds after you close the last window. It is off until you turn it on.
@@ -69,7 +69,7 @@ You can still press **Control+C** in its Terminal window. To start again, double
 3. Enter a title, such as *The Lantern Road*.
 4. Click **Create**, then click the new book’s card to open it.
 
-You can change the title later. You do not need to choose a cover or plan the whole novel first.
+A cover is already picked for you. Keep it, choose another illustration or a plain colour, or click **Upload cover…** to use your own picture. You can also add an author now. Everything can be changed later, and you do not need to plan the whole novel first.
 
 ![The New book dialog with The Lantern Road entered as the title and a Create button.](images/user-guide/01-new-book.jpg)
 
@@ -108,11 +108,11 @@ The links along the top open four different views of the same book:
 
 Click **Library** at the upper left to return to your books. Opening a book again normally takes you back to the last section you opened in that browser.
 
-The **three-dot menu** at the upper right of a book is the **Book menu**. It contains focus mode, find and replace, exports, and Settings. The Library has its own three-dot menu for Settings and exporting all books.
+The **three-dot menu** at the upper right of a book is the **Book menu**. It contains focus mode, find and replace, exports, and Settings. In the Library, **Settings** and **Export all books…** are buttons at the top of the page.
 
 ![The Book menu with Focus mode, Find and replace in book, manuscript exports, cold backup export, and Settings.](images/user-guide/12-book-menu.jpg)
 
-To change a book’s title, author, description, or cover, return to the Library and open the three-dot menu on its card. Choose **Edit metadata**, make your changes, and click **Save**. Cover pictures can be PNG, JPEG, WebP, or GIF files.
+To change a book’s title, author, description, or cover, return to the Library and open the three-dot menu on its card. Choose **Edit metadata**, make your changes, and click **Save**. For the cover, pick an illustration or a plain colour, or upload a picture. Cover pictures can be PNG, JPEG, WebP, or GIF files.
 
 ## Organize and rearrange chapters
 
@@ -220,7 +220,7 @@ Both apply at once and are remembered in this browser.
 
 ### Switch the interface language
 
-Open **Settings** from the Library’s three-dot menu or the Book menu. Choose **Language · 语言** on the left, then **English** or **简体中文**. The change applies at once, without reloading, and does not touch your text. NovelStudio remembers the choice on this computer; the first time it opens, it follows your browser’s language.
+Open **Settings** from the button at the top of the Library, or from the Book menu. Choose **Language · 语言** on the left, then **English** or **简体中文**. The change applies at once, without reloading, and does not touch your text. NovelStudio remembers the choice on this computer; the first time it opens, it follows your browser’s language.
 
 Only the interface changes. Titles, text, Codex names, and map contents stay exactly as you wrote them; in the example below, the chapter titles and text stay in English because that is how they were written. Text that NovelStudio creates for you, such as the default Codex categories of a new book, uses the language that is active at that moment and is not rewritten later. This guide stays in English for now.
 
@@ -480,7 +480,7 @@ There is no limit on how many pictures a book can have: very large files are spl
 
 ### Choose a backup folder
 
-1. Open **Settings** from the Library’s three-dot menu or the Book menu.
+1. Open **Settings** from the button at the top of the Library, or from the Book menu.
 2. Choose **Backups** on the left, then **Folder & options**. Click **Choose…** and select a folder. A folder on a separate drive protects against losing this computer; a folder that your own sync service backs up can also be useful.
 3. Click **Validate** to check the location, then **Save settings**.
 4. Leave **Keep only the newest…** unchecked if you want to keep all backup copies. Turning it on allows older copies to be deleted.
@@ -501,7 +501,7 @@ A cold backup is written to the selected folder; it is not a normal browser down
 
 **Settings → Backups → Books** shows one book at a time: choose it from the list to see when it was last backed up, then **Export this book** or **Verify this backup**. The line above the list counts the books that are due.
 
-For every book at once, use **Export all books…** there, or the same command in the Library menu. Check each book’s result: one book can succeed while another fails.
+For every book at once, use **Export all books…** there, or the same button at the top of the Library. Check each book’s result: one book can succeed while another fails.
 
 Use **Verify latest backups** there to check the most recent recorded copies again. This checks existing files; it does not create a fresh backup. A Library card saying **Never backed up** or showing an overdue reminder is a prompt to make one.
 
@@ -588,7 +588,7 @@ Refreshing the browser alone does not complete the restore. Before restarting, y
 | **Copy section text** appears in an error banner. | Click it, paste into a separate document, and save that document before closing or reloading. If copying fails, select and copy the writing manually. |
 | **Changed elsewhere — reload** appears. | Another window has saved a newer version. Copy your current text somewhere safe first. Then reload and compare with the saved version before continuing. Use one writing window per book to avoid competing edits. |
 | The browser asks whether you want to leave. | Stay on the page while work is unsaved. Wait for saving to finish, or preserve the text elsewhere before leaving. |
-| The bottom of the page says the server is not running. | Keep the page open and double-click **NovelStudio.command**. The page reconnects by itself. |
+| The top of the page says the server is not running. | Keep the page open and double-click **NovelStudio.command**. The page reconnects by itself. |
 | The page will not load. | Start NovelStudio with its launcher and leave the Terminal window open. If it reports an error, keep the message for the person helping you. |
 | The launcher says a port is used by a NovelStudio development server. | That is not your real library. Stop the development server, or ask whoever set up NovelStudio to help; the launcher does not open it for you. |
 | A chapter seems missing. | Expand any collapsed groups in the manuscript list, then check that book’s **Trash**. |

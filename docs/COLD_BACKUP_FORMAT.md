@@ -88,13 +88,13 @@ Keys not yet supported by the exporting app's milestone are still present with e
   "author": "",
   "description": "",
   "coverAssetId": "a1b2c3d4-0000-4000-8000-000000000001",
-  "settings": { "structure": { }, "display": { }, "foreshadow": { } },
+  "settings": { "structure": { }, "display": { }, "foreshadow": { }, "cover": { "style": "lighthouse" } },
   "createdAt": "2026-10-01T12:00:00.000Z",
   "updatedAt": "2026-10-20T18:40:00.000Z"
 }
 ```
 
-`settings` is the book's full settings object as stored by the app (numbering formats, display preferences, dormant threshold).
+`settings` is the book's full settings object as stored by the app (numbering formats, display preferences, dormant threshold, and the optional built-in cover, `cover.style`, a name only; its artwork is part of the app).
 
 `settings.display.backgroundImageAssetId` (optional, `null` when there is no background picture) is the `id` of one entry in `assets`. Like `coverAssetId` it is an ID reference: restore rewrites it when it regenerates IDs, and removes it with a warning if the image is not in the file. The other display fields (`theme` may be `light`, `dark` or `sepia`, `paragraphSpacing`, `backgroundColor`, `backgroundImageOpacity`) are plain values.
 

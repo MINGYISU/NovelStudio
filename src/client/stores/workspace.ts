@@ -5,7 +5,7 @@ const ANCHORS_KEY = 'novelstudio.showAnchors';
 const NOTES_KEY = 'novelstudio.showNotes';
 export const SIDEBAR_MIN = 200;
 export const SIDEBAR_MAX = 560;
-const SIDEBAR_DEFAULT = 300;
+const SIDEBAR_DEFAULT = 280;
 
 export function clampSidebarWidth(width: number): number {
   return Math.min(SIDEBAR_MAX, Math.max(SIDEBAR_MIN, Math.round(width)));

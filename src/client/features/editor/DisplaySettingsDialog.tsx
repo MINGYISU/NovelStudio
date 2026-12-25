@@ -79,45 +79,50 @@ export function DisplaySettingsDialog({
       onOpenChange={(open) => !open && !update.isPending && onClose()}
       title={t('editor.display.title')}
       description={t('editor.display.description')}
+      wide
     >
       <form onSubmit={submit}>
-        <Field label={t('editor.display.font')}>
-          <select
-            className={uiStyles.input}
-            value={draft.fontFamily}
-            onChange={(e) =>
-              setDraft({ ...draft, fontFamily: e.target.value as DisplaySettings['fontFamily'] })
-            }
-          >
-            {DISPLAY_FONTS.map((font) => (
-              <option key={font} value={font}>
-                {t(`font.${font}`)}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label={t('editor.display.fontSize')}>{number('fontSize', 1)}</Field>
-        <Field label={t('editor.display.lineHeight')}>{number('lineHeight', 0.1)}</Field>
-        <Field label={t('editor.display.firstLineIndent')}>{number('firstLineIndent', 0.5)}</Field>
-        <Field label={t('editor.display.editorWidth')}>{number('editorWidth', 20)}</Field>
-        <Field label={t('editor.display.theme')}>
-          <select
-            className={uiStyles.input}
-            value={draft.theme}
-            onChange={(e) =>
-              setDraft({ ...draft, theme: e.target.value as DisplaySettings['theme'] })
-            }
-          >
-            {DISPLAY_THEMES.map((theme) => (
-              <option key={theme} value={theme}>
-                {t(`theme.${theme}`)}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <Field label={t('editor.display.paragraphSpacing')}>
-          {number('paragraphSpacing', 0.1)}
-        </Field>
+        <div className={uiStyles.columns}>
+          <Field label={t('editor.display.font')}>
+            <select
+              className={uiStyles.input}
+              value={draft.fontFamily}
+              onChange={(e) =>
+                setDraft({ ...draft, fontFamily: e.target.value as DisplaySettings['fontFamily'] })
+              }
+            >
+              {DISPLAY_FONTS.map((font) => (
+                <option key={font} value={font}>
+                  {t(`font.${font}`)}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label={t('editor.display.fontSize')}>{number('fontSize', 1)}</Field>
+          <Field label={t('editor.display.lineHeight')}>{number('lineHeight', 0.1)}</Field>
+          <Field label={t('editor.display.firstLineIndent')}>
+            {number('firstLineIndent', 0.5)}
+          </Field>
+          <Field label={t('editor.display.editorWidth')}>{number('editorWidth', 20)}</Field>
+          <Field label={t('editor.display.theme')}>
+            <select
+              className={uiStyles.input}
+              value={draft.theme}
+              onChange={(e) =>
+                setDraft({ ...draft, theme: e.target.value as DisplaySettings['theme'] })
+              }
+            >
+              {DISPLAY_THEMES.map((theme) => (
+                <option key={theme} value={theme}>
+                  {t(`theme.${theme}`)}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label={t('editor.display.paragraphSpacing')}>
+            {number('paragraphSpacing', 0.1)}
+          </Field>
+        </div>
         <label className={uiStyles.inline}>
           <input
             type="checkbox"

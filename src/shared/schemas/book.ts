@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { coverStyleSchema } from './cover.ts';
 import { displaySettingsSchema } from './display.ts';
 import { localeSchema } from './locale.ts';
 import { foreshadowSettingsSchema } from './foreshadow.ts';
@@ -19,6 +20,8 @@ export const bookSchema = z.object({
   description: z.string(),
   coverAssetId: z.string().nullable(),
   coverUrl: z.string().nullable(),
+  /** The built-in cover in use when no picture is uploaded; `null` is the automatic one. */
+  coverStyle: coverStyleSchema.nullable(),
   wordCount: z.number().int().nonnegative(),
   structure: structureSettingsSchema,
   display: displaySettingsSchema,
@@ -35,6 +38,7 @@ export const createBookBodySchema = z.object({
   title,
   author: author.optional(),
   description: description.optional(),
+  coverStyle: coverStyleSchema.optional(),
   /** Language of the default Codex categories and the numbering preset (I18N-06); default `en`. */
   locale: localeSchema.optional(),
 });
@@ -47,6 +51,7 @@ export const patchBookBodySchema = z
     author: author.optional(),
     description: description.optional(),
     coverAssetId: z.uuid().nullable().optional(),
+    coverStyle: coverStyleSchema.nullable().optional(),
     structure: structureSettingsSchema.optional(),
     display: displaySettingsSchema.optional(),
     foreshadow: foreshadowSettingsSchema.optional(),

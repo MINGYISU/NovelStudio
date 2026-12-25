@@ -16,6 +16,7 @@ import { Link, NavLink, useNavigate, useParams } from 'react-router';
 import { exportUrl, useBook } from '../../api/books.ts';
 import { threadsKey } from '../../api/foreshadows.ts';
 import { treeKey, useTree } from '../../api/nodes.ts';
+import { HealthIndicator } from '../../components/HealthIndicator.tsx';
 import { Button } from '../../components/ui.tsx';
 import { CodexView } from '../../features/codex/CodexView.tsx';
 import { ForeshadowView } from '../../features/foreshadow/ForeshadowView.tsx';
@@ -136,6 +137,7 @@ export function WorkspacePage({ view }: { view: 'manuscript' | 'codex' | 'maps' 
         <Link className={libraryStyles.sort} to="/">
           <ArrowLeft size={16} /> {t('workspace.topbar.library')}
         </Link>
+        <HealthIndicator />
         <p className={`${libraryStyles.empty} ${libraryStyles.error}`} role="alert">
           {t('workspace.bookOpenFailed')}
         </p>
@@ -148,6 +150,7 @@ export function WorkspacePage({ view }: { view: 'manuscript' | 'codex' | 'maps' 
         <Link className={libraryStyles.sort} to="/">
           <ArrowLeft size={16} /> {t('workspace.topbar.library')}
         </Link>
+        <HealthIndicator />
         <h1 className={libraryStyles.heading}>{book.data.title}</h1>
         <p className={libraryStyles.empty}>{t('workspace.bookTrashed')}</p>
       </main>
@@ -158,6 +161,7 @@ export function WorkspacePage({ view }: { view: 'manuscript' | 'codex' | 'maps' 
     <div className={styles.workspace} data-focus={focused ? 'on' : 'off'}>
       {focused ? (
         <div className={styles.focusBar}>
+          <HealthIndicator compact />
           <SaveStatus />
           <Button onClick={() => setFocusMode(false)} aria-label={t('workspace.focus.exit')}>
             <Minimize2 size={16} /> {t('workspace.focus.exit')}
@@ -191,6 +195,7 @@ export function WorkspacePage({ view }: { view: 'manuscript' | 'codex' | 'maps' 
               </NavLink>
             ))}
           </nav>
+          <HealthIndicator compact />
           <SaveStatus />
           <Button onClick={() => setEditingStructure(true)}>
             <Settings2 size={16} /> {t('workspace.topbar.structure')}
@@ -278,7 +283,7 @@ export function WorkspacePage({ view }: { view: 'manuscript' | 'codex' | 'maps' 
         <div
           className={styles.body}
           style={{
-            gridTemplateColumns: focused ? '1fr' : `${sidebarWidth}px 6px 1fr 18rem`,
+            gridTemplateColumns: focused ? '1fr' : `${sidebarWidth}px 6px minmax(0, 1fr) 17.5rem`,
           }}
         >
           {focused ? null : nodes ? (

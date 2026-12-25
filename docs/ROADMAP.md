@@ -798,6 +798,11 @@ Work in group order. Several commits (`M11: …`) are fine; the milestone is acc
 
 - Add a **Server** category with the server's status and details, a **Stop the server** action, and an option, off by default, to stop it when the last window is closed. Every page says when the server is not running.
 
+### Interface redesign and built-in covers (added during M14)
+
+- Make the interface more comfortable (WS-06): larger text and controls, wider pages, settings shown as cards, library cards that line up, and the server status in page headers in place of the bottom bar.
+- Offer built-in covers, illustrations and plain colours, when a book is created and when it is edited (LIB-03..05). Keep the choice in the book's settings, so no migration or backup format change is needed, and cover it with cold backup round-trip tests (COLD-09).
+
 ### Interface font
 
 - Add **Interface font** under **Appearance**. Apply the choice immediately to app text such as headings, menus, buttons, dialogs, and sidebar labels. The manuscript body still uses its per-book editor font (DISP-01).
@@ -829,6 +834,7 @@ Work in group order. Several commits (`M11: …`) are fine; the milestone is acc
 - [ ] Category navigation works with the mouse and keyboard, shows one panel at a time, and preserves an unsaved backup form when switching away and back. Check that export, verification, and hot restore are still reachable in **Backups**.
 - [ ] **Backups**: picking a book shows its cold backup, export and verify work for one and for all, a long list of database copies shows five until more are asked for, and unsaved folder options survive switching parts.
 - [ ] **Server**: status is shown; **Stop** saves text typed just before it and ends the process; with the option on, closing the last window stops the server while a reload or a remaining window does not; every page says when the server is gone.
+- [ ] **Look**: the library, Settings and a book's four views are comfortable at your usual window size, in light and dark and in both languages. A new book gets the cover you picked (illustration, colour or your own picture), it can be changed later, and it is still there after a cold backup restore.
 - [ ] Switching the interface font updates app text immediately, survives a reload, and can be reset. Verify both interface languages and confirm that the manuscript body keeps its per-book font.
 - [ ] **Light** and **Dark** apply immediately and survive a reload. **System** updates when the operating system changes appearance while the app is open. Verify the library, Settings, and workspace, including that an existing book keeps its editor theme and background.
 - [ ] Extend the display settings regression tests to cover the reported background failures. Verify color and image together, opacity, replacing and removing an image, reload, focus mode, and recovery from a failed save. Verify cold backup restore preserves the settings and resolves the background image in the restored book.

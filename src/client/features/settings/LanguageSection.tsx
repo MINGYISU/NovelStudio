@@ -11,16 +11,21 @@ export function LanguageSection() {
   return (
     <section className={styles.section} aria-labelledby="language-heading">
       <h2 id="language-heading">{t('language.title')}</h2>
-      <div className={styles.choice} role="radiogroup" aria-labelledby="language-heading">
+      <div className={styles.tiles} role="radiogroup" aria-labelledby="language-heading">
         {LOCALES.map((option) => (
-          <label key={option} className={styles.option}>
-            <input
-              type="radio"
-              name="interface-language"
-              checked={locale === option}
-              onChange={() => setLocale(option)}
-            />
-            {t(`language.${option}`)}
+          <label key={option} className={styles.tile}>
+            <span className={styles.sample} aria-hidden="true">
+              {option === 'en' ? 'Aa' : '文'}
+            </span>
+            <span className={styles.option}>
+              <input
+                type="radio"
+                name="interface-language"
+                checked={locale === option}
+                onChange={() => setLocale(option)}
+              />
+              {t(`language.${option}`)}
+            </span>
           </label>
         ))}
       </div>

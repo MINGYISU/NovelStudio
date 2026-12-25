@@ -18,7 +18,7 @@ import {
 
 const FIXTURES = path.join(import.meta.dirname, '..', 'fixtures');
 /** The bottom quarter of a 30 px tree row means "after this row" (react-arborist drop zones). */
-const BOTTOM_EDGE = { x: 60, y: 27 };
+const BOTTOM_EDGE = { x: 60, y: 33 };
 
 async function paste(page: Page, html: string): Promise<void> {
   await editorOf(page).evaluate((el, value) => {

@@ -1,3 +1,4 @@
+import { Server, ServerOff } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { useT } from '../i18n/index.ts';
@@ -10,8 +11,11 @@ type HealthState = { kind: 'checking' } | { kind: 'ok'; health: Health } | { kin
 
 const POLL_MS = 10_000;
 
-/** Says on every page whether the server is there, and leads to its settings (SRV-01). */
-export function HealthIndicator() {
+/**
+ * Says on every page whether the server is there, and leads to its settings (SRV-01). `compact`
+ * is a single symbol, spelled out only when the server is not running.
+ */
+export function HealthIndicator({ compact = false }: { compact?: boolean }) {
   const t = useT();
   const connection = useServerStore((s) => s.state);
   const [state, setState] = useState<HealthState>({ kind: 'checking' });
@@ -47,6 +51,19 @@ export function HealthIndicator() {
             ),
           })
         : t('app.health.checking');
+
+  if (compact) {
+    const Icon = kind === 'down' ? ServerOff : Server;
+    return (
+      <div className={`${styles.health} ${kind === 'down' ? styles.stopped : ''}`} role="status">
+        <Link className={styles.symbol} to="/settings?category=server" title={label}>
+          <Icon size={20} className={styles[`icon_${kind}`]} aria-hidden="true" />
+          {/* A stopped server is said in words, not only by a symbol. */}
+          <span className={kind === 'down' ? undefined : 'sr-only'}>{label}</span>
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className={`${styles.health} ${kind === 'down' ? styles.stopped : ''}`} role="status">

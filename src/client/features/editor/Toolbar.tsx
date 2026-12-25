@@ -324,10 +324,12 @@ export function Toolbar({
         active={showNotes}
         onClick={onToggleNotes}
       />
-      <span className={styles.spacer} />
-      <Tool label={t('editor.toolbar.find')} icon={Search} onClick={onFind} />
-      <Tool label={t('editor.toolbar.snapshots')} icon={History} onClick={onSnapshots} />
-      <Tool label={t('editor.toolbar.displaySettings')} icon={Type} onClick={onDisplay} />
+      {/* One group, so that on a narrow window the three move down together. */}
+      <div className={styles.toolEnd}>
+        <Tool label={t('editor.toolbar.find')} icon={Search} onClick={onFind} />
+        <Tool label={t('editor.toolbar.snapshots')} icon={History} onClick={onSnapshots} />
+        <Tool label={t('editor.toolbar.displaySettings')} icon={Type} onClick={onDisplay} />
+      </div>
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { ArrowLeft } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useBooks, useRestoreBook } from '../../api/books.ts';
+import { HealthIndicator } from '../../components/HealthIndicator.tsx';
 import { Button } from '../../components/ui.tsx';
 import type { Book } from '../../../shared/schemas/book.ts';
 import { apiErrorMessage, formatDate, useT } from '../../i18n/index.ts';
@@ -45,6 +46,7 @@ export function TrashPage() {
     <main className={styles.page}>
       <header className={styles.header}>
         <h1 className={styles.heading}>{t('library.trashPage.title')}</h1>
+        <HealthIndicator />
         <Link className={styles.sort} to="/">
           <ArrowLeft size={16} /> {t('library.trashPage.back')}
         </Link>
