@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { useT } from '../i18n/index.ts';
 import { fetchHealth } from '../api/health.ts';
+import { useServerStore } from '../stores/server-connection.ts';
 import type { Health } from '../../shared/schemas/health.ts';
 import styles from './HealthIndicator.module.css';
 
@@ -8,8 +10,10 @@ type HealthState = { kind: 'checking' } | { kind: 'ok'; health: Health } | { kin
 
 const POLL_MS = 10_000;
 
+/** Says on every page whether the server is there, and leads to its settings (SRV-01). */
 export function HealthIndicator() {
   const t = useT();
+  const connection = useServerStore((s) => s.state);
   const [state, setState] = useState<HealthState>({ kind: 'checking' });
 
   useEffect(() => {
@@ -27,25 +31,27 @@ export function HealthIndicator() {
       controller.abort();
       clearInterval(timer);
     };
-  }, []);
+    // Asked again as soon as the connection changes, so a restart shows without waiting.
+  }, [connection]);
 
-  const dotClass =
-    state.kind === 'ok' ? styles.ok : state.kind === 'down' ? styles.down : undefined;
+  // The open connection notices a stop at once; the poll covers a window without one.
+  const kind = connection === 'stopped' || connection === 'stopping' ? 'down' : state.kind;
+  const dotClass = kind === 'ok' ? styles.ok : kind === 'down' ? styles.down : undefined;
   const label =
-    state.kind === 'checking'
-      ? t('app.health.checking')
-      : state.kind === 'down'
-        ? t('app.health.down')
-        : t('app.health.ok', {
+    kind === 'down'
+      ? t('app.health.down')
+      : state.kind === 'ok'
+        ? t('app.health.ok', {
             data: t(
               state.health.mode === 'production' ? 'app.health.realData' : 'app.health.devData',
             ),
-          });
+          })
+        : t('app.health.checking');
 
   return (
-    <div className={styles.health} role="status">
+    <div className={`${styles.health} ${kind === 'down' ? styles.stopped : ''}`} role="status">
       <span className={`${styles.dot} ${dotClass ?? ''}`} aria-hidden="true" />
-      <span>{label}</span>
+      <Link to="/settings?category=server">{label}</Link>
     </div>
   );
 }

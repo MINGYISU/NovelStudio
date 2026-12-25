@@ -90,7 +90,7 @@ Data safety beats speed and features here. Four layers stand between you and a l
 |---|---|---|
 | **1. Autosave** | Saves about a second after you stop typing, and at once when you switch sections or leave the page | Closing the tab, crashes |
 | **2. Snapshots** | Earlier versions of every section (newest 50 kept), taken while you edit and before any replace or restore | "I deleted a paragraph yesterday" |
-| **3. Hot backups** | A full database copy on every start and hourly after changes (newest 20 kept). Restore from **Settings → Automatic database backups**; it applies on the next start and the replaced database is kept | A bad migration, corrupted rows |
+| **3. Hot backups** | A full database copy on every start and hourly after changes (newest 20 kept). Restore from **Settings → Backups → Database copies**; it applies on the next start and the replaced database is kept | A bad migration, corrupted rows |
 | **4. Cold backup** | One human-readable folder per book and export (JSON, plain text, ordinary image files, SHA-256 checksums), written to a folder you choose | A lost database or data folder, or the app itself breaking |
 
 Set the cold backup folder in **Settings**, then export from a book card's menu, the workspace menu, or **Export all books**. Restore from the Library with **New → Import cold backup**. Details are in [docs/COLD_BACKUP_FORMAT.md](docs/COLD_BACKUP_FORMAT.md).

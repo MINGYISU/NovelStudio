@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import Fastify, { type FastifyInstance } from 'fastify';
 import fastifyStatic from '@fastify/static';
-import type { DataPaths } from './config.ts';
+import { readConfig, type DataPaths } from './config.ts';
 import type { Db } from './db/connection.ts';
 import { ApiError } from './errors.ts';
 import { getSchemaVersion } from './db/migrate.ts';
@@ -19,6 +19,7 @@ import { registerForeshadowRoutes } from './routes/foreshadows.ts';
 import { registerMapRoutes } from './routes/maps.ts';
 import { registerNodeRoutes } from './routes/nodes.ts';
 import { registerNoteRoutes } from './routes/notes.ts';
+import { registerServerRoutes, SERVER_EVENTS_URL } from './routes/server.ts';
 import { registerSecurity } from './security.ts';
 import { CodexService } from './services/codex.ts';
 import { ForeshadowService } from './services/foreshadows.ts';
@@ -30,6 +31,7 @@ import { chooseFolderWithOsascript, type FolderPicker } from './services/folder-
 import { LibraryService } from './services/library.ts';
 import { ManuscriptService } from './services/manuscript.ts';
 import { SearchReplaceService } from './services/search-replace.ts';
+import { ServerLifecycle } from './services/server-lifecycle.ts';
 import { SnapshotService } from './services/snapshots.ts';
 
 export const JSON_BODY_LIMIT = 25 * 1024 * 1024;
@@ -47,6 +49,11 @@ export interface AppOptions {
   logger?: boolean;
   /** Called after every successful write request, so the hourly hot backup knows something changed. */
   onWrite?: () => void;
+  /** Ends the process (SRV-02). Without it the interface cannot stop the server. */
+  stopServer?: () => void;
+  /** Test overrides for how long stopping waits. */
+  idleStopMs?: number;
+  drainMs?: number;
   /** Replaces the macOS folder picker (tests). */
   pickFolder?: FolderPicker;
   /** Test overrides for the cold backup location policy. */
@@ -97,6 +104,31 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   }));
 
   if (options.db && options.paths) {
+    const paths = options.paths;
+    const lifecycle = new ServerLifecycle({
+      stop: options.stopServer ?? (() => {}),
+      stopWhenClosed: () =>
+        options.stopServer !== undefined && readConfig(paths.dataDir).server.stopWhenClosed,
+      idleMs: options.idleStopMs,
+      drainMs: options.drainMs,
+    });
+    // Requests still being handled hold back a stop; the event stream is not one of them.
+    app.addHook('preHandler', async (request) => {
+      if (request.routeOptions.url !== SERVER_EVENTS_URL) lifecycle.begin(request);
+    });
+    app.addHook('onSend', async (request) => {
+      lifecycle.finish(request);
+    });
+    app.addHook('preClose', async () => lifecycle.dispose());
+    registerServerRoutes(app, {
+      db: options.db,
+      paths,
+      lifecycle,
+      mode: options.production ? 'production' : 'development',
+      port: options.port,
+      canStop: options.stopServer !== undefined,
+    });
+
     const library = new LibraryService(options.db, options.paths);
     registerBookRoutes(app, options.db, library);
     registerAssetRoutes(app, options.db, options.paths, library);

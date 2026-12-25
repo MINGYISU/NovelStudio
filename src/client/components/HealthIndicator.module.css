@@ -20,3 +20,17 @@
 .down {
   background: var(--color-error);
 }
+
+.health a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.health a:hover {
+  text-decoration: underline;
+}
+
+.stopped {
+  color: var(--color-error);
+  font-weight: 600;
+}

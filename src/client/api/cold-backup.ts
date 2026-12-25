@@ -71,11 +71,12 @@ export function useExportAll() {
   });
 }
 
+/** Verifies the newest backup of one book, or of every book. */
 export function useVerifyBackups() {
   return useMutation({
-    mutationFn: async () =>
+    mutationFn: async (bookId?: string) =>
       verifyResponseSchema.parse(
-        await apiRequest('/api/cold-backup/verify', { method: 'POST', json: {} }),
+        await apiRequest('/api/cold-backup/verify', { method: 'POST', json: { bookId } }),
       ).results,
   });
 }

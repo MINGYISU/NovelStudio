@@ -71,5 +71,9 @@ fi
   done
 ) &
 
-echo "Starting NovelStudio on ${URL} (Ctrl+C to stop)"
-exec npm start
+echo "Starting NovelStudio on ${URL} (Ctrl+C, or Settings → Server, to stop)"
+npm start
+status=$?
+echo
+echo "The NovelStudio server has stopped. You can close this window."
+exit "$status"

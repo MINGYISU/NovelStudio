@@ -5,6 +5,8 @@ import { BrowserRouter } from 'react-router';
 import { App } from './App.tsx';
 import './stores/appearance.ts';
 import './stores/locale.ts';
+import { flushForExport } from './features/settings/export-guard.tsx';
+import { startServerConnection } from './stores/server-connection.ts';
 import './styles/tokens.css';
 
 const root = document.getElementById('root');
@@ -13,6 +15,9 @@ if (!root) throw new Error('Missing #root element');
 const queryClient = new QueryClient({
   defaultOptions: { queries: { refetchOnWindowFocus: false, staleTime: 5_000 } },
 });
+
+// Before the server stops, every window sends what it has not saved yet (SRV-02).
+startServerConnection(() => void flushForExport(true));
 
 createRoot(root).render(
   <StrictMode>

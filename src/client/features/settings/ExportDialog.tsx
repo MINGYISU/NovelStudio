@@ -123,7 +123,9 @@ export function ExportDialog({ scope, onClose }: { scope: ExportScope; onClose: 
         {noLocation ? (
           <p className={styles.hint}>
             {t('settings.export.noFolderBefore')}{' '}
-            <Link to="/settings?category=backups">{t('settings.export.settingsLink')}</Link>{' '}
+            <Link to="/settings?category=backups&view=options">
+              {t('settings.export.settingsLink')}
+            </Link>{' '}
             {t('settings.export.noFolderAfter')}
           </p>
         ) : null}

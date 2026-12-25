@@ -2,32 +2,17 @@ import { useState } from 'react';
 import { useCancelHotRestore, useHotBackups, useRestoreHotBackup } from '../../api/hot-backups.ts';
 import { Button, Dialog, FormError, uiStyles } from '../../components/ui.tsx';
 import { apiErrorMessage, formatDateTime, useT } from '../../i18n/index.ts';
+import { formatBytes } from './format.ts';
+import { useListLimit } from './ListLimit.tsx';
 import styles from './settings.module.css';
 
-function formatBytes(bytes: number): string {
-  return bytes < 1024 * 1024
-    ? `${Math.max(1, Math.round(bytes / 1024))} KB`
-    : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-}
-
-/** HOT-02: the automatic database copies, and restoring one (applied at the next start). */
-export function HotBackupsSection() {
+/** A restore that is waiting, or that failed (HOT-02); shown whichever backup view is open. */
+export function HotBackupNotices() {
   const t = useT();
-  const backups = useHotBackups();
-  const restore = useRestoreHotBackup();
+  const data = useHotBackups().data;
   const cancel = useCancelHotRestore();
-  const [choice, setChoice] = useState<string | null>(null);
-  const data = backups.data;
-
   return (
-    <section className={styles.section} aria-labelledby="hot-heading">
-      <h2 id="hot-heading">{t('settings.hot.title')}</h2>
-      <p className={styles.hint}>{t('settings.hot.intro')}</p>
-      {backups.error ? (
-        <p className={styles.warning} role="alert">
-          {apiErrorMessage(backups.error)}
-        </p>
-      ) : null}
+    <>
       {data?.pending ? (
         <div className={styles.banner} role="status">
           <p>
@@ -50,15 +35,40 @@ export function HotBackupsSection() {
         </div>
       ) : null}
       <FormError message={cancel.error ? apiErrorMessage(cancel.error) : null} />
+    </>
+  );
+}
+
+/** HOT-02: the automatic database copies, and restoring one (applied at the next start). */
+export function HotBackupsSection() {
+  const t = useT();
+  const backups = useHotBackups();
+  const restore = useRestoreHotBackup();
+  const [choice, setChoice] = useState<string | null>(null);
+  const data = backups.data;
+  const list = useListLimit(data?.backups ?? []);
+
+  return (
+    <section className={styles.section} aria-labelledby="hot-heading">
+      <h2 id="hot-heading">{t('settings.hot.title')}</h2>
+      <p className={styles.hint}>{t('settings.hot.intro')}</p>
+      {backups.error ? (
+        <p className={styles.warning} role="alert">
+          {apiErrorMessage(backups.error)}
+        </p>
+      ) : null}
       {data && data.backups.length === 0 ? (
         <p className={styles.hint}>{t('settings.hot.none')}</p>
       ) : null}
       <ul className={styles.backupList} aria-label={t('settings.hot.listAria')}>
-        {data?.backups.map((b) => (
+        {list.shown.map((b) => (
           <li key={b.name}>
-            <span>{b.name}</span>
-            <span>{formatDateTime(b.createdAt)}</span>
-            <span className={styles.hint}>{formatBytes(b.bytes)}</span>
+            <div>
+              {formatDateTime(b.createdAt)}
+              <div className={styles.copyName}>
+                <span className={styles.path}>{b.name}</span> · {formatBytes(b.bytes)}
+              </div>
+            </div>
             <Button
               onClick={() => setChoice(b.name)}
               aria-label={t('settings.hot.restoreAria', { name: b.name })}
@@ -68,6 +78,7 @@ export function HotBackupsSection() {
           </li>
         ))}
       </ul>
+      {list.footer}
       {choice ? (
         <Dialog
           open

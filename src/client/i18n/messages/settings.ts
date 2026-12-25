@@ -41,7 +41,7 @@ export const en = {
   'settings.cold.saved': 'Saved.',
   'settings.cold.save': 'Save settings',
 
-  'settings.backups.title': 'Backups',
+  'settings.backups.title': 'Cold backups by book',
   'settings.backups.exportAll': 'Export all books…',
   'settings.backups.verify': 'Verify latest backups',
   'settings.backups.resultsAria': 'Verification results',
@@ -50,6 +50,55 @@ export const en = {
   'settings.backups.problem': 'Problem',
   'settings.backups.book': 'Book',
   'settings.backups.lastCold': 'Last cold backup',
+
+  'settings.nav.server': 'Server',
+
+  'settings.list.showing': 'Showing {shown} of {total}',
+  'settings.list.show': 'Show',
+  'settings.list.all': 'All',
+
+  'settings.backups.viewsAria': 'Backup sections',
+  'settings.backups.view.books': 'Books',
+  'settings.backups.view.copies': 'Database copies',
+  'settings.backups.view.options': 'Folder & options',
+  'settings.backups.noFolder': 'No backup folder is set yet, so books cannot be backed up.',
+  'settings.backups.setFolder': 'Set a backup folder',
+  'settings.backups.due': 'Books: {total} · due for a cold backup: {due}',
+  'settings.backups.optionDue': '{title} (backup due)',
+  'settings.backups.folder': 'Backup',
+  'settings.backups.exportOne': 'Export this book',
+  'settings.backups.verifyOne': 'Verify this backup',
+  'settings.backups.summary': 'Checked: {total} · with problems: {problems}',
+
+  'server.title': 'Server',
+  'server.intro':
+    'NovelStudio runs a small server on this computer that reads and writes your books. These windows only work while it runs.',
+  'server.statusAria': 'Server status',
+  'server.state.connecting': 'Checking…',
+  'server.state.running': 'Running',
+  'server.state.stopping': 'Stopping…',
+  'server.state.stopped': 'Not running',
+  'server.startAgain':
+    'To start it again, double-click NovelStudio.command. This page reconnects by itself.',
+  'server.address': 'Address',
+  'server.since': 'Running since',
+  'server.data': 'Data',
+  'server.realData': 'Your real books',
+  'server.devData': 'Development data',
+  'server.dataDir': 'Data folder',
+  'server.databaseSize': 'Database size',
+  'server.process': 'Process ID',
+  'server.stopWhenClosed': 'Stop the server when all NovelStudio windows are closed',
+  'server.stopWhenClosedHint':
+    'It waits about 15 seconds first, so reloading a page does not stop it. If this is off, the server keeps running until you stop it.',
+  'server.stop': 'Stop the server…',
+  'server.stopTitle': 'Stop the server?',
+  'server.stopBody':
+    'Open windows save first and running exports finish. Then NovelStudio stops working until you start it again with NovelStudio.command.',
+  'server.stopConfirm': 'Stop server',
+  'server.unsavedBody':
+    'Some text in this window is not saved. It stays on screen only while the window is open.',
+  'server.stopAnyway': 'Stop anyway',
 
   'settings.sectionCount.one': '{count} section',
   'settings.sectionCount.other': '{count} sections',
@@ -131,7 +180,7 @@ export const en = {
     'NovelStudio copies its database when it starts and hourly while you write, and keeps the newest 20. Restoring one replaces all books with the state at that time and takes effect the next time the server starts. Your current database is copied first and kept, so a restore can itself be undone.',
   'settings.hot.pendingLead': 'Restore of {name} is waiting for a restart.',
   'settings.hot.pendingBody':
-    'Stop the server (Ctrl+C) and start NovelStudio again to finish. Anything you write before then will not be in the restored database.',
+    'Stop the server (Settings → Server) and start NovelStudio again to finish. Anything you write before then will not be in the restored database.',
   'settings.hot.cancelRestore': 'Cancel restore',
   'settings.hot.failed':
     'The last restore ({name}) could not be applied and nothing was changed: {error}',
@@ -189,7 +238,7 @@ export const zh: Record<keyof typeof en, string> = {
   'settings.cold.saved': '已保存。',
   'settings.cold.save': '保存设置',
 
-  'settings.backups.title': '备份',
+  'settings.backups.title': '各作品的冷备份',
   'settings.backups.exportAll': '导出全部作品…',
   'settings.backups.verify': '验证最新备份',
   'settings.backups.resultsAria': '验证结果',
@@ -198,6 +247,53 @@ export const zh: Record<keyof typeof en, string> = {
   'settings.backups.problem': '有问题',
   'settings.backups.book': '作品',
   'settings.backups.lastCold': '上次冷备份',
+
+  'settings.nav.server': '服务器',
+
+  'settings.list.showing': '显示 {shown} / {total}',
+  'settings.list.show': '显示数量',
+  'settings.list.all': '全部',
+
+  'settings.backups.viewsAria': '备份分区',
+  'settings.backups.view.books': '作品',
+  'settings.backups.view.copies': '数据库副本',
+  'settings.backups.view.options': '文件夹与选项',
+  'settings.backups.noFolder': '尚未设置备份文件夹，因此无法备份作品。',
+  'settings.backups.setFolder': '设置备份文件夹',
+  'settings.backups.due': '作品：{total} · 需要冷备份：{due}',
+  'settings.backups.optionDue': '{title}（需要备份）',
+  'settings.backups.folder': '备份',
+  'settings.backups.exportOne': '导出这部作品',
+  'settings.backups.verifyOne': '校验这份备份',
+  'settings.backups.summary': '已检查：{total} · 有问题：{problems}',
+
+  'server.title': '服务器',
+  'server.intro':
+    'NovelStudio 在本机运行一个小型服务器，负责读写你的作品。只有服务器在运行时，这些窗口才能使用。',
+  'server.statusAria': '服务器状态',
+  'server.state.connecting': '正在检查…',
+  'server.state.running': '运行中',
+  'server.state.stopping': '正在停止…',
+  'server.state.stopped': '未运行',
+  'server.startAgain': '要重新启动，请双击 NovelStudio.command。本页面会自动重新连接。',
+  'server.address': '地址',
+  'server.since': '启动时间',
+  'server.data': '数据',
+  'server.realData': '你的正式作品',
+  'server.devData': '开发数据',
+  'server.dataDir': '数据文件夹',
+  'server.databaseSize': '数据库大小',
+  'server.process': '进程 ID',
+  'server.stopWhenClosed': '关闭所有 NovelStudio 窗口后停止服务器',
+  'server.stopWhenClosedHint':
+    '会先等待约 15 秒，因此刷新页面不会让它停止。关闭此选项时，服务器会一直运行，直到你停止它。',
+  'server.stop': '停止服务器…',
+  'server.stopTitle': '停止服务器？',
+  'server.stopBody':
+    '已打开的窗口会先保存，正在进行的导出会先完成。之后需要用 NovelStudio.command 重新启动才能使用 NovelStudio。',
+  'server.stopConfirm': '停止服务器',
+  'server.unsavedBody': '这个窗口中有文字尚未保存，只有在窗口保持打开时它才会留在屏幕上。',
+  'server.stopAnyway': '仍然停止',
 
   'settings.sectionCount.one': '{count} 个章节',
   'settings.sectionCount.other': '{count} 个章节',
@@ -278,7 +374,7 @@ export const zh: Record<keyof typeof en, string> = {
     'NovelStudio 会在启动时以及写作期间每小时复制一次数据库，并保留最新的 20 份。恢复其中一份会将所有作品还原到当时的状态，并在服务器下次启动时生效。当前的数据库会先被复制并保留，因此恢复本身也可以撤销。',
   'settings.hot.pendingLead': '恢复 {name} 正在等待重启。',
   'settings.hot.pendingBody':
-    '请停止服务器（Ctrl+C），再重新启动 NovelStudio 以完成恢复。在此之前写入的内容不会出现在恢复后的数据库中。',
+    '请停止服务器（设置 → 服务器），再重新启动 NovelStudio 以完成恢复。在此之前写入的内容不会出现在恢复后的数据库中。',
   'settings.hot.cancelRestore': '取消恢复',
   'settings.hot.failed': '上次恢复（{name}）未能应用，没有任何改动：{error}',
   'settings.hot.dismiss': '知道了',

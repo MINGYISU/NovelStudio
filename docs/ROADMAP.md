@@ -783,12 +783,20 @@ Work in group order. Several commits (`M11: …`) are fine; the milestone is acc
 
 **Status:** implemented on `claude/m14-settings-polish` and awaiting review; not accepted.
 
-**Requirements:** WS-04, TREE-05/06/11..13, DISP-01..05, I18N-01/02.
+**Requirements:** WS-04, WS-05, SRV-01..03, TREE-05/06/11..13, DISP-01..05, I18N-01/02.
 
 ### Settings categories
 
 - Put a vertical category list on the left of the app-wide **Settings** page and show only the selected category in the main panel. Use **Language**, **Appearance**, and **Backups**. Keep the bilingual **Language · 语言** label and make the active category clear.
 - Group cold backup settings, export and verification actions, and hot backup and restore controls under **Backups**. Switching categories keeps unsaved backup form edits available when the writer returns. Keep the existing explicit Save action and restore confirmations.
+
+### Backups layout (added during M14)
+
+- Split **Backups** into **Books**, **Database copies** and **Folder & options**, one at a time. Pick a book from a drop-down instead of listing them all, and show five entries of a long list until more are asked for.
+
+### Server controls (added during M14)
+
+- Add a **Server** category with the server's status and details, a **Stop the server** action, and an option, off by default, to stop it when the last window is closed. Every page says when the server is not running.
 
 ### Interface font
 
@@ -819,6 +827,8 @@ Work in group order. Several commits (`M11: …`) are fine; the milestone is acc
 ### Done when
 
 - [ ] Category navigation works with the mouse and keyboard, shows one panel at a time, and preserves an unsaved backup form when switching away and back. Check that export, verification, and hot restore are still reachable in **Backups**.
+- [ ] **Backups**: picking a book shows its cold backup, export and verify work for one and for all, a long list of database copies shows five until more are asked for, and unsaved folder options survive switching parts.
+- [ ] **Server**: status is shown; **Stop** saves text typed just before it and ends the process; with the option on, closing the last window stops the server while a reload or a remaining window does not; every page says when the server is gone.
 - [ ] Switching the interface font updates app text immediately, survives a reload, and can be reset. Verify both interface languages and confirm that the manuscript body keeps its per-book font.
 - [ ] **Light** and **Dark** apply immediately and survive a reload. **System** updates when the operating system changes appearance while the app is open. Verify the library, Settings, and workspace, including that an existing book keeps its editor theme and background.
 - [ ] Extend the display settings regression tests to cover the reported background failures. Verify color and image together, opacity, replacing and removing an image, reload, focus mode, and recovery from a failed save. Verify cold backup restore preserves the settings and resolves the background image in the restored book.

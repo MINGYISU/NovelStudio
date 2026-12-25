@@ -27,6 +27,12 @@ export const coldBackupConfigSchema = z.object({
 export const appConfigSchema = z.object({
   configVersion: z.literal(1).default(1),
   coldBackup: coldBackupConfigSchema.default(() => coldBackupConfigSchema.parse({})),
+  server: z
+    .object({
+      /** SRV-03: stop the server once every NovelStudio window is closed. */
+      stopWhenClosed: z.boolean().default(false),
+    })
+    .default({ stopWhenClosed: false }),
   ui: z
     .object({
       lastOpenedBookId: z.string().nullable().default(null),

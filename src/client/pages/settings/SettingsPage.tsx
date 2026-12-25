@@ -1,18 +1,12 @@
 import { ArrowLeft } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router';
-import { useColdBackupSettings } from '../../api/cold-backup.ts';
-import { apiErrorMessage, useT } from '../../i18n/index.ts';
+import { useT } from '../../i18n/index.ts';
 import { AppearanceSection } from '../../features/settings/AppearanceSection.tsx';
-import { ColdBackupSection } from '../../features/settings/ColdBackupSection.tsx';
-import { HotBackupsSection } from '../../features/settings/HotBackupsSection.tsx';
+import { BackupsSection, parseBackupView } from '../../features/settings/BackupsSection.tsx';
 import { LanguageSection } from '../../features/settings/LanguageSection.tsx';
-import {
-  panelId,
-  parseCategory,
-  SettingsNav,
-  tabId,
-  type SettingsCategory,
-} from '../../features/settings/SettingsNav.tsx';
+import { ServerSection } from '../../features/settings/ServerSection.tsx';
+import { parseCategory, SettingsNav } from '../../features/settings/SettingsNav.tsx';
+import { panelProps } from '../../features/settings/TabList.tsx';
 import libraryStyles from '../library/library.module.css';
 import styles from '../../features/settings/settings.module.css';
 
@@ -24,14 +18,20 @@ export function SettingsPage() {
   const t = useT();
   const [params, setParams] = useSearchParams();
   const category = parseCategory(params.get('category'));
-  const settings = useColdBackupSettings();
+  const view = parseBackupView(params.get('view'));
 
-  const panel = (name: SettingsCategory) => ({
-    role: 'tabpanel',
-    id: panelId(name),
-    'aria-labelledby': tabId(name),
-    hidden: category !== name,
-  });
+  // The other choice is kept: returning to Backups shows the part that was open.
+  const choose = (key: 'category' | 'view', value: string) =>
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.set(key, value);
+        return next;
+      },
+      { replace: true },
+    );
+
+  const panel = (name: string) => panelProps('settings', name, category);
 
   return (
     <main className={styles.page}>
@@ -42,10 +42,7 @@ export function SettingsPage() {
         <h1 className={libraryStyles.heading}>{t('settings.page.title')}</h1>
       </header>
       <div className={styles.layout}>
-        <SettingsNav
-          selected={category}
-          onSelect={(next) => setParams({ category: next }, { replace: true })}
-        />
+        <SettingsNav selected={category} onSelect={(next) => choose('category', next)} />
         <div className={styles.panels}>
           <div {...panel('language')}>
             <LanguageSection />
@@ -54,16 +51,10 @@ export function SettingsPage() {
             <AppearanceSection />
           </div>
           <div {...panel('backups')}>
-            {settings.isPending ? (
-              <p className={libraryStyles.empty}>{t('common.loading')}</p>
-            ) : null}
-            {settings.error ? (
-              <p className={`${libraryStyles.empty} ${libraryStyles.error}`} role="alert">
-                {apiErrorMessage(settings.error)}
-              </p>
-            ) : null}
-            {settings.data ? <ColdBackupSection data={settings.data} /> : null}
-            <HotBackupsSection />
+            <BackupsSection view={view} onView={(next) => choose('view', next)} />
+          </div>
+          <div {...panel('server')}>
+            <ServerSection active={category === 'server'} />
           </div>
         </div>
       </div>

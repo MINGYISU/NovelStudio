@@ -23,6 +23,9 @@ async function main(): Promise<void> {
   });
   console.log(`Data directory: ${store.paths.dataDir}`);
 
+  // Work started after listening that a stop from the interface must not cut off.
+  let background: Promise<unknown> = Promise.resolve();
+
   const clientDir = fileURLToPath(new URL('../client', import.meta.url));
   const app = await buildApp({
     port,
@@ -33,15 +36,17 @@ async function main(): Promise<void> {
     extraOriginPorts: production ? [] : [parsePort(process.env.DEV_CLIENT_PORT, 5173)],
     logger: true,
     onWrite: () => store.hotBackup.markDirty(),
+    // Asked for from the interface: the automatic cold backup finishes writing first.
+    stopServer: () => void background.finally(() => shutdown('Stop from the app')),
   });
 
   store.hotBackup.start();
 
   let closing = false;
-  const shutdown = async (signal: string): Promise<void> => {
+  const shutdown = async (reason: string): Promise<void> => {
     if (closing) return;
     closing = true;
-    app.log.info(`${signal} received, shutting down`);
+    app.log.info(`${reason}: shutting down`);
     try {
       await app.close();
     } finally {
@@ -60,10 +65,9 @@ async function main(): Promise<void> {
   }
 
   try {
-    const outcome = await new ColdBackupService({
-      db: store.db,
-      paths: store.paths,
-    }).runAutoDaily();
+    const autoDaily = new ColdBackupService({ db: store.db, paths: store.paths }).runAutoDaily();
+    background = autoDaily.catch(() => {});
+    const outcome = await autoDaily;
     if (outcome) app.log.info(`Automatic cold backup: ${outcome.message}`);
   } catch (err) {
     app.log.error(err, 'Automatic cold backup failed');

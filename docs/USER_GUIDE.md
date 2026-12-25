@@ -47,9 +47,18 @@ If the launcher reports that setup is incomplete, ask whoever installed NovelStu
 
 *The Library is your starting point. Click a book’s cover or title to open it.*
 
-To finish a writing session, wait for **Saved**, then close the writing window. To stop NovelStudio completely, go to its Terminal window and press **Control+C**. Next time, double-click **NovelStudio.command** again.
+To finish a writing session, wait for **Saved**, then close the writing window. Closing the window does not by itself stop NovelStudio: see [Check or stop NovelStudio](#check-or-stop-novelstudio).
 
 If you already use NovelStudio in its own app window, the same rule applies: keep the launcher’s Terminal window running while you write.
+
+### Check or stop NovelStudio
+
+The line at the bottom of each page says whether NovelStudio’s server is running. Click it, or open **Settings** and choose **Server**, to see more.
+
+- **Stop the server…** saves your open windows, lets an export finish, and stops NovelStudio.
+- **Stop the server when all NovelStudio windows are closed** does that for you about 15 seconds after you close the last window. It is off until you turn it on.
+
+You can still press **Control+C** in its Terminal window. To start again, double-click **NovelStudio.command**. If a page says the server is not running, keep that page open until you have started it again, so that anything not yet saved can be saved.
 
 ## Write your first chapter
 
@@ -472,7 +481,7 @@ There is no limit on how many pictures a book can have: very large files are spl
 ### Choose a backup folder
 
 1. Open **Settings** from the Library’s three-dot menu or the Book menu.
-2. Choose **Backups** on the left. Under **Cold backup**, click **Choose…** and select a folder. A folder on a separate drive protects against losing this computer; a folder that your own sync service backs up can also be useful.
+2. Choose **Backups** on the left, then **Folder & options**. Click **Choose…** and select a folder. A folder on a separate drive protects against losing this computer; a folder that your own sync service backs up can also be useful.
 3. Click **Validate** to check the location, then **Save settings**.
 4. Leave **Keep only the newest…** unchecked if you want to keep all backup copies. Turning it on allows older copies to be deleted.
 5. Check **Include section snapshots** if you want earlier chapter versions included too. This makes larger files.
@@ -490,13 +499,15 @@ The folder cannot be inside NovelStudio’s own app or data folders. If **Choose
 
 A cold backup is written to the selected folder; it is not a normal browser download. Each export is one folder named with the date and time, for example `2026-10-20_184909Z__My-Novel.novelstudio`. Keep the whole folder together: its `SHA256SUMS` file lets NovelStudio, or the command `cat SHA256SUMS* | shasum -a 256 -c` run inside the folder, check that no file has changed or gone missing (a large backup has more than one `SHA256SUMS` file, hence the `*`). Do not save anything else into a backup folder: an extra file makes it fail that check. While a backup is being written it is in a hidden folder whose name starts with a dot; that folder only gets its final name once it has been checked, and an earlier backup is never overwritten.
 
-For every book at once, use **Settings → Backups → Export all books…**, or the same command in the Library menu. Check each book’s result: one book can succeed while another fails.
+**Settings → Backups → Books** shows one book at a time: choose it from the list to see when it was last backed up, then **Export this book** or **Verify this backup**. The line above the list counts the books that are due.
 
-Use **Verify latest backups** in Settings to check the most recent recorded copies again. This checks existing files; it does not create a fresh backup. A Library card saying **Never backed up** or showing an overdue reminder is a prompt to make one.
+For every book at once, use **Export all books…** there, or the same command in the Library menu. Check each book’s result: one book can succeed while another fails.
+
+Use **Verify latest backups** there to check the most recent recorded copies again. This checks existing files; it does not create a fresh backup. A Library card saying **Never backed up** or showing an overdue reminder is a prompt to make one.
 
 ### Optional daily backup
 
-Settings offers **Back up automatically once a day, at the first start, the books that changed**. Check it and click **Save settings** if you want this help.
+**Settings → Backups → Folder & options** offers **Back up automatically once a day, at the first start, the books that changed**. Check it and click **Save settings** if you want this help.
 
 It runs when NovelStudio starts, with the backup drive or folder available. It does not continuously back up your writing during the day. Make a manual backup after a substantial writing session or before a major rewrite.
 
@@ -557,14 +568,14 @@ If the checksum does not match (a file in the folder was changed), choose **Canc
 
 ### Roll back the whole library
 
-**Settings → Backups → Automatic database backups** lists earlier copies of the library. This recovery affects **all books**, not just the book you were viewing. It also does not replace missing image files. Prefer a chapter snapshot or a single-book cold backup when that is enough.
+**Settings → Backups → Database copies** lists earlier copies of the library, five at first; use **Show** under the list for more. This recovery affects **all books**, not just the book you were viewing. It also does not replace missing image files. Prefer a chapter snapshot or a single-book cold backup when that is enough.
 
 Before proceeding, make cold backups of any current books you need to keep.
 
-1. In **Automatic database backups**, choose **Restore…** beside the required date.
+1. In **Database copies**, choose **Restore…** beside the required date.
 2. Read the confirmation and click **Restore at next start** only if you want the whole library returned to that time.
 3. Stop writing. Changes made while a restore is waiting will not appear in the restored library.
-4. In NovelStudio’s Terminal window, press **Control+C**, then double-click **NovelStudio.command** again.
+4. Choose **Server** in Settings, then **Stop the server…** (or press **Control+C** in its Terminal window). Double-click **NovelStudio.command** again.
 5. Reopen the Library and check your books.
 
 Refreshing the browser alone does not complete the restore. Before restarting, you can use **Cancel restore** in Settings to withdraw it. The app keeps a copy of the library it replaces; ask for help if you need to recover from that saved copy.
@@ -577,6 +588,7 @@ Refreshing the browser alone does not complete the restore. Before restarting, y
 | **Copy section text** appears in an error banner. | Click it, paste into a separate document, and save that document before closing or reloading. If copying fails, select and copy the writing manually. |
 | **Changed elsewhere — reload** appears. | Another window has saved a newer version. Copy your current text somewhere safe first. Then reload and compare with the saved version before continuing. Use one writing window per book to avoid competing edits. |
 | The browser asks whether you want to leave. | Stay on the page while work is unsaved. Wait for saving to finish, or preserve the text elsewhere before leaving. |
+| The bottom of the page says the server is not running. | Keep the page open and double-click **NovelStudio.command**. The page reconnects by itself. |
 | The page will not load. | Start NovelStudio with its launcher and leave the Terminal window open. If it reports an error, keep the message for the person helping you. |
 | The launcher says a port is used by a NovelStudio development server. | That is not your real library. Stop the development server, or ask whoever set up NovelStudio to help; the launcher does not open it for you. |
 | A chapter seems missing. | Expand any collapsed groups in the manuscript list, then check that book’s **Trash**. |

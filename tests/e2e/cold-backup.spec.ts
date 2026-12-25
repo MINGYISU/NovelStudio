@@ -33,7 +33,7 @@ test.describe('cold backup', () => {
     });
     await seedText(request, book.nodes.c1!.id, 'Made-up words for the backup.');
 
-    await page.goto('/settings?category=backups');
+    await page.goto('/settings?category=backups&view=options');
     await page.getByRole('textbox', { name: 'Cold backup folder (absolute path)' }).fill(tmp);
     await page.getByRole('button', { name: 'Validate' }).click();
     await expect(page.getByText('This folder is ready for cold backups.')).toBeVisible();
@@ -101,7 +101,10 @@ test.describe('cold backup', () => {
     const { result } = (await exported.json()) as { result: { folder: string } };
 
     await page.goto('/settings?category=backups');
-    await page.getByRole('button', { name: 'Verify latest backups' }).click();
+    // Pick this book, then check only its backup.
+    await page.getByLabel('Book', { exact: true }).selectOption(book.id);
+    await expect(page.getByText(result.folder)).toBeVisible();
+    await page.getByRole('button', { name: 'Verify this backup' }).click();
     const results = page.getByLabel('Verification results');
     await expect(results).toContainText('OK');
     await expect(results).toContainText(result.folder);
@@ -111,7 +114,7 @@ test.describe('cold backup', () => {
       .find((n) => !n.endsWith('.json'))!;
     const text = path.join(result.folder, 'manuscript', section, 'text.txt');
     fs.writeFileSync(text, fs.readFileSync(text, 'utf8').replace('Words', 'Wards'));
-    await page.getByRole('button', { name: 'Verify latest backups' }).click();
+    await page.getByRole('button', { name: 'Verify this backup' }).click();
     await expect(results).toContainText('Problem');
     await expect(results).toContainText('does not match its checksum');
   });

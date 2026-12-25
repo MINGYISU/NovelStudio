@@ -56,7 +56,7 @@ Every feature follows the same vertical slice. Maps are a typical example:
 
 The client and the server run the same pure functions from `src/shared/` (tree rules, numbering, word count, content normalization). The client uses them for instant feedback; the server re-runs them and is authoritative.
 
-`buildApp()` in [app.ts](../src/server/app.ts) builds the Fastify instance from injected dependencies (database, paths, test substitutes), so API tests use `app.inject()` without opening a port. [index.ts](../src/server/index.ts) owns process concerns: listen, timers, signals.
+`buildApp()` in [app.ts](../src/server/app.ts) builds the Fastify instance from injected dependencies (database, paths, test substitutes), so API tests use `app.inject()` without opening a port. [index.ts](../src/server/index.ts) owns process concerns: listen, timers, signals. [server-lifecycle.ts](../src/server/services/server-lifecycle.ts) decides when a stop asked for from the interface may happen (SRV-02/03); `index.ts` carries it out.
 
 ### Environments
 

@@ -20,14 +20,25 @@ test.describe('settings categories (WS-04)', () => {
 
     await tab('Backups').click();
     await expect(page.getByRole('radio', { name: 'English' })).toBeHidden();
-    await folder.fill('/made-up/not/saved');
+    // Its three parts, one at a time.
+    await expect(tab('Books')).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByRole('button', { name: 'Export all books…' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Verify latest backups' })).toBeVisible();
+    await expect(folder).toBeHidden();
+    await tab('Database copies').click();
     await expect(page.getByRole('heading', { name: 'Automatic database backups' })).toBeVisible();
     // Each server start makes a copy, so there is at least one to restore.
     await expect(page.getByRole('button', { name: /^Restore / }).first()).toBeVisible();
+    await tab('Folder & options').click();
+    await folder.fill('/made-up/not/saved');
+    await tab('Books').click();
+    await tab('Books').press('ArrowLeft');
+    await expect(tab('Folder & options')).toBeFocused();
+    await expect(folder).toHaveValue('/made-up/not/saved');
 
     await tab('Backups').focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(tab('Server')).toBeFocused();
     await page.keyboard.press('ArrowDown');
     await expect(language).toBeFocused();
     await expect(language).toHaveAttribute('aria-selected', 'true');
@@ -35,7 +46,10 @@ test.describe('settings categories (WS-04)', () => {
     await expect(tab('Appearance')).toBeFocused();
     await expect(page.getByRole('radio', { name: 'Kaiti' })).toBeVisible();
     await page.keyboard.press('End');
+    await expect(tab('Server')).toBeFocused();
+    await page.keyboard.press('ArrowUp');
     await expect(tab('Backups')).toBeFocused();
+    // The part that was open, and what was typed there, are still there.
     await expect(folder).toHaveValue('/made-up/not/saved');
     await page.keyboard.press('Home');
     await expect(language).toBeFocused();
@@ -58,7 +72,10 @@ test.describe('settings categories (WS-04)', () => {
     await page.getByRole('button', { name: 'Menu for E2E export link' }).click();
     await page.getByRole('menuitem', { name: 'Export cold backup…' }).click();
     await page.getByRole('dialog').getByRole('link', { name: 'Settings' }).click();
-    await expect(page).toHaveURL(/\/settings\?category=backups$/);
+    await expect(page).toHaveURL(/\/settings\?category=backups&view=options$/);
+    await expect(
+      page.getByRole('textbox', { name: 'Cold backup folder (absolute path)' }),
+    ).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Backups' })).toHaveAttribute(
       'aria-selected',
       'true',

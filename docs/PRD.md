@@ -67,7 +67,11 @@ Views: **Manuscript** (default), **Story Maps**, **Foreshadowing**, **Codex**.
 | WS-01 | Must | The URL reflects the open book, view and item, so reload returns to the same place. |
 | WS-02 | Must | The last opened section per book is remembered, also after a restart and when the book is opened from the library. |
 | WS-03 | Should | Focus mode (`Cmd+Shift+F`) hides sidebar, panels and top bar. |
-| WS-04 | Must | The app-wide Settings page lists its categories (**Language**, **Appearance**, **Backups**) on the left and shows one at a time, usable with mouse and keyboard. **Backups** holds cold backup settings, export, verification and hot backup restore. Switching category keeps unsaved backup form edits. |
+| WS-04 | Must | The app-wide Settings page lists its categories (**Language**, **Appearance**, **Backups**, **Server**) on the left and shows one at a time, usable with mouse and keyboard. Switching category keeps unsaved backup form edits. |
+| WS-05 | Should | **Backups** is split into three parts, one at a time: **Books** (pick one book from a list to see, export or verify its cold backup, with a count of books that are due; export and verify all), **Database copies** (hot backups and restore, five shown until more are asked for) and **Folder & options**. A waiting or failed restore and a failed daily backup show above all three. |
+| SRV-01 | Should | Settings → **Server** shows whether the server is running, its address, start time, data folder, database size and process ID. Every page says when the server is not running. |
+| SRV-02 | Should | **Stop the server** from Settings, after a confirmation. Open windows save first and requests in progress, such as an export, finish; the database is then closed. Starting it again is done with `NovelStudio.command`. |
+| SRV-03 | Should | **Stop the server when all NovelStudio windows are closed** (off by default): about 15 seconds after the last one closes, so a reload does not stop it. A server no window has connected to keeps running. |
 
 ---
 
@@ -420,7 +424,8 @@ Accounts, cloud sync, collaboration, mobile apps, AI writing features (including
 | Text import size | 25 MB; larger files are refused with a warning, never truncated | A silently cut manuscript is worse than a refusal. |
 | Background picture (DISP-02) | An image asset of the book, referenced from the display settings | Reuses the asset pipeline (type sniffing, cold backup, restore remap); no new table. |
 | Installable app | PWA manifest only, no service worker | Chrome/Edge can install from the manifest; a service worker would add a cache that could serve stale code. |
-| Launcher | `NovelStudio.command` keeps the server in its Terminal window; Ctrl+C stops it | Simple and visible; a background service and stop command are for the later deployment stage. |
+| Launcher | `NovelStudio.command` keeps the server in its Terminal window; Ctrl+C or Settings → Server stops it | Simple and visible. A stop control was added in M14 at the user's request; a background service is for the later deployment stage. |
+| Stop-when-closed option (M14) | Stored in `config.json`, not in the cold backup | It describes how this computer runs the server, not any book. |
 | Interface language (M10) | English and Simplified Chinese, with typed dictionaries in the client and the browser's `Intl`. No i18n library. The choice is UI state in `localStorage` (like fold state), not book data | Two languages do not justify a dependency. The compiler catches missing keys. The language is a preference of this computer, not part of a book, so it is not in the cold backup. |
 | Text the app creates (M10) | Created in the interface language of that moment and never rewritten later. Field keys are language-neutral | Switching language must never touch the user's data. Codex logic (e.g. "characters in this section") keys on field keys, not on names. |
 | App appearance and interface font (M14) | UI state in `localStorage`, like the language: not book data, so not in the cold backup. Appearance defaults to Light | A preference of this computer. Light by default, so nothing changes until the writer asks. |
