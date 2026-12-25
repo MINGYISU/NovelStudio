@@ -30,6 +30,8 @@ test.describe('acceptance scenarios', () => {
         .getByRole('dialog', { name: 'New book' })
         .getByRole('button', { name: 'Create' })
         .click();
+      // The dialog closes once the server has the book; leaving sooner would cancel the request.
+      await expect(page.getByRole('dialog', { name: 'New book' })).toBeHidden();
       // Creating a book opens it (or returns to the library); either way go back to the grid.
       await page.goto('/');
       await expect(page.getByRole('heading', { name: title })).toBeVisible();

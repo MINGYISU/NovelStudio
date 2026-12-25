@@ -305,6 +305,8 @@ test.describe('images in the text (M11)', () => {
       'Second paragraph',
       { image: asset },
     ]);
+    const logged: string[] = [];
+    page.on('console', (message) => message.type() === 'log' && logged.push(message.text()));
     const editor = await openSection(page, book.id, book.nodes.c1!.id);
     const picture = editor.locator('figure img');
     await expect(picture).toBeVisible();
@@ -350,6 +352,8 @@ test.describe('images in the text (M11)', () => {
     const text = blocks.filter((b) => b.startsWith('p:')).map((b) => b.slice(2));
     expect(text).toHaveLength(3);
     expect(text.join('')).toBe('First paragraphSecond paragraph');
+    // Dragging and dropping writes nothing to the browser console.
+    expect(logged).toEqual([]);
   });
 
   test('removing an image can be undone, and a snapshot brings it back', async ({
