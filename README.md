@@ -42,6 +42,7 @@ It exists for one reason: **reordering a long manuscript should be effortless an
 | **Foreshadowing** | Track setups, hints and payoffs per thread, see them in a chapter-by-chapter matrix, get warnings when a reorder breaks the order, and anchor clues to the exact words. |
 | **Codex** | Character cards and worldbuilding entries with custom fields and one search across everything. |
 | **Import / export** | Import `.txt` or `.md` (UTF-8 or GB18030) with a preview first; export Markdown or plain text. |
+| **Command line** | Read, search and carefully change your books from Terminal or a script, with previews first and nothing overwritten while you are typing. It can also show a passage in a window you allow it to. |
 | **Six languages** | Switch the whole interface between English, Français, 日本語, 한국어, 简体中文 and 繁體中文 at any time. Your books are never changed by it. |
 
 <table>
@@ -131,6 +132,7 @@ npm run dev        # UI on http://127.0.0.1:5173, API on :4318, data in ./.data-
 | Command | Purpose |
 |---|---|
 | `npm run dev` | Server (watch) and Vite dev server, using `./.data-dev` |
+| `npm run -s cli -- --help` | Command line for a running server ([user guide](docs/USER_GUIDE.md#use-novelstudio-from-the-command-line)) |
 | `npm run build` | Type-check, then build the client and server into `dist/` |
 | `npm test` | Unit and API tests (Vitest), each in a fresh temp data directory |
 | `npm run test:e2e` | End-to-end tests (Playwright); run `npx playwright install chromium` once |

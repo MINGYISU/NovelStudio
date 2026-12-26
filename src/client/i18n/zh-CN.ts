@@ -1,4 +1,5 @@
 import type { MessageKey } from './en.ts';
+import { zh as automation } from './messages/automation.ts';
 import { zh as codex } from './messages/codex.ts';
 import { zh as common } from './messages/common.ts';
 import { zh as editor } from './messages/editor.ts';
@@ -12,6 +13,7 @@ import { zh as workspace } from './messages/workspace.ts';
 
 /** A missing or extra key is a compile error. */
 export const zhCN: Record<MessageKey, string> = {
+  ...automation,
   ...common,
   ...library,
   ...settings,

@@ -3,6 +3,8 @@ import type { NodeApi } from 'react-arborist';
 import { NODE_TITLE_MAX } from '../../../shared/schemas/node.ts';
 import { useT } from '../../i18n/index.ts';
 import type { TreeItem } from './build-items.ts';
+import { useGuarded } from '../automation/guard-store.ts';
+import { titleHold, useUnsavedHold } from '../automation/unsaved-registry.ts';
 import { initialTitle, titleKeyAction, useTitleDrafts } from './title-edit.ts';
 import styles from './manuscript.module.css';
 
@@ -18,12 +20,19 @@ export function TitleEditor({ node, placeholder, onRename }: TitleEditorProps) {
   const t = useT();
   const { id, title } = node.data.node;
   const input = useRef<HTMLInputElement>(null);
-  const [base] = useState(title);
+  const [base, setBase] = useState(title);
   const [value, setValue] = useState(() =>
     initialTitle(useTitleDrafts.getState().drafts, id, title),
   );
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
+  // A field nothing was typed in follows a rename made elsewhere.
+  if (title !== base && value.trim() === base) {
+    setBase(title);
+    setValue(title);
+  }
+  useUnsavedHold(titleHold(id), value.trim() !== base);
+  const held = useGuarded('titles', id);
   const busy = useRef(false);
   const finished = useRef(false);
   const mounted = useRef(true);
@@ -88,7 +97,7 @@ export function TitleEditor({ node, placeholder, onRename }: TitleEditorProps) {
       aria-label={t('manuscript.tree.sectionTitle')}
       aria-invalid={failed !== null && !saving}
       value={value}
-      readOnly={saving}
+      readOnly={saving || held}
       maxLength={NODE_TITLE_MAX}
       placeholder={placeholder}
       onChange={(e) => setValue(e.target.value)}

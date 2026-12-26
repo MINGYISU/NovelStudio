@@ -390,7 +390,7 @@ I18N-01..10 describe the M10 baseline. M15 extends the same interface guarantees
 
 **Deferred until actual users request it.** Per-book writing languages, language-specific counting, punctuation, manuscript typography, numbering systems and import recognition have no scheduled milestone. M15 leaves ED-06, NUM-04 and import splitting unchanged.
 
-### 12.2 Local command-line control (M16, planned)
+### 12.2 Local command-line control (M16)
 
 A writer or external tool can use the same local commands. NovelStudio runs no AI model and sends no manuscript data to an external service. A tool given command output can read that content.
 
@@ -465,3 +465,11 @@ Accounts, cloud sync, collaboration, mobile apps, AI writing features (including
 | Image optimization (M11) | In the browser before upload (long edge ≤ 2,400 px, WebP), on by default, with **Keep original** | AI images are often 2–5 MB PNGs. Optimizing keeps books and cold backups small without a new dependency. |
 | Cold backup size (M11) | Stays one JSON file (format v1). Exports over the ceiling (~300 MB of images per book) fail cleanly with `COLD_BACKUP_TOO_LARGE` | Node strings are limited to ~512 MB, and the backup is built and verified as one string. Revised after M11: the single file is the limitation, so a folder format (format v2: images as files, a checksum manifest, files over a size limit split into parts) is planned in the roadmap. |
 | Header images (M11) | A nullable `nodes.header_asset_id` (any section kind), shown above the title. Not part of `content` | The title is not part of the text, so the image belongs to the section, not its content. One rule for every kind. |
+| Command-line passage edits (M16A) | Reword only: text within one run of equal formatting in one paragraph. No new paragraphs; never removes all the text under a passage note or foreshadowing anchor | A plain-text range cannot express formatting, and anything wider risks silently losing it. New prose is written in the app. |
+| Command-line target (M16A) | The writing server (port 4317) by default; `--dev` or `--port` for others | The command is for the writer's own books. Previews, preconditions and `--apply` guard against mistakes. |
+| Command line and open windows (M16A) | A write is refused while any window has unsaved work on what would change, or does not answer | Unsaved text exists only in the window. A refused command can be repeated; lost words cannot. |
+| Undo for command-line changes (M16A) | Prose keeps a section snapshot; Codex edits return the old values; no new stored data | Entries have no history, and adding one would change the database and cold backup format. |
+| Window control opt-in (M16B) | Per window, off by default, never stored; a reload turns it off | A command should move only a window the writer has just offered. |
+| Window target (M16B) | Inferred only when exactly one window can be controlled and every window answered | Guessing could take over the window the writer is working in. |
+| When a window refuses to move (M16B) | Unsaved or failed text, any draft, an open dialog or menu, a changed field in focus, or input composition; pending text is saved first | Moving away unmounts what is on screen, and typed text must not be lost for a convenience. |
+| Highlight (M16B) | A decoration only, removed after 10 seconds or at the next edit | Showing a passage must never change the manuscript, its notes or its revision. |

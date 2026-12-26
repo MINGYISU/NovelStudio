@@ -37,6 +37,8 @@ export function FindBar({ editor, onClose }: { editor: Editor; onClose: () => vo
       <input
         ref={input}
         className={styles.findInput}
+        // A search query is nothing that moving the window elsewhere could lose.
+        data-safe-to-leave=""
         value={query}
         placeholder={t('editor.find.placeholder')}
         aria-label={t('editor.find.placeholder')}

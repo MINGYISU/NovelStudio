@@ -103,6 +103,10 @@ export const patchEntryBodySchema = z
     summary: summary.optional(),
     fields: entryFieldsSchema.optional(),
     imageAssetId: z.uuid().nullable().optional(),
+    /** `updatedAt` of the version being edited, so a change made from outside is not overwritten. */
+    baseUpdatedAt: z.string().optional(),
   })
-  .refine((body) => Object.keys(body).length > 0, { message: 'Nothing to update.' });
+  .refine((body) => Object.keys(body).some((key) => key !== 'baseUpdatedAt'), {
+    message: 'Nothing to update.',
+  });
 export type PatchEntryBody = z.infer<typeof patchEntryBodySchema>;

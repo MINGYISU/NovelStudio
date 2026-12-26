@@ -160,7 +160,12 @@ describe('health and static serving', () => {
       url: '/api/health',
       headers: { host: `localhost:${PORT}` },
     });
-    expect(res.json()).toEqual({ status: 'ok', mode: 'development', schemaVersion: null });
+    expect(res.json()).toEqual({
+      status: 'ok',
+      app: 'novelstudio',
+      mode: 'development',
+      schemaVersion: null,
+    });
   });
 
   it('sends security headers', async () => {

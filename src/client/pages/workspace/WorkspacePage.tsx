@@ -158,7 +158,12 @@ export function WorkspacePage({ view }: { view: 'manuscript' | 'codex' | 'maps' 
   }
 
   return (
-    <div className={styles.workspace} data-focus={focused ? 'on' : 'off'}>
+    <div
+      className={styles.workspace}
+      data-focus={focused ? 'on' : 'off'}
+      data-book={book.data.id}
+      data-view={view}
+    >
       {focused ? (
         <div className={styles.focusBar}>
           <HealthIndicator compact />

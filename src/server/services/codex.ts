@@ -46,6 +46,9 @@ function reordered(ids: readonly string[], id: string, index: number): string[] 
 }
 
 export class CodexService {
+  /** Entries changed from the command line since the server started, with when (CLI-07). */
+  private readonly externalEdits = new Map<string, string>();
+
   constructor(
     private readonly db: Db,
     private readonly library: LibraryService,
@@ -156,11 +159,24 @@ export class CodexService {
     })();
   }
 
+  noteExternalEdit(id: string, updatedAt: string): void {
+    this.externalEdits.set(id, updatedAt);
+  }
+
   updateEntry(id: string, patch: PatchEntryBody): { entry: CodexEntry } {
     // IMG-07: a replaced or removed image keeps its file (cleanup of unused images is a Later item).
     this.db.transaction(() => {
       const entry = this.requireEntry(id);
       this.library.requireLiveBook(entry.bookId);
+      // A window that has not yet seen a command-line change must not overwrite it.
+      const external = this.externalEdits.get(id);
+      if (patch.baseUpdatedAt !== undefined && external && external > patch.baseUpdatedAt) {
+        throw new ApiError(
+          409,
+          'PRECONDITION_FAILED',
+          'This was changed in the meantime. Read it again.',
+        );
+      }
       if (
         patch.imageAssetId !== undefined &&
         patch.imageAssetId !== null &&

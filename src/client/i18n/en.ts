@@ -1,3 +1,4 @@
+import { en as automation } from './messages/automation.ts';
 import { en as codex } from './messages/codex.ts';
 import { en as common } from './messages/common.ts';
 import { en as editor } from './messages/editor.ts';
@@ -11,6 +12,7 @@ import { en as workspace } from './messages/workspace.ts';
 
 /** The source of truth for message keys; `zh-CN.ts` must have exactly the same keys. */
 export const en = {
+  ...automation,
   ...common,
   ...library,
   ...settings,

@@ -5,6 +5,7 @@ import { useT } from '../i18n/index.ts';
 import { fetchHealth } from '../api/health.ts';
 import { useServerStore } from '../stores/server-connection.ts';
 import type { Health } from '../../shared/schemas/health.ts';
+import { ControlToggle } from './ControlToggle.tsx';
 import styles from './HealthIndicator.module.css';
 
 type HealthState = { kind: 'checking' } | { kind: 'ok'; health: Health } | { kind: 'down' };
@@ -12,10 +13,19 @@ type HealthState = { kind: 'checking' } | { kind: 'ok'; health: Health } | { kin
 const POLL_MS = 10_000;
 
 /**
- * Says on every page whether the server is there, and leads to its settings (SRV-01). `compact`
- * is a single symbol, spelled out only when the server is not running.
+ * On every page: whether the server is there (SRV-01), and whether commands may control this window
+ * (CLI-05). `compact` shows the server as a single symbol, spelled out only when it is not running.
  */
 export function HealthIndicator({ compact = false }: { compact?: boolean }) {
+  return (
+    <div className={styles.group}>
+      <ServerStatus compact={compact} />
+      <ControlToggle />
+    </div>
+  );
+}
+
+function ServerStatus({ compact }: { compact: boolean }) {
   const t = useT();
   const connection = useServerStore((s) => s.state);
   const [state, setState] = useState<HealthState>({ kind: 'checking' });

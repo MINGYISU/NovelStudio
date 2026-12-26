@@ -263,6 +263,13 @@
   background: #ff9f43;
 }
 
+/* The passage a command asked to see. */
+.prose :global(.cli-highlight) {
+  background: #9fd3ff;
+  color: #16232e;
+  outline: 2px solid #3d93d6;
+}
+
 .footer {
   display: flex;
   gap: 1.25rem;

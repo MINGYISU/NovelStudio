@@ -7,6 +7,7 @@ import type { Db } from './db/connection.ts';
 import { ApiError } from './errors.ts';
 import { getSchemaVersion } from './db/migrate.ts';
 import { registerAssetRoutes } from './routes/assets.ts';
+import { registerAutomationRoutes } from './routes/automation.ts';
 import { registerBookRoutes } from './routes/books.ts';
 import { registerColdBackupRoutes } from './routes/cold-backup.ts';
 import { registerCodexRoutes } from './routes/codex.ts';
@@ -20,7 +21,10 @@ import { registerMapRoutes } from './routes/maps.ts';
 import { registerNodeRoutes } from './routes/nodes.ts';
 import { registerNoteRoutes } from './routes/notes.ts';
 import { registerServerRoutes, SERVER_EVENTS_URL } from './routes/server.ts';
+import { registerWindowRoutes } from './routes/windows.ts';
 import { registerSecurity } from './security.ts';
+import { AutomationReadService } from './services/automation-read.ts';
+import { AutomationWriteService } from './services/automation-write.ts';
 import { CodexService } from './services/codex.ts';
 import { ForeshadowService } from './services/foreshadows.ts';
 import { MapService } from './services/maps.ts';
@@ -33,9 +37,22 @@ import { ManuscriptService } from './services/manuscript.ts';
 import { SearchReplaceService } from './services/search-replace.ts';
 import { ServerLifecycle } from './services/server-lifecycle.ts';
 import { SnapshotService } from './services/snapshots.ts';
+import { WindowControlService } from './services/window-control.ts';
+import { WindowHub, type WindowHubOptions } from './services/window-hub.ts';
 
 export const JSON_BODY_LIMIT = 25 * 1024 * 1024;
 export const LISTEN_HOST = '127.0.0.1';
+
+declare module 'fastify' {
+  interface FastifyRequest {
+    /** Set by a request that is not a read by its method but changed nothing (a preview). */
+    changedNothing: boolean;
+  }
+  interface FastifyInstance {
+    /** The connected windows; present when the app has a database. */
+    windowHub?: WindowHub;
+  }
+}
 
 export interface AppOptions {
   port: number;
@@ -51,6 +68,8 @@ export interface AppOptions {
   onWrite?: () => void;
   /** Ends the process (SRV-02). Without it the interface cannot stop the server. */
   stopServer?: () => void;
+  /** Test overrides for how long a write waits for open windows. */
+  windowHub?: WindowHubOptions;
   /** Test overrides for how long stopping waits. */
   idleStopMs?: number;
   drainMs?: number;
@@ -89,16 +108,18 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     });
   });
 
+  app.decorateRequest('changedNothing', false);
   if (options.onWrite) {
     const onWrite = options.onWrite;
     app.addHook('onResponse', async (request, reply) => {
-      if (request.method !== 'GET' && request.method !== 'HEAD' && reply.statusCode < 400)
-        onWrite();
+      const read = request.method === 'GET' || request.method === 'HEAD';
+      if (!read && !request.changedNothing && reply.statusCode < 400) onWrite();
     });
   }
 
   app.get('/api/health', async () => ({
     status: 'ok',
+    app: 'novelstudio',
     mode: options.production ? 'production' : 'development',
     schemaVersion: options.db ? getSchemaVersion(options.db) : null,
   }));
@@ -120,10 +141,13 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       lifecycle.finish(request);
     });
     app.addHook('preClose', async () => lifecycle.dispose());
+    const hub = new WindowHub(options.windowHub);
+    app.decorate('windowHub', hub);
     registerServerRoutes(app, {
       db: options.db,
       paths,
       lifecycle,
+      hub,
       mode: options.production ? 'production' : 'development',
       port: options.port,
       canStop: options.stopServer !== undefined,
@@ -132,8 +156,10 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     const library = new LibraryService(options.db, options.paths);
     registerBookRoutes(app, options.db, library);
     registerAssetRoutes(app, options.db, options.paths, library);
-    registerNodeRoutes(app, new ManuscriptService(options.db, library));
-    registerCodexRoutes(app, new CodexService(options.db, library));
+    const manuscript = new ManuscriptService(options.db, library);
+    registerNodeRoutes(app, manuscript);
+    const codex = new CodexService(options.db, library);
+    registerCodexRoutes(app, codex);
     registerMapRoutes(app, new MapService(options.db, library));
     registerForeshadowRoutes(app, new ForeshadowService(options.db, library));
     const snapshots = new SnapshotService(options.db, library);
@@ -144,17 +170,39 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     registerExportRoutes(app, options.db, library);
     registerImportTextRoutes(app, options.db);
     registerHotBackupRoutes(app, options.db, options.paths);
+    const coldBackup = new ColdBackupService({
+      db: options.db,
+      paths: options.paths,
+      repoRoot: options.repoRoot,
+      homedir: options.homedir,
+    });
     registerColdBackupRoutes(app, {
       db: options.db,
       paths: options.paths,
-      service: new ColdBackupService({
-        db: options.db,
-        paths: options.paths,
-        repoRoot: options.repoRoot,
-        homedir: options.homedir,
-      }),
+      service: coldBackup,
       pickFolder: options.pickFolder ?? chooseFolderWithOsascript,
     });
+    const read = new AutomationReadService(options.db, library);
+    const write = new AutomationWriteService({
+      db: options.db,
+      paths: options.paths,
+      library,
+      manuscript,
+      codex,
+      snapshots,
+      coldBackup,
+      read,
+      hub,
+      isStopping: () => lifecycle.stopping,
+    });
+    registerAutomationRoutes(app, { read, write, hub });
+    const control = new WindowControlService({
+      library,
+      read,
+      hub,
+      isStopping: () => lifecycle.stopping,
+    });
+    registerWindowRoutes(app, { control, hub });
   }
 
   const indexFile = options.clientDir ? path.join(options.clientDir, 'index.html') : null;

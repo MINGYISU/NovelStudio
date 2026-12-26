@@ -17,6 +17,8 @@ import {
   type PatchEntryBody,
 } from '../../../shared/schemas/codex.ts';
 import { patchEntry, storeEntry, uploadEntryImage, useDeleteEntry } from '../../api/codex.ts';
+import { useGuarded } from '../automation/guard-store.ts';
+import { entryHold, holdUnsaved, useUnsavedHold } from '../automation/unsaved-registry.ts';
 import { Button, Dialog, uiStyles } from '../../components/ui.tsx';
 import { type MessageKey, useT } from '../../i18n/index.ts';
 import styles from './codex.module.css';
@@ -83,6 +85,10 @@ export function EntryEditor({ bookId, entry, category }: EntryEditorProps) {
   const [newType, setNewType] = useState<CodexFieldType>('text');
   const [uploading, setUploading] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  useUnsavedHold(entryHold(entry.id), status !== 'saved' || uploading);
+  const held = useGuarded('entries', entry.id);
+  // The stored version this draft started from; the server refuses to overwrite a newer outside change.
+  const base = useRef(entry.updatedAt);
 
   const latest = useRef(draft);
   const saved = useRef<Draft>({ ...draft });
@@ -111,9 +117,13 @@ export function EntryEditor({ bookId, entry, category }: EntryEditorProps) {
       fields: patch.fields ?? before.fields,
     };
     setStatus('saving');
+    // Also held after the editor closes, until the request has come back.
+    const release = holdUnsaved(entryHold(entry.id));
     queue.current = queue.current
-      .then(() => patchEntry(entry.id, patch))
+      .then(() => patchEntry(entry.id, { ...patch, baseUpdatedAt: base.current }))
+      .finally(release)
       .then((stored) => {
+        base.current = stored.updatedAt;
         storeEntry(client, bookId, stored);
         setStatus(isDirty(latest.current, saved.current) ? 'dirty' : 'saved');
       })
@@ -206,6 +216,7 @@ export function EntryEditor({ bookId, entry, category }: EntryEditorProps) {
   return (
     <div
       className={styles.editor}
+      inert={held}
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget)) flush();
       }}
@@ -227,6 +238,7 @@ export function EntryEditor({ bookId, entry, category }: EntryEditorProps) {
         className={styles.titleInput}
         aria-label={t('codex.editor.titleLabel')}
         maxLength={CODEX_TITLE_MAX}
+        data-safe-to-leave=""
         value={draft.title}
         onChange={(e) => change({ ...draft, title: e.target.value })}
         onBlur={() => draft.title.trim() === '' && change({ ...draft, title: saved.current.title })}
@@ -270,6 +282,7 @@ export function EntryEditor({ bookId, entry, category }: EntryEditorProps) {
             className={uiStyles.input}
             rows={5}
             maxLength={CODEX_SUMMARY_MAX}
+            data-safe-to-leave=""
             value={draft.summary}
             onChange={(e) => change({ ...draft, summary: e.target.value })}
           />
@@ -284,6 +297,7 @@ export function EntryEditor({ bookId, entry, category }: EntryEditorProps) {
                 className={styles.fieldName}
                 aria-label={t('codex.editor.fieldNameLabel', { number: index + 1 })}
                 maxLength={CODEX_LABEL_MAX}
+                data-safe-to-leave=""
                 value={field.label}
                 onChange={(e) => setField(field.key, { label: e.target.value })}
                 onBlur={() =>
@@ -348,6 +362,7 @@ export function EntryEditor({ bookId, entry, category }: EntryEditorProps) {
                 aria-label={field.label}
                 rows={4}
                 maxLength={CODEX_VALUE_MAX}
+                data-safe-to-leave=""
                 value={field.value}
                 onChange={(e) => setField(field.key, { value: e.target.value })}
               />
@@ -356,6 +371,7 @@ export function EntryEditor({ bookId, entry, category }: EntryEditorProps) {
                 className={styles.fieldValue}
                 aria-label={field.label}
                 maxLength={CODEX_VALUE_MAX}
+                data-safe-to-leave=""
                 value={field.value}
                 onChange={(e) => setField(field.key, { value: e.target.value })}
               />

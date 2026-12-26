@@ -29,6 +29,7 @@ This guide uses a made-up novel, **The Lantern Road**. The screenshots show the 
 - [Export your manuscript](#export-your-manuscript)
 - [Keep a separate backup](#keep-a-separate-backup)
 - [Recover your work](#recover-your-work)
+- [Use NovelStudio from the command line](#use-novelstudio-from-the-command-line)
 - [When something goes wrong](#when-something-goes-wrong)
 - [Handy Mac shortcuts](#handy-mac-shortcuts)
 
@@ -580,6 +581,87 @@ Before proceeding, make cold backups of any current books you need to keep.
 
 Refreshing the browser alone does not complete the restore. Before restarting, you can use **Cancel restore** in Settings to withdraw it. The app keeps a copy of the library it replaces; ask for help if you need to recover from that saved copy.
 
+## Use NovelStudio from the command line
+
+You, or a script or AI agent you run, can read and change your books with commands. NovelStudio must already be running. Run them in Terminal from the NovelStudio folder:
+
+```sh
+npm run -s cli -- --help
+npm run -s cli -- books list
+```
+
+Every object is chosen by its **ID**, which the listing commands print. Commands read **saved** text only: words still being typed are not there yet. Private passage notes are never shown. Commands talk to your writing library; add `--dev` only for a demonstration server.
+
+A program that can run these commands can change your books and, since it runs on your computer, could do more than the commands allow. Run only tools you trust.
+
+### Look before you change
+
+Commands that change something need either `--dry-run`, which shows what would happen and changes nothing, or `--apply`.
+
+```sh
+npm run -s cli -- tree <book-id>
+npm run -s cli -- search <book-id> "lantern"
+```
+
+A search result gives the section ID, its revision (`rev`) and the position of each match (`range`). To reword it, send the old and new words as input:
+
+```sh
+echo '{"expect":"lantern","replacement":"lamp"}' |
+  npm run -s cli -- section edit <section-id> --rev 4 --range 120:127 --dry-run
+```
+
+Read the `before` and `after` it prints, then run the same line with `--apply`. This rewords words inside one paragraph that share the same formatting. It cannot add paragraphs, and it will not delete all the words a note or clue is attached to; do those in the app. The earlier text is kept in the section’s history.
+
+Renaming, moving and trashing ask you to repeat something the preview shows, so that an outdated command cannot apply: the current title, or the tree token and, for the trash, the section ID again.
+
+For Codex entries, `codex list` shows the categories and their field names:
+
+```sh
+echo '{"summary":"A gardener.","fields":{"age":"34"}}' |
+  npm run -s cli -- codex edit <entry-id> --stdin --dry-run
+```
+
+Entries have no history. The result of an edit lists the old values; keep it if you might want them back.
+
+### Show something in an open window
+
+A command can also turn a window to a book, a section or a phrase, without changing anything in it. First allow it: in that window, click the small terminal symbol beside the server status. It then shows the window’s ID. It is off again after a reload.
+
+```sh
+npm run -s cli -- windows list
+npm run -s cli -- open <book-id>
+npm run -s cli -- navigate <section-id>
+npm run -s cli -- highlight <section-id> --rev 4 --range 120:127
+npm run -s cli -- view codex
+npm run -s cli -- focus on
+```
+
+`highlight` takes the section, revision and range from a search result. The phrase stays marked for a few seconds. `view` is `manuscript`, `maps`, `foreshadow` or `codex`.
+
+With one window allowed, that is the one used. With several, add `--window` and the ID shown in it. A window stays where it is if moving would lose something: text that could not be saved, a half-typed field, an open dialog, or a word you are still composing with an input method. A window in a background tab is moved too, and the command says it is in the background.
+
+### Unattended use
+
+Add `--json` to get one line that a program can read, and check the exit code:
+
+| Code | Meaning | What to do |
+|---|---|---|
+| 0 | Done | |
+| 2 | The command or its input is wrong | Fix it. |
+| 3 | NovelStudio is not running, or it is another server | Start it, then run again. |
+| 4 | Conflict; nothing changed | Read the current state and decide again. If a window is busy, save or close that text first. |
+| 5 | Refused; nothing changed | Read the message. |
+| 6 | Unknown: it may or may not have happened | **Do not repeat it.** Read the section, list or backup folder first, or look at the window. |
+| 1 | Something unexpected | Read the message and check the current state. |
+
+```sh
+npm run -s cli -- --json backup <book-id> --apply > result.json || echo "exit $?"
+```
+
+### While windows are open
+
+A change is made only if every open NovelStudio window confirms it has nothing unsaved there. If one has a change it could not save, or does not answer (a frozen or sleeping tab, say), the command is refused and your text stays where it is. Otherwise the windows show the new version by themselves.
+
 ## When something goes wrong
 
 | What you see | What to do |
@@ -594,6 +676,7 @@ Refreshing the browser alone does not complete the restore. Before restarting, y
 | A chapter seems missing. | Expand any collapsed groups in the manuscript list, then check that book’s **Trash**. |
 | A book seems missing. | Check **Library → Trash**. Make sure you opened your usual NovelStudio installation, not a demonstration library. |
 | A backup folder is unavailable. | Reconnect the drive or make the folder available, then use **Validate** and retry the export. Check for a **Verified** result. |
+| A Codex entry says it was changed in the meantime. | The command line changed it while this window was disconnected. Copy your text, then leave the entry and open it again. |
 | A story map is read-only or reports unreadable content. | Keep the map and any backups. Ask for help recovering it rather than deleting it. |
 
 ## Handy Mac shortcuts

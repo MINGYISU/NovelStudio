@@ -6,6 +6,7 @@ import type { CodexCategory, CodexEntry } from '../../../shared/schemas/codex.ts
 import { useCodex, useSeedCodex } from '../../api/codex.ts';
 import { Button, uiStyles } from '../../components/ui.tsx';
 import { useT } from '../../i18n/index.ts';
+import { useGuardStore } from '../automation/guard-store.ts';
 import { CategoryList } from './CategoryList.tsx';
 import styles from './codex.module.css';
 import { EntryCard } from './EntryCard.tsx';
@@ -30,6 +31,7 @@ export function CodexView({ bookId, entryId }: CodexViewProps) {
   const [categoryId, setCategoryId] = useState<string | undefined>();
   const [openedEntryId, setOpenedEntryId] = useState<string | undefined>();
   const [query, setQuery] = useState('');
+  const reloads = useGuardStore((s) => s.reloads);
 
   const data = codex.data;
 
@@ -97,7 +99,8 @@ export function CodexView({ bookId, entryId }: CodexViewProps) {
           entry ? (
             <div className={styles.scroll}>
               <EntryEditor
-                key={entry.id}
+                // A change from the command line is read into a fresh editor (CLI-07).
+                key={`${entry.id}:${reloads[entry.id] ?? 0}`}
                 bookId={bookId}
                 entry={entry}
                 category={categories.find((c) => c.id === entry.categoryId)}

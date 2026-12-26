@@ -6,6 +6,7 @@ import { t } from '../../i18n/index.ts';
 import { createNoteMark, type LiveNotes } from '../notes/note-marks.ts';
 import { createForeshadowAnchor, type AnchorColors } from './anchor-extension.ts';
 import { FindExtension } from './find-extension.ts';
+import { CliHighlight } from './highlight-extension.ts';
 import { createImageExtension, ImageDocument, type ImageHost } from './image-extension.ts';
 import { NoNestedQuotes } from './no-nested-quotes.ts';
 
@@ -42,6 +43,7 @@ export function createExtensions(
     // Read lazily, so a language change shows on the next view update without recreating the editor.
     Placeholder.configure({ placeholder: () => t('editor.placeholder') }),
     FindExtension,
+    CliHighlight,
     NoNestedQuotes,
     createForeshadowAnchor(anchorColors),
     createNoteMark(liveNotes),

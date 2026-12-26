@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router';
+import { RouterBridge } from './features/automation/RouterBridge.tsx';
 import { LibraryPage } from './pages/library/LibraryPage.tsx';
 import { TrashPage } from './pages/library/TrashPage.tsx';
 import { SettingsPage } from './pages/settings/SettingsPage.tsx';
@@ -8,6 +9,7 @@ import styles from './App.module.css';
 export function App() {
   return (
     <div className={styles.app}>
+      <RouterBridge />
       <div className={styles.main}>
         <Routes>
           <Route path="/" element={<LibraryPage />} />

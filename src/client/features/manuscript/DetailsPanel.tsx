@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useGuarded } from '../automation/guard-store.ts';
+import { synopsisHold, titleHold, useUnsavedHold } from '../automation/unsaved-registry.ts';
 import { useUpdateNode } from '../../api/nodes.ts';
 import { uiStyles } from '../../components/ui.tsx';
 import {
@@ -64,6 +66,9 @@ function DetailsForm({
   const update = useUpdateNode(bookId);
   const [title, setTitle] = useState(node.title);
   const [synopsis, setSynopsis] = useState(node.synopsis);
+  useUnsavedHold(titleHold(node.id), title.trim() !== node.title);
+  useUnsavedHold(synopsisHold(node.id), synopsis.trim() !== node.synopsis);
+  const held = useGuarded('titles', node.id);
 
   const save = (patch: PatchNodeBody) =>
     update.mutateAsync({ id: node.id, patch }).catch((error: unknown) =>
@@ -85,6 +90,7 @@ function DetailsForm({
           className={uiStyles.input}
           value={title}
           maxLength={NODE_TITLE_MAX}
+          readOnly={held}
           onChange={(e) => setTitle(e.target.value)}
           onBlur={() => title.trim() !== node.title && save({ title: title.trim() })}
           onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
@@ -119,6 +125,7 @@ function DetailsForm({
           rows={6}
           value={synopsis}
           maxLength={NODE_SYNOPSIS_MAX}
+          readOnly={held}
           onChange={(e) => setSynopsis(e.target.value)}
           onBlur={() => synopsis.trim() !== node.synopsis && save({ synopsis: synopsis.trim() })}
         />

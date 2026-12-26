@@ -1,3 +1,34 @@
+.group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  padding: 0 0.4rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.control:hover {
+  background: rgb(var(--tint-rgb) / 9%);
+}
+
+.controlOn {
+  background: rgb(var(--tint-rgb) / 14%);
+  color: inherit;
+  font-size: 0.85rem;
+}
+
 .health {
   display: inline-flex;
   align-items: center;

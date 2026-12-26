@@ -1,6 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
 import { useEffect, useState, type CSSProperties } from 'react';
+import { useGuarded, useGuardStore, whenTextReleased } from '../automation/guard-store.ts';
+import { reopenSection } from '../automation/window-agent.ts';
+import { registerOpenEditor } from '../automation/open-editors.ts';
 import type { OccurrenceRole } from '../../../shared/schemas/foreshadow.ts';
 import { useThreads } from '../../api/foreshadows.ts';
 import { MarkAnchorDialog } from '../foreshadow/MarkAnchorDialog.tsx';
@@ -46,6 +49,7 @@ interface LoadResult {
   nodeId: string;
   token: number;
   epoch: number;
+  external: number;
   opened: Opened | null;
   error: unknown;
 }
@@ -99,19 +103,43 @@ export function EditorPanel(props: EditorPanelProps) {
   // Find & replace changes text on the server; the open section is then re-read, not kept.
   const epoch = useWorkspaceStore((s) => s.contentEpoch);
 
+  // So does a change made from the command line (CLI-07).
+  const external = useGuardStore((s) => s.reloads[nodeId] ?? 0);
+  const resyncs = useGuardStore((s) => s.resyncs);
+
   useEffect(() => {
     let cancelled = false;
-    openSection(nodeId).then(
-      (opened) => !cancelled && setResult({ nodeId, token, epoch, opened, error: null }),
-      (error: unknown) => !cancelled && setResult({ nodeId, token, epoch, opened: null, error }),
-    );
+    const done = (opened: Opened | null, error: unknown) =>
+      !cancelled && setResult({ nodeId, token, epoch, external, opened, error });
+    whenTextReleased(nodeId)
+      .then(() => openSection(nodeId))
+      .then(
+        (opened) => done(opened, null),
+        (error: unknown) => done(null, error),
+      );
     return () => {
       cancelled = true;
     };
-  }, [nodeId, token, epoch]);
+  }, [nodeId, token, epoch, external]);
+
+  // After a reconnect the open section is read again only if the server has newer text.
+  useEffect(() => {
+    if (resyncs === 0) return;
+    void fetchNodeContent(nodeId).then(
+      (node) => {
+        const saver = saverRegistry.get(nodeId);
+        if (saver && saver.rev !== node.rev) reopenSection(nodeId);
+      },
+      () => {},
+    );
+  }, [resyncs, nodeId]);
 
   const current =
-    result && result.nodeId === nodeId && result.token === token && result.epoch === epoch
+    result &&
+    result.nodeId === nodeId &&
+    result.token === token &&
+    result.epoch === epoch &&
+    result.external === external
       ? result
       : null;
 
@@ -148,7 +176,7 @@ export function EditorPanel(props: EditorPanelProps) {
         </div>
       ) : (
         <SectionEditor
-          key={`${current.nodeId}:${current.token}:${current.epoch}`}
+          key={`${current.nodeId}:${current.token}:${current.epoch}:${current.external}`}
           {...props}
           opened={current.opened}
           onReload={reload}
@@ -202,6 +230,7 @@ function SectionEditor({
   const [dialog, setDialog] = useState<'snapshots' | 'display' | null>(null);
   const state = useSaverState(saver);
   const stale = state === 'stale';
+  const held = useGuarded('text', nodeId);
   const rejected = state === 'error' && saver.rejected;
   const [copyNote, setCopyNote] = useState<string | null>(null);
 
@@ -226,6 +255,10 @@ function SectionEditor({
   });
 
   const createNote = useEditorNotes(editor, saver, liveNotes);
+  useEffect(
+    () => (editor ? registerOpenEditor(nodeId, { editor, saver }) : undefined),
+    [nodeId, editor, saver],
+  );
   useEffect(() => {
     useNoteBridge.setState({ composing: noting !== null });
     return () => useNoteBridge.setState({ composing: false });
@@ -255,8 +288,8 @@ function SectionEditor({
 
   // No update event: toggling editability is not an edit, and would mark the section unsaved.
   useEffect(() => {
-    editor?.setEditable(!stale, false);
-  }, [editor, stale]);
+    editor?.setEditable(!stale && !held, false);
+  }, [editor, stale, held]);
 
   // Cmd/Ctrl+F finds in this section instead of the browser's page search.
   useEffect(() => {
@@ -292,12 +325,17 @@ function SectionEditor({
   if (!editor) return null;
 
   const bookTotal = Math.max(0, bookWords - savedSectionWords + words.section);
+  const copySectionText = () =>
+    void copyText(docToPlainText(editor.getJSON() as ContentDoc)).then(
+      () => setCopyNote(t('editor.copy.done')),
+      (err: Error) => setCopyNote(t('editor.copy.failed', { reason: err.message })),
+    );
 
   return (
     <>
       <Toolbar
         editor={editor}
-        editable={!stale}
+        editable={!stale && !held}
         onFind={() => setFinding(true)}
         onSnapshots={() => {
           void saver.flush().then(() => setDialog('snapshots'));
@@ -336,7 +374,9 @@ function SectionEditor({
       {stale ? (
         <div className={styles.banner} role="alert">
           <span>{t('editor.banner.stale')}</span>
+          <Button onClick={copySectionText}>{t('editor.banner.copySection')}</Button>
           <Button onClick={onReload}>{t('editor.banner.reload')}</Button>
+          {copyNote ? <span role="status">{copyNote}</span> : null}
         </div>
       ) : null}
       {rejected ? (
@@ -346,16 +386,7 @@ function SectionEditor({
               reason: saver.error ?? t('editor.banner.rejectedFallback'),
             })}
           </span>
-          <Button
-            onClick={() =>
-              void copyText(docToPlainText(editor.getJSON() as ContentDoc)).then(
-                () => setCopyNote(t('editor.copy.done')),
-                (err: Error) => setCopyNote(t('editor.copy.failed', { reason: err.message })),
-              )
-            }
-          >
-            {t('editor.banner.copySection')}
-          </Button>
+          <Button onClick={copySectionText}>{t('editor.banner.copySection')}</Button>
           {copyNote ? <span role="status">{copyNote}</span> : null}
         </div>
       ) : null}
