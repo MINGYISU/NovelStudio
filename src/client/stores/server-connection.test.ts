@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Affected, ServerMessage } from '../../shared/schemas/automation.ts';
+import type { WindowState } from '../../shared/schemas/window-control.ts';
 import {
   connectServer,
   WINDOW_ANSWER_MS,
@@ -35,6 +36,7 @@ function browser() {
 
   const windows: string[] = [];
   const reply = vi.fn<WindowAutomation['reply']>();
+  const replyRoll = vi.fn<WindowAutomation['replyRoll']>();
 
   const openWindow = (shared = true, answer: 'ok' | 'busy' = 'ok') => {
     const states: ServerState[] = [];
@@ -46,6 +48,8 @@ function browser() {
       windowId,
       liveWindows: () => Promise.resolve([...windows]),
       reply,
+      replyRoll,
+      describe: (): WindowState => ({ windowId, control: false }),
       check: vi.fn<WindowAutomation['check']>(() => answer),
       receive: vi.fn<WindowAutomation['receive']>(),
       resync: vi.fn<WindowAutomation['resync']>(),
@@ -79,7 +83,7 @@ function browser() {
   };
   /** Counted as open although it never answers, like a frozen tab. */
   const frozenWindow = () => windows.push('frozen');
-  return { streams, openWindow, frozenWindow, reply };
+  return { streams, openWindow, frozenWindow, reply, replyRoll };
 }
 
 describe('the connection to the server', () => {
@@ -207,5 +211,42 @@ describe('the connection to the server', () => {
     streams[1]!.emit('ready');
     expect(first.automation.resync).toHaveBeenCalledTimes(1);
     expect(second.automation.resync).toHaveBeenCalledTimes(1);
+  });
+
+  it('lists every window of the browser once, and counts the silent ones (CLI-05)', async () => {
+    const { streams, openWindow, frozenWindow, replyRoll } = browser();
+    openWindow();
+    openWindow();
+    streams[0]!.send(hello);
+    streams[0]!.send({ type: 'roll', requestId: 'first' });
+    await vi.advanceTimersByTimeAsync(0);
+    const described = [
+      { windowId: 'window-0', control: false },
+      { windowId: 'window-1', control: false },
+    ];
+    expect(replyRoll.mock.calls.at(-1)![0]).toMatchObject({ requestId: 'first', silent: 0 });
+    expect(replyRoll.mock.calls.at(-1)![0].windows).toEqual(expect.arrayContaining(described));
+
+    frozenWindow();
+    streams[0]!.send({ type: 'roll', requestId: 'second' });
+    await vi.advanceTimersByTimeAsync(WINDOW_ANSWER_MS);
+    expect(replyRoll.mock.calls.at(-1)![0]).toMatchObject({ requestId: 'second', silent: 1 });
+    expect(replyRoll).toHaveBeenCalledTimes(2);
+  });
+
+  it('passes a request to show something on to every window, the target or not', () => {
+    const { streams, openWindow } = browser();
+    const first = openWindow();
+    const second = openWindow();
+    const act: ServerMessage = {
+      type: 'act',
+      requestId: 'request',
+      windowId: 'window-1',
+      expiresAt: 1,
+      command: { type: 'view', view: 'codex' },
+    };
+    streams[0]!.send(act);
+    expect(first.automation.receive.mock.calls).toEqual([[act]]);
+    expect(second.automation.receive.mock.calls).toEqual([[act]]);
   });
 });

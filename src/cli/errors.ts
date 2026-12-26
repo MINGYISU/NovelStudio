@@ -29,12 +29,14 @@ const CONFLICTS = new Set([
   'PASSAGE_MISMATCH',
   'EDITOR_BUSY',
   'EDITOR_UNCONFIRMED',
+  'WINDOW_BUSY',
 ]);
 const INVALID = new Set(['VALIDATION_ERROR', 'INVALID_REPLACEMENT', 'CONFIRM_ID_MISMATCH']);
 
 export function serverError(status: number, code: string, message: string): CliError {
   let exit: number = EXIT.internal;
   if (code === 'SERVER_STOPPING') exit = EXIT.unavailable;
+  else if (code === 'UNKNOWN_OUTCOME') exit = EXIT.unknown;
   else if (CONFLICTS.has(code)) exit = EXIT.conflict;
   else if (INVALID.has(code)) exit = EXIT.usage;
   else if (status >= 400 && status < 500) exit = EXIT.refused;

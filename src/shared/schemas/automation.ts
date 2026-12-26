@@ -1,8 +1,10 @@
 import { z } from 'zod';
+import { windowCommandSchema } from './window-control.ts';
 
 /**
- * Messages between the server and open windows around a write made from outside them (CLI-07).
- * They travel over the server-event stream and are never stored.
+ * Messages from the server to open windows: around a write made from outside them (CLI-07), and to
+ * show something in one of them (CLI-05). They travel over the server-event stream and are never
+ * stored.
  */
 
 /** What a write is about to change. A window with unsaved work on any of it refuses. */
@@ -32,6 +34,16 @@ export const serverMessageSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('guard'), requestId: z.string(), affected: affectedSchema }),
   z.object({ type: z.literal('release'), requestId: z.string() }),
   z.object({ type: z.literal('changed'), change: changeSchema }),
+  /** Which windows are there, and which may be controlled? */
+  z.object({ type: z.literal('roll'), requestId: z.string() }),
+  z.object({
+    type: z.literal('act'),
+    requestId: z.string(),
+    windowId: z.string(),
+    /** Milliseconds since the epoch; a window that gets this later ignores it. */
+    expiresAt: z.number(),
+    command: windowCommandSchema,
+  }),
 ]);
 export type ServerMessage = z.infer<typeof serverMessageSchema>;
 

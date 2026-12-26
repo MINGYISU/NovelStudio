@@ -248,3 +248,29 @@ export const cliForeshadowsResponseSchema = z.object({
 
 /** A write answers with what it did, or in a preview would do. */
 export const cliWriteResponseSchema = z.looseObject({ applied: z.boolean() });
+
+export const cliWindowsResponseSchema = z.object({
+  windows: z.array(
+    z.object({
+      windowId: z.string(),
+      page: z.string(),
+      bookId: z.string().nullable(),
+      bookTitle: z.string().nullable(),
+      sectionId: z.string().nullable(),
+      sectionTitle: z.string().nullable(),
+      focusMode: z.boolean(),
+      visible: z.boolean(),
+      focused: z.boolean(),
+    }),
+  ),
+  /** Open windows that have command control off, and windows that did not answer. */
+  notEnabled: count,
+  silent: count,
+});
+
+export const cliActionResponseSchema = z.object({
+  windowId: z.string(),
+  action: z.string(),
+  /** False when the window is in a background tab or minimized. */
+  visible: z.boolean(),
+});

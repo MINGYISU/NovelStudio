@@ -240,3 +240,42 @@ export function replacePassage(doc: ContentDoc, edit: PassageEdit): PassageResul
     doc: replaceNode(doc, block.node, { ...block.node, content: children }) as ContentDoc,
   };
 }
+
+/** Positions a node takes in the editor document: text its length, a leaf one, others two more. */
+function nodeSize(node: ContentNode): number {
+  if (node.type === 'text') return (node.text ?? '').length;
+  if (node.type === 'hardBreak' || node.type === 'horizontalRule' || node.type === 'image')
+    return 1;
+  return (node.content ?? []).reduce((sum, child) => sum + nodeSize(child), 2);
+}
+
+/** Where the content of `target` starts, counting from the start of the document. */
+function contentStart(doc: ContentNode, target: ContentNode): number | null {
+  let pos = 0;
+  for (const child of doc.content ?? []) {
+    if (child === target) return pos + 1;
+    const inside = contentStart(child, target);
+    if (inside !== null) return pos + 1 + inside;
+    pos += nodeSize(child);
+  }
+  return null;
+}
+
+/**
+ * Editor positions for a range of the plain text, so that what search found can be shown (CLI-05).
+ * Null unless the range is whole characters within one paragraph or heading.
+ */
+export function passagePositions(
+  doc: ContentNode,
+  start: number,
+  end: number,
+): { from: number; to: number } | null {
+  const projection = projectDoc(doc);
+  if (start < 0 || end <= start || end > projection.text.length) return null;
+  if (splitsCharacter(projection.text, start) || splitsCharacter(projection.text, end)) return null;
+  const block = projection.blocks.find((b) => b.node && start >= b.start && end <= b.end);
+  if (!block?.node) return null;
+  const base = contentStart(doc, block.node);
+  if (base === null) return null;
+  return { from: base + start - block.start, to: base + end - block.start };
+}

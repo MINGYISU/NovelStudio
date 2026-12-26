@@ -24,6 +24,8 @@ export interface Call {
   method: 'GET' | 'POST';
   path: string;
   body?: unknown;
+  /** Does something in an open window, so a lost answer leaves it unknown whether it did. */
+  acts?: boolean;
 }
 
 /**

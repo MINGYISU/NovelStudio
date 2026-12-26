@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Affected, GuardReply, ServerMessage } from '../shared/schemas/automation.ts';
-import { GUARD_TIMEOUT_MS, HANDOVER_MS, STARTUP_MS, WindowHub } from './services/window-hub.ts';
+import {
+  ACTION_EXPIRY_MS,
+  ACTION_TIMEOUT_MS,
+  GUARD_TIMEOUT_MS,
+  HANDOVER_MS,
+  STARTUP_MS,
+  WindowHub,
+} from './services/window-hub.ts';
 
 const affected: Affected = {
   bookId: 'book',
@@ -120,5 +127,64 @@ describe('asking open windows before a write from outside (CLI-07)', () => {
     expect(done).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
     expect(done).toHaveBeenCalled();
+  });
+});
+
+const WINDOW = '00000000-0000-4000-8000-000000000001';
+const command = { type: 'view', view: 'codex' } as const;
+
+const rollId = (messages: ServerMessage[]) =>
+  (messages.findLast((m) => m.type === 'roll') as { requestId: string }).requestId;
+const acted = (messages: ServerMessage[]) =>
+  messages.filter((m) => m.type === 'act') as Extract<ServerMessage, { type: 'act' }>[];
+
+describe('listing windows and asking one to show something (CLI-05, CLI-06)', () => {
+  it('gathers the windows of every connection, and counts the ones that stay silent', async () => {
+    const hub = new WindowHub();
+    const first = open(hub);
+    open(hub);
+    const roll = hub.rollCall();
+    await vi.advanceTimersByTimeAsync(0);
+    const state = { windowId: WINDOW, control: false } as const;
+    hub.rolled({
+      requestId: rollId(first.messages),
+      connectionId: first.id,
+      windows: [state],
+      silent: 1,
+    });
+    await vi.advanceTimersByTimeAsync(GUARD_TIMEOUT_MS);
+    await expect(roll).resolves.toEqual({
+      windows: [{ ...state, connectionId: first.id }],
+      silent: 2,
+    });
+  });
+
+  it('sends a request once, to one connection, with an expiry', async () => {
+    const hub = new WindowHub();
+    const target = open(hub);
+    const other = open(hub);
+    const answer = hub.act(target.id, WINDOW, command);
+    const [message] = acted(target.messages);
+    expect(message).toMatchObject({ windowId: WINDOW, command });
+    expect(message!.expiresAt).toBe(Date.now() + ACTION_EXPIRY_MS);
+    expect(acted(other.messages)).toEqual([]);
+
+    const result = { requestId: message!.requestId, result: 'done', visible: true } as const;
+    // Another window cannot answer for the target.
+    hub.acted({ ...result, windowId: 'another' });
+    hub.acted({ ...result, windowId: WINDOW });
+    await expect(answer).resolves.toEqual({ result: 'done', visible: true });
+  });
+
+  it('tells a window never asked apart from one that did not answer', async () => {
+    const hub = new WindowHub();
+    const target = open(hub);
+    const unanswered = hub.act(target.id, WINDOW, command);
+    target.disconnect();
+    await vi.advanceTimersByTimeAsync(ACTION_TIMEOUT_MS);
+    await expect(unanswered).resolves.toBeNull();
+    await expect(hub.act(target.id, WINDOW, command)).resolves.toBe('gone');
+    // Nothing is kept for a connection that comes later.
+    expect(acted(open(hub).messages)).toEqual([]);
   });
 });

@@ -3,6 +3,7 @@ import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useGuarded, useGuardStore, whenTextReleased } from '../automation/guard-store.ts';
 import { reopenSection } from '../automation/window-agent.ts';
+import { registerOpenEditor } from '../automation/open-editors.ts';
 import type { OccurrenceRole } from '../../../shared/schemas/foreshadow.ts';
 import { useThreads } from '../../api/foreshadows.ts';
 import { MarkAnchorDialog } from '../foreshadow/MarkAnchorDialog.tsx';
@@ -254,6 +255,10 @@ function SectionEditor({
   });
 
   const createNote = useEditorNotes(editor, saver, liveNotes);
+  useEffect(
+    () => (editor ? registerOpenEditor(nodeId, { editor, saver }) : undefined),
+    [nodeId, editor, saver],
+  );
   useEffect(() => {
     useNoteBridge.setState({ composing: noting !== null });
     return () => useNoteBridge.setState({ composing: false });

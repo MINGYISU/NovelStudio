@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  cliActionResponseSchema,
   cliBooksResponseSchema,
   cliCodexResponseSchema,
   cliEntryInputSchema,
@@ -9,8 +10,10 @@ import {
   cliSearchResponseSchema,
   cliSectionResponseSchema,
   cliTreeResponseSchema,
+  cliWindowsResponseSchema,
   cliWriteResponseSchema,
 } from '../shared/schemas/cli.ts';
+import { VIEWS, type View, type WindowAction } from '../shared/schemas/window-control.ts';
 import type { Call } from './client.ts';
 import { usage } from './errors.ts';
 import * as output from './output.ts';
@@ -42,6 +45,7 @@ export const OPTIONS = {
   unresolved: { type: 'boolean' },
   format: { type: 'string' },
   lang: { type: 'string' },
+  window: { type: 'string' },
 } as const;
 
 export type OptionName = keyof typeof OPTIONS;
@@ -137,6 +141,25 @@ async function write(
   );
   const hint = data.applied || !howToApply ? '' : `\n${howToApply(data)}`;
   return { data, text: output.written(data) + hint };
+}
+
+function span(value: string): { start: number; end: number } {
+  const range = /^(\d{1,9}):(\d{1,9})$/.exec(value);
+  if (!range) throw usage('--range is <start>:<end>, as search reports it.');
+  return { start: Number(range[1]), end: Number(range[2]) };
+}
+
+/** Asks one open window to show something; it answers only once it has. */
+async function act(context: Context, action: WindowAction): Promise<Result> {
+  const windowId = str(context.values, 'window');
+  if (windowId !== undefined && !/^[0-9a-f-]{8,36}$/i.test(windowId)) {
+    throw usage('--window is a window id from "windows list", or its first 8 characters.');
+  }
+  const data = await context.api(
+    { method: 'POST', path: '/api/cli/windows/actions', body: { windowId, action }, acts: true },
+    cliActionResponseSchema,
+  );
+  return { data, text: output.acted(data) };
 }
 
 const expectTree = z.object({ expect: z.object({ tree: z.string() }) });
@@ -245,15 +268,13 @@ export const COMMANDS: readonly Command[] = [
     synopsis: 'section edit <sectionId> --rev <n> --range <start>:<end>   (JSON on stdin)',
     write: true,
     run: async (c) => {
-      const range = /^(\d{1,9}):(\d{1,9})$/.exec(required(c.values, 'range'));
-      if (!range) throw usage('--range is <start>:<end>, as search reports it.');
+      const range = span(required(c.values, 'range'));
       const path = `/api/cli/sections/${sectionId(c)}/edit`;
       const rev = integer(required(c.values, 'rev'), '--rev');
       const { expect, replacement } = await input(c, cliPassageInputSchema);
       return write(c, path, {
         rev,
-        start: Number(range[1]),
-        end: Number(range[2]),
+        ...range,
         expect,
         replacement,
       });
@@ -373,5 +394,61 @@ export const COMMANDS: readonly Command[] = [
     synopsis: 'backup <bookId>',
     write: true,
     run: (c) => write(c, `/api/cli/books/${book(c)}/backup`, {}),
+  },
+  {
+    name: 'windows list',
+    args: [],
+    options: [],
+    synopsis: 'windows list',
+    run: (c) => read(c, '/api/cli/windows', cliWindowsResponseSchema, output.windows),
+  },
+  {
+    name: 'open',
+    args: ['bookId'],
+    options: ['window'],
+    synopsis: 'open <bookId> [--window <id>]',
+    run: (c) => act(c, { type: 'open', bookId: book(c) }),
+  },
+  {
+    name: 'navigate',
+    args: ['sectionId'],
+    options: ['window'],
+    synopsis: 'navigate <sectionId> [--window <id>]',
+    run: (c) => act(c, { type: 'navigate', sectionId: sectionId(c) }),
+  },
+  {
+    name: 'highlight',
+    args: ['sectionId'],
+    options: ['rev', 'range', 'window'],
+    synopsis: 'highlight <sectionId> --rev <n> --range <start>:<end> [--window <id>]',
+    run: (c) =>
+      act(c, {
+        type: 'highlight',
+        sectionId: sectionId(c),
+        rev: integer(required(c.values, 'rev'), '--rev'),
+        ...span(required(c.values, 'range')),
+      }),
+  },
+  {
+    name: 'view',
+    args: ['view'],
+    options: ['window'],
+    synopsis: `view <${VIEWS.join(' | ')}> [--window <id>]`,
+    run: (c) => {
+      const view = c.args[0] as View;
+      if (!VIEWS.includes(view)) throw usage(`The view is one of: ${VIEWS.join(', ')}.`);
+      return act(c, { type: 'view', view });
+    },
+  },
+  {
+    name: 'focus',
+    args: ['on|off'],
+    options: ['window'],
+    synopsis: 'focus <on | off> [--window <id>]',
+    run: (c) => {
+      const state = c.args[0];
+      if (state !== 'on' && state !== 'off') throw usage('Give focus on or focus off.');
+      return act(c, { type: 'focus', on: state === 'on' });
+    },
   },
 ];

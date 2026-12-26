@@ -623,6 +623,23 @@ echo '{"summary":"A gardener.","fields":{"age":"34"}}' |
 
 Entries have no history. The result of an edit lists the old values; keep it if you might want them back.
 
+### Show something in an open window
+
+A command can also turn a window to a book, a section or a phrase, without changing anything in it. First allow it: in that window, click the small terminal symbol beside the server status. It then shows the window’s ID. It is off again after a reload.
+
+```sh
+npm run -s cli -- windows list
+npm run -s cli -- open <book-id>
+npm run -s cli -- navigate <section-id>
+npm run -s cli -- highlight <section-id> --rev 4 --range 120:127
+npm run -s cli -- view codex
+npm run -s cli -- focus on
+```
+
+`highlight` takes the section, revision and range from a search result. The phrase stays marked for a few seconds. `view` is `manuscript`, `maps`, `foreshadow` or `codex`.
+
+With one window allowed, that is the one used. With several, add `--window` and the ID shown in it. A window stays where it is if moving would lose something: text that could not be saved, a half-typed field, an open dialog, or a word you are still composing with an input method. A window in a background tab is moved too, and the command says it is in the background.
+
 ### Unattended use
 
 Add `--json` to get one line that a program can read, and check the exit code:
@@ -634,7 +651,7 @@ Add `--json` to get one line that a program can read, and check the exit code:
 | 3 | NovelStudio is not running, or it is another server | Start it, then run again. |
 | 4 | Conflict; nothing changed | Read the current state and decide again. If a window is busy, save or close that text first. |
 | 5 | Refused; nothing changed | Read the message. |
-| 6 | Unknown: it may or may not have happened | **Do not repeat it.** Read the section, list or backup folder first. |
+| 6 | Unknown: it may or may not have happened | **Do not repeat it.** Read the section, list or backup folder first, or look at the window. |
 | 1 | Something unexpected | Read the message and check the current state. |
 
 ```sh

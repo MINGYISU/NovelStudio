@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 import type {
+  cliActionResponseSchema,
   cliBooksResponseSchema,
   cliCodexResponseSchema,
   cliForeshadowsResponseSchema,
@@ -7,6 +8,7 @@ import type {
   cliSearchResponseSchema,
   cliSectionResponseSchema,
   cliTreeResponseSchema,
+  cliWindowsResponseSchema,
 } from '../shared/schemas/cli.ts';
 
 /**
@@ -133,4 +135,25 @@ export function written(data: { applied: boolean } & Record<string, unknown>): s
       ([key, value]) => `  ${key}: ${typeof value === 'string' ? value : JSON.stringify(value)}`,
     ),
   );
+}
+
+export function windows(data: z.output<typeof cliWindowsResponseSchema>): string {
+  const counted = (n: number, what: string) =>
+    n > 0 && `${n} more open ${n === 1 ? 'window' : 'windows'} ${what}.`;
+  return lines(
+    data.windows.length === 0 && 'No window has command control on.',
+    ...data.windows.map((w) =>
+      lines(
+        `${w.windowId}  ${w.page}${w.focused ? '  (in front)' : w.visible ? '' : '  (in the background)'}`,
+        w.bookTitle !== null &&
+          `    ${w.bookTitle}${w.sectionTitle === null ? '' : ` / ${w.sectionTitle}`}${w.focusMode ? '  [focus mode]' : ''}`,
+      ),
+    ),
+    counted(data.notEnabled, 'with command control off'),
+    counted(data.silent, 'did not answer'),
+  );
+}
+
+export function acted(data: z.output<typeof cliActionResponseSchema>): string {
+  return data.visible ? 'Done.' : 'Done. That window is in the background.';
 }

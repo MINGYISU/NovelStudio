@@ -21,6 +21,7 @@ import { registerMapRoutes } from './routes/maps.ts';
 import { registerNodeRoutes } from './routes/nodes.ts';
 import { registerNoteRoutes } from './routes/notes.ts';
 import { registerServerRoutes, SERVER_EVENTS_URL } from './routes/server.ts';
+import { registerWindowRoutes } from './routes/windows.ts';
 import { registerSecurity } from './security.ts';
 import { AutomationReadService } from './services/automation-read.ts';
 import { AutomationWriteService } from './services/automation-write.ts';
@@ -36,6 +37,7 @@ import { ManuscriptService } from './services/manuscript.ts';
 import { SearchReplaceService } from './services/search-replace.ts';
 import { ServerLifecycle } from './services/server-lifecycle.ts';
 import { SnapshotService } from './services/snapshots.ts';
+import { WindowControlService } from './services/window-control.ts';
 import { WindowHub, type WindowHubOptions } from './services/window-hub.ts';
 
 export const JSON_BODY_LIMIT = 25 * 1024 * 1024;
@@ -194,6 +196,13 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       isStopping: () => lifecycle.stopping,
     });
     registerAutomationRoutes(app, { read, write, hub });
+    const control = new WindowControlService({
+      library,
+      read,
+      hub,
+      isStopping: () => lifecycle.stopping,
+    });
+    registerWindowRoutes(app, { control, hub });
   }
 
   const indexFile = options.clientDir ? path.join(options.clientDir, 'index.html') : null;

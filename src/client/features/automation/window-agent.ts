@@ -6,12 +6,16 @@ import { snapshotsKey } from '../../api/content.ts';
 import { threadsKey } from '../../api/foreshadows.ts';
 import { treeKey } from '../../api/nodes.ts';
 import { notesKey } from '../../api/notes.ts';
+import { WINDOW_ID } from '../../stores/window-control.ts';
 import { saverRegistry } from '../editor/save-registry.ts';
 import { useTitleDrafts } from '../manuscript/title-edit.ts';
 import { isUnsavedDraft, useNoteDrafts } from '../notes/note-drafts.ts';
 import { isBusy, type WindowWork } from './busy.ts';
 import { useGuardStore } from './guard-store.ts';
+import { createScreen, describeWindow } from './screen.ts';
 import { entryHold, isHeld } from './unsaved-registry.ts';
+import { createActionRunner } from './window-actions.ts';
+import { apiRequest } from '../../api/http.ts';
 
 /** A held window lets go by itself after this long, in case the release never arrives. */
 export const GUARD_EXPIRY_MS = 10_000;
@@ -45,7 +49,10 @@ const codexEntries = (client: QueryClient) =>
       .map((e) => [e.id, e.updatedAt]),
   );
 
-/** What one window does when something outside the app is about to change, or has changed, a book. */
+/**
+ * What one window does when something outside the app is about to change, or has changed, a book,
+ * or asks to be shown something.
+ */
 export function createWindowAgent(client: QueryClient) {
   const composing = trackComposition();
   const work: WindowWork = {
@@ -90,15 +97,30 @@ export function createWindowAgent(client: QueryClient) {
     else void client.invalidateQueries({ queryKey: codexKey(bookId) });
   }
 
+  const act = createActionRunner({
+    windowId: WINDOW_ID,
+    screen: createScreen(client, composing, reopenSection),
+    report: (result) => {
+      // A lost report leaves the command line not knowing, which it says.
+      void apiRequest('/api/server/automation/results', { method: 'POST', json: result }).catch(
+        (error: unknown) => console.error(error),
+      );
+    },
+  });
+
   return {
+    describe: describeWindow,
     check(requestId: string, affected: Affected) {
       if (isBusy(affected, work)) return 'busy' as const;
       useGuardStore.getState().hold(requestId, affected);
       setTimeout(() => useGuardStore.getState().release(requestId), GUARD_EXPIRY_MS);
       return 'ok' as const;
     },
-    receive(message: Extract<ServerMessage, { type: 'release' | 'changed' }>): void {
-      if (message.type === 'release') {
+    receive(message: Extract<ServerMessage, { type: 'release' | 'changed' | 'act' }>): void {
+      if (message.type === 'act') {
+        // After the changes already announced, without holding up those still to come.
+        void queue.then(() => act(message));
+      } else if (message.type === 'release') {
         then(() => useGuardStore.getState().release(message.requestId));
       } else {
         then(() => apply(message.change));

@@ -389,6 +389,8 @@ All under `/api`, JSON in/out, bodies validated with Zod. Errors: `{ "error": { 
 | `GET /cli/books` · `GET /cli/books/:id/tree` · `GET /cli/sections/:id` · `POST /cli/books/:id/search` · `GET /cli/books/:id/codex` · `…/maps` · `…/foreshadows?unresolved=1` | M16A reads for the command line (§17.1): saved state, permitted fields only, plain text never editor JSON. |
 | `POST /cli/books` · `/cli/books/:id/sections` · `/cli/sections/:id/{rename,move,edit,trash}` · `/cli/books/:id/codex/entries` · `/cli/codex/:id/edit` · `/cli/books/:id/backup` | M16A writes. Every body states `apply`; `false` previews (§17.2). |
 | `POST /server/automation/replies` | An open browser's answer to a guard (§17.2): `{ requestId, connectionId, answer: "ok"\|"busy"\|"unresponsive" }` → `204`. |
+| `GET /cli/windows` · `POST /cli/windows/actions` | M16B (§17.3): `{ windows, notEnabled, silent }`; `{ windowId?, action }` → `{ windowId, action, visible }` once the window has done it. |
+| `POST /server/automation/windows` · `…/results` | An open browser's answers: its windows' states, and what came of an action → `204`. |
 
 **Language parameters (M10 baseline, extended in M15 by §16.1).** The endpoints that create text for the user take the interface language of that moment, always sent by the client: an optional `locale` (`en` | `fr` | `ja` | `ko` | `zh-CN` | `zh-TW`, default `en`, anything else is `400 VALIDATION_ERROR`) in the JSON body of `POST /books` (default Codex categories; `zh-CN` and `zh-TW` also set the Chinese numbering preset), `POST /books/:id/codex/seed`, `POST /books/:id/maps` (default title and template node titles), `POST /nodes/:id/duplicate` and `POST /maps/:id/duplicate` (copy suffix; the duplicate endpoints accept an empty body); as a multipart field of `POST /import/text` (both modes: the *Front matter* title and the Codex defaults; the numbering preset stays the user's choice) and `POST /import/cold-backup` (the suffix of a restored book's title). `GET /books/:id/export` takes `lang` (the same values, default `en`) for the `(untitled)` and image placeholders. Error responses stay English; the client translates by `error.code`.
 
@@ -692,6 +694,7 @@ It connects only to `127.0.0.1`: port 4317 expecting a production server, or wit
 | `books list`, `tree`, `section read`, `search`, `codex list`, `maps list`, `foreshadow list [--unresolved]` | Saved state only. Search returns section ID, revision, context and a range: UTF-16 offsets into the section's plain text (`src/shared/passage.ts`, the same text as `docToPlainText`). "Unresolved" means planned or planted. |
 | `books create`, `section create/rename/move/edit/trash`, `codex create/edit`, `backup` | Exactly one of `--dry-run` and `--apply`. Prose and field values are JSON on stdin. |
 | `export --format md\|txt` | The reader export (§ `GET /books/:id/export`), printed exactly, or `{ fileName, content }` with `--json`. |
+| `windows list`, `open`, `navigate`, `highlight`, `view`, `focus` | What an open window shows, never what is stored (§17.3). |
 
 `--json` prints one line: `{"version":1,"ok":true,"data":…}` or `{"version":1,"ok":false,"error":{"code","message"}}`. Diagnostics go to stderr. Without it, control characters in book text are replaced before they reach a terminal.
 
@@ -701,9 +704,9 @@ It connects only to `127.0.0.1`: port 4317 expecting a production server, or wit
 | 1 | Unexpected error |
 | 2 | Wrong usage or invalid input |
 | 3 | No server, the wrong server or mode, or it is stopping |
-| 4 | Conflict: stale revision or precondition, passage mismatch, a window busy or silent. Nothing changed |
-| 5 | Refused: not found, a passage that cannot be reworded, pending restore, and other rules |
-| 6 | Unknown outcome: a write was sent and no usable answer came back. Read the state before trying again |
+| 4 | Conflict: stale revision or precondition, passage mismatch, a window busy or (before a write) silent. Nothing changed |
+| 5 | Refused: not found, a passage that cannot be reworded, pending restore, no or several possible windows, control off, and other rules |
+| 6 | Unknown outcome: a write or window action was sent and no usable answer came back. Look before trying again |
 
 The flags protect against mistakes. They do not sandbox another program that has local access.
 
@@ -725,9 +728,14 @@ After `changed`, windows drop clean copies and read them again; a dirty one is n
 
 ### 17.3 Addressing an open window (M16B, CLI-05..07)
 
-Reuse the §15 server-sent event stream and BroadcastChannel relay. Keep a short-lived in-memory registry of per-window UUIDs, availability and explicit control opt-in. Distinguish window IDs from the browser connection owner. Keep lifecycle events working and never count a CLI request as an open window.
+Commands `windows list`, `open <bookId>`, `navigate <sectionId>`, `highlight <sectionId> --rev n --range s:e`, `view <manuscript|maps|foreshadow|codex>` and `focus <on|off>`. All but the first take `--window <id>` (the whole id or its first 8 or more characters). They need no `--apply`: nothing stored changes.
 
-1. `windows list` exposes eligible targets. With one eligible window it can be inferred. With several, require `--window <id>`. With none, return an error. No queued actions for future windows.
-2. Accept only typed actions (`open`, `navigate`, `highlight`, `view`, `focus`). Route a request ID, target, expiry and validated arguments through the relay. Ignore duplicate, expired or misaddressed requests. Never accept scripts, selectors or arbitrary URLs.
-3. The target checks opt-in, save state, active input composition and navigation guards before acting. For highlights, verify section revision and range against the same plain-text projection used by search. Use a shared mapping from UTF-16 offsets to editor positions and a temporary decoration. Reject stale matches instead of guessing among repeated phrases.
-4. Return a correlated acknowledgement over local HTTP after the requested view or passage is visible in the target. Distinguish refusal from an unknown outcome after disconnect or timeout. Do not replay on reconnect. Keep IDs, commands and highlights transient. No persistent automation data or change to cold backup contents.
+**Opt-in.** Each window has an id made when it loads and a toggle beside the server status, off by default. Both live only in the page's memory, so a reload turns control off and gives a new id.
+
+**Finding windows** (`services/window-control.ts`). There is no registry: each command asks. The server sends `roll` over the §15 stream, the connection holder asks the other windows as for a guard, and posts their states with the number that stayed silent. A window with control off reports only its id. With no `--window`, the command goes to the only controllable window; none is `NO_WINDOW`, and several, or any silent window, is `AMBIGUOUS_WINDOW`.
+
+**Acting.** The server first checks the request against stored data (live book and section; for a highlight the revision, and a range that is whole characters within one paragraph), so a request that cannot work disturbs no window. It then sends `act {requestId, windowId, expiresAt, command}` once. Commands are a closed set of typed values; there are no scripts, selectors or addresses. Only the named window acts, once per request id, one request at a time, and never after `expiresAt` (6 s).
+
+The window refuses if control is off, or if it has anything to lose: an input method composing, an open dialog or menu, a title, synopsis, codex or note draft, a focused text field changed since it was focused, a change in flight, or a command-line write in progress. It first saves pending section and map text, and refuses if anything stays unsaved. It then moves with the app's own router. A highlight compares the revision (reopening an older clean copy) and the text at the range, maps the offsets with `passagePositions` in `src/shared/passage.ts`, and adds a decoration that goes after 10 s or on the next edit.
+
+**Answering.** The target posts `done`, `control_off`, `busy`, `stale`, `wrong_view` or `not_shown` with whether it is visible, after what was asked is on screen. The server waits 8 s. No answer is `UNKNOWN_OUTCOME` (exit 6), because the window may still have acted; nothing is queued or sent again.

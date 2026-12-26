@@ -244,6 +244,12 @@ The ID remap covers parents, cover/background/entry images, Codex categories, ma
 
 A new kind of draft must be visible to that busy check, or a command could write under it: register it in [unsaved-registry.ts](../src/client/features/automation/unsaved-registry.ts).
 
+### 4.6 Showing something in a window
+
+[window-control.ts](../src/server/services/window-control.ts) checks the request, asks which windows exist and sends one of them a typed action. In that window, [window-actions.ts](../src/client/features/automation/window-actions.ts) holds the rules for when to act and [screen.ts](../src/client/features/automation/screen.ts) does it: moves the router, waits until the result is on screen and reports. A highlight is the decoration in [highlight-extension.ts](../src/client/features/editor/highlight-extension.ts).
+
+A window that moves unmounts what it showed, so the drafts above matter here too. A focused text field that changed counts as busy without being registered; mark one `data-safe-to-leave` only if its draft is registered or losing it does no harm.
+
 ---
 
 ## 5. Recipes for common changes

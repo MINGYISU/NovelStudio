@@ -29,6 +29,9 @@ ${COMMANDS.map((c) => `  ${c.synopsis}${c.write ? '  *' : ''}`).join('\n')}
 
 * changes something: give exactly one of --dry-run (preview) or --apply.
 
+open, navigate, highlight, view and focus only change what a window shows. Switch command control
+on in that window first. With several such windows, name one with --window <id>.
+
   --port <n>   Server port (default ${PRODUCTION_PORT}).
   --dev        Talk to the development server (port ${DEVELOPMENT_PORT}).
   --json       One JSON line: {"version":1,"ok":true,"data":…}
@@ -174,7 +177,7 @@ function context({ command, args, values }: Parsed, io: Io): Context {
     },
     async api<S extends z.ZodType>(call: Call, schema: S): Promise<z.output<S>> {
       await ready();
-      const writing = apply && call.method === 'POST';
+      const writing = (apply || call.acts === true) && call.method === 'POST';
       const timeout = call.path.endsWith('/backup') ? BACKUP_TIMEOUT_MS : TIMEOUT_MS;
       const reply = await request(port, call, writing, timeout);
       const parsed = schema.safeParse(json(reply.body));

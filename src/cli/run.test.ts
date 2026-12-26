@@ -133,6 +133,32 @@ describe('the command line against a running server (CLI-01..04, CLI-06)', () =>
     expect((await at(['tree', ID])).code).toBe(5);
   });
 
+  it('names the windows and what each shows, for a person to choose from', async () => {
+    expect((await at(['windows', 'list'])).out).toContain('No window has command control on.');
+    const windowId = '11111111-1111-4111-8111-111111111111';
+    let connectionId = '';
+    h.app.windowHub!.connect({
+      send: (message) => {
+        if (message.type === 'hello') connectionId = message.connectionId;
+        if (message.type !== 'roll') return;
+        const shown = { page: 'library', bookId: null, sectionId: null } as const;
+        const seen = { focusMode: false, visible: false, focused: false };
+        h.app.windowHub!.rolled({
+          requestId: message.requestId,
+          connectionId,
+          windows: [
+            { windowId, control: true, ...shown, ...seen },
+            { windowId: '22222222-2222-4222-8222-222222222222', control: false },
+          ],
+          silent: 0,
+        });
+      },
+    });
+    const listed = (await at(['windows', 'list'])).out;
+    expect(listed).toContain(`${windowId}  library  (in the background)`);
+    expect(listed).toContain('1 more open window with command control off.');
+  });
+
   it('creates and edits a codex entry from values on standard input', async () => {
     const book = await fetch(`http://${LISTEN_HOST}:${port}/api/books`, {
       method: 'POST',
@@ -196,6 +222,12 @@ describe('what the command line rejects before talking to a server', () => {
     [['section', 'edit', ID, '--rev', '1', '--range', '1-2', '--dry-run']],
     [['export', ID, '--format', 'pdf']],
     [['books', 'list', '--port', '70000']],
+    [['open', 'not-an-id']],
+    [['view', 'settings']],
+    [['focus', 'maybe']],
+    [['focus', 'on', '--window', 'abc']],
+    [['highlight', ID, '--range', '0:1']],
+    [['navigate', ID, '--apply']],
   ])('%j is wrong usage', async (argv) => {
     const result = await cli([...argv, '--json']);
     expect(result.code, result.out).toBe(2);
@@ -239,6 +271,13 @@ describe('a server that misbehaves', () => {
 
   const create = (mode: '--apply' | '--dry-run') =>
     cli(['books', 'create', '--title', 'x', mode, '--port', String(port)]);
+
+  it('does not know whether a window acted when the answer is lost (CLI-06)', async () => {
+    respond = (request) => request.socket.destroy();
+    const result = await cli(['open', ID, '--port', String(port)]);
+    expect(result.code).toBe(6);
+    expect(requests).toEqual(['GET /api/health', 'POST /api/cli/windows/actions']);
+  });
 
   it('reports an unknown outcome when a write gets no answer, and does not send it twice', async () => {
     respond = (request) => request.socket.destroy();

@@ -1,6 +1,7 @@
+import { Schema } from '@tiptap/pm/model';
 import { describe, expect, it } from 'vitest';
 import { docToPlainText } from './prosemirror-text.ts';
-import { projectDoc, replacePassage, searchPassages } from './passage.ts';
+import { passagePositions, projectDoc, replacePassage, searchPassages } from './passage.ts';
 import type { ContentDoc } from './schemas/content.ts';
 import { contentSchema } from './schemas/content.ts';
 
@@ -123,5 +124,55 @@ describe('rewording a passage (CLI-04)', () => {
       ),
     );
     expect(reword(anchored, 'ring', '')).toEqual({ ok: false, reason: 'anchor' });
+  });
+});
+
+/** The node sizes of the editor's schema: text, leaves and everything that holds content. */
+const editorSchema = new Schema({
+  nodes: {
+    doc: { content: '(block | image)+' },
+    paragraph: { group: 'block', content: 'inline*' },
+    heading: { group: 'block', content: 'inline*', attrs: { level: { default: 1 } } },
+    blockquote: { group: 'block', content: 'block+' },
+    horizontalRule: { group: 'block' },
+    image: { atom: true, attrs: { assetId: {}, size: {}, caption: {} } },
+    hardBreak: { group: 'inline', inline: true },
+    text: { group: 'inline' },
+  },
+  marks: { italic: {}, authorNoteAnchor: { attrs: { noteId: {} } } },
+});
+
+describe('where a passage is in the editor (CLI-05)', () => {
+  const picture = {
+    type: 'image',
+    attrs: { assetId: NOTE, size: 'medium', caption: 'A lamp' },
+  };
+  const source = doc(
+    { type: 'heading', attrs: { level: 1 }, content: [text('灯 🏮 lamp')] },
+    { type: 'paragraph' },
+    picture,
+    { type: 'blockquote', content: [paragraph(text('“灯” and '), text('lamp', italic))] },
+    { type: 'horizontalRule' },
+    paragraph(text('one'), { type: 'hardBreak' }, text('two 🏮灯 lamp', note)),
+  );
+  const editorDoc = editorSchema.nodeFromJSON(source);
+
+  it.each(['灯', 'lamp', '🏮灯', 'two'])('points at every "%s", repeated or not', (query) => {
+    const matches = searchPassages(source, query, true);
+    expect(matches.length).toBeGreaterThan(0);
+    for (const { start, end } of matches) {
+      const range = passagePositions(source, start, end)!;
+      expect(editorDoc.textBetween(range.from, range.to)).toBe(query);
+    }
+  });
+
+  it('refuses half a character, several paragraphs and anything outside the text', () => {
+    const all = projectDoc(source).text;
+    const lantern = all.indexOf('🏮');
+    expect(passagePositions(source, lantern + 1, lantern + 2)).toBeNull();
+    expect(passagePositions(source, 0, all.indexOf('and'))).toBeNull();
+    expect(passagePositions(source, all.indexOf('*'), all.indexOf('*') + 1)).toBeNull();
+    expect(passagePositions(source, 3, 3)).toBeNull();
+    expect(passagePositions(source, all.length, all.length + 1)).toBeNull();
   });
 });

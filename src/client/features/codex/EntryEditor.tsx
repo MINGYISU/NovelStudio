@@ -238,6 +238,7 @@ export function EntryEditor({ bookId, entry, category }: EntryEditorProps) {
         className={styles.titleInput}
         aria-label={t('codex.editor.titleLabel')}
         maxLength={CODEX_TITLE_MAX}
+        data-safe-to-leave=""
         value={draft.title}
         onChange={(e) => change({ ...draft, title: e.target.value })}
         onBlur={() => draft.title.trim() === '' && change({ ...draft, title: saved.current.title })}
@@ -281,6 +282,7 @@ export function EntryEditor({ bookId, entry, category }: EntryEditorProps) {
             className={uiStyles.input}
             rows={5}
             maxLength={CODEX_SUMMARY_MAX}
+            data-safe-to-leave=""
             value={draft.summary}
             onChange={(e) => change({ ...draft, summary: e.target.value })}
           />
@@ -295,6 +297,7 @@ export function EntryEditor({ bookId, entry, category }: EntryEditorProps) {
                 className={styles.fieldName}
                 aria-label={t('codex.editor.fieldNameLabel', { number: index + 1 })}
                 maxLength={CODEX_LABEL_MAX}
+                data-safe-to-leave=""
                 value={field.label}
                 onChange={(e) => setField(field.key, { label: e.target.value })}
                 onBlur={() =>
@@ -359,6 +362,7 @@ export function EntryEditor({ bookId, entry, category }: EntryEditorProps) {
                 aria-label={field.label}
                 rows={4}
                 maxLength={CODEX_VALUE_MAX}
+                data-safe-to-leave=""
                 value={field.value}
                 onChange={(e) => setField(field.key, { value: e.target.value })}
               />
@@ -367,6 +371,7 @@ export function EntryEditor({ bookId, entry, category }: EntryEditorProps) {
                 className={styles.fieldValue}
                 aria-label={field.label}
                 maxLength={CODEX_VALUE_MAX}
+                data-safe-to-leave=""
                 value={field.value}
                 onChange={(e) => setField(field.key, { value: e.target.value })}
               />

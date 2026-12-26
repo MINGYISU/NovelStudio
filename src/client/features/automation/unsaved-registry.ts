@@ -24,6 +24,7 @@ export function holdUnsaved(key: string): () => void {
 }
 
 export const isHeld = (key: string): boolean => holds.has(key);
+export const anyHeld = (): boolean => holds.size > 0;
 
 export function useUnsavedHold(key: string, unsaved: boolean): void {
   useEffect(() => (unsaved ? holdUnsaved(key) : undefined), [key, unsaved]);
