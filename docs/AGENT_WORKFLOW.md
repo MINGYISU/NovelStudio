@@ -31,7 +31,16 @@ Use the same pattern for `codex/<task>` and `antigravity/<task>`. Worktrees shar
 
 First apply the documentation-only exception in [AGENTS.md](../AGENTS.md#workflow): non-functional text changes need text/diff review, not tests or application checks, unless the user explicitly requests them. The commands below apply to changes that require application validation.
 
-Always set `NOVEL_DATA_DIR` to a development or temporary location before running scripts. The shared rules prohibit accessing real manuscripts or user backup folders. Run the required checks from the task's worktree with a fresh temporary directory:
+Always set `NOVEL_DATA_DIR` to a development or temporary location before running scripts. The shared rules prohibit accessing real manuscripts or user backup folders. For quick feedback between edits, run the following in the task worktree:
+
+```sh
+export NOVEL_DATA_DIR="$(mktemp -d -t novelstudio-fast)"
+npm run check:fast
+```
+
+This checks tracked whitespace against HEAD, runs Prettier in check mode and ESLint on changed and new JS/TS files, then runs Vitest with `--changed`. It covers staged and unstaged work and non-ignored new files. Committed changes, dynamic dependencies and browser behavior can be missed. A zero-test result is allowed here only.
+
+Before handoff and merge, run all required checks with a fresh temporary directory:
 
 ```sh
 export NOVEL_DATA_DIR="$(mktemp -d -t novelstudio-agent-checks)"
@@ -44,6 +53,8 @@ npm run test:e2e
 Tests create isolated fixtures. Playwright starts its own temporary-data server and refuses to reuse an existing server. Its fixed ports, 4419 and 5174, mean E2E runs across worktrees must be serialized. Coordinate who runs them; wait for the owner to finish if occupied. Report failures or blocked checks accurately.
 
 Development uses each worktree's own `.data-dev/`. Coordinate development server ports as well; do not attach to an unknown running instance. Never use the production launcher for agent development.
+
+Both required PR jobs still run in full for application changes, including the build. The same checks run on pushes to main. In the GitHub Actions run summary, each job reports elapsed seconds from its first step through validation and up to ten slowest tests. Jobs overlap, so use the run duration for total wall time. Compare several similar runs before optimizing. Raw JSON stays on the runner.
 
 ## Commit and review
 

@@ -60,6 +60,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - name: Start timer and isolate test data
+        run: |
+          echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+          echo "NOVEL_DATA_DIR=$(mktemp -d)" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -68,8 +72,11 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
-      - run: npm test
+      - run: npm test -- --reporter=default --reporter=json --outputFile.json="$RUNNER_TEMP/vitest.json"
       - run: npm run build
+      - name: Summarize check job and slowest unit/API tests
+        if: always()
+        run: node scripts/ci-summary.mjs Vitest "$RUNNER_TEMP/vitest.json" >> "$GITHUB_STEP_SUMMARY"
 
   e2e:
     name: E2E (Playwright)
@@ -78,6 +85,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: Start timer and isolate test data
+        run: |
+          echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+          echo "NOVEL_DATA_DIR=$(mktemp -d)" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -85,7 +96,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - run: npm run test:e2e -- --reporter=list,json
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/playwright.json
+      - name: Summarize browser job and slowest E2E tests
+        if: always()
+        run: node scripts/ci-summary.mjs Playwright "$RUNNER_TEMP/playwright.json" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

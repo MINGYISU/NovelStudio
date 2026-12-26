@@ -152,6 +152,7 @@ Unit tests sit next to the code they test: `tree.test.ts` beside `tree.ts`.
 | `dev` | Fastify (watch, `tsx`, port 4318) + Vite dev server (5173, opens the browser). Uses `NODE_ENV=development` and `NOVEL_DATA_DIR=./.data-dev`. |
 | `build` | Type-check and build client to `dist/client`, server to `dist/server`. |
 | `start` | Run the built server on port 4317 with the **real** data dir; serves the built client. |
+| `check:fast` | Local iteration only. Check tracked whitespace, format and lint changed JS/TS files, then run affected Vitest tests. Full validation remains mandatory before merge. |
 | `test` | Vitest (unit + API). Every test uses a fresh temp data dir. |
 | `test:e2e` | Playwright (Chromium) against its own server (port 4419) and Vite (5174) with a fresh temp data dir; it never touches `./.data-dev`. Run `npx playwright install chromium` once. |
 | `typecheck`, `lint`, `format` | |
