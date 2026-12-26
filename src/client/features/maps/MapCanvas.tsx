@@ -135,7 +135,6 @@ function MapCanvasInner({
   const [focusTitleId, setFocusTitleId] = useState<string | null>(null);
   const [changes, setChanges] = useState(0);
   const wrapper = useRef<HTMLDivElement>(null);
-  const viewport = useRef<Viewport>({ ...map.data.viewport });
   const latest = useRef({ nodes, edges, direction });
 
   const [saver] = useState(
@@ -179,12 +178,13 @@ function MapCanvasInner({
     const data = toMapData(
       latest.current.nodes,
       latest.current.edges,
-      viewport.current,
+      // Edge drags can auto-pan beyond the last onMoveEnd event.
+      getViewport(),
       latest.current.direction,
     );
     cacheMapData(client, bookId, map.id, data);
     saver.update(data);
-  }, [changes, client, bookId, map.id, saver]);
+  }, [changes, client, bookId, getViewport, map.id, saver]);
 
   const touch = useCallback(() => setChanges((n) => n + 1), []);
   const notifyError = (message: string) =>
@@ -300,7 +300,7 @@ function MapCanvasInner({
           : [],
       ),
     );
-    const laid = layoutMap(toMapData(nodes, edges, viewport.current, direction), to, sizes);
+    const laid = layoutMap(toMapData(nodes, edges, getViewport(), direction), to, sizes);
     const positions = new Map(laid.nodes.map((n) => [n.id, n.position]));
     setNodes((current) =>
       current.map((n) => ({ ...n, position: positions.get(n.id) ?? n.position })),
@@ -309,10 +309,7 @@ function MapCanvasInner({
     touch();
     // The new view is saved with the new positions, once the animation has ended.
     window.setTimeout(() => {
-      void fitView({ padding: 0.2, duration: 250 }).then(() => {
-        viewport.current = getViewport();
-        touch();
-      });
+      void fitView({ padding: 0.2, duration: 250 }).then(touch);
     }, 60);
   };
 
@@ -439,16 +436,13 @@ function MapCanvasInner({
             onDelete={({ nodes: gone, edges: goneEdges }) =>
               setDeleted({ nodes: gone as StoryFlowNode[], edges: goneEdges })
             }
-            onMoveEnd={(event, vp) => {
-              viewport.current = vp;
+            onMoveEnd={(event) => {
               // Only the user's own panning and zooming is saved; automatic moves save themselves.
               if (event && !readOnly) touch();
             }}
             onInit={() => {
               if (startsAtDefaultView && map.data.nodes.length > 0) {
-                void fitView({ padding: 0.2 }).then(() => {
-                  viewport.current = getViewport();
-                });
+                void fitView({ padding: 0.2 });
               }
             }}
             defaultViewport={map.data.viewport}

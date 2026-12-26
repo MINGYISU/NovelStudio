@@ -326,7 +326,14 @@
 
 .portraitActions {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.4rem;
+  width: 100%;
+}
+
+.portraitActions button {
+  max-width: 100%;
+  white-space: normal;
 }
 
 .headFields {
