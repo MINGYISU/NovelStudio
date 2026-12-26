@@ -238,6 +238,12 @@ flowchart TD
 
 The ID remap covers parents, cover/background/entry images, Codex categories, map links, occurrence section and thread IDs, snapshot section IDs, section header images, and anchor marks and `image` nodes inside section and snapshot content. Node and edge IDs inside a map are local to that map and are kept.
 
+### 4.5 A write from the command line
+
+[run.ts](../src/cli/run.ts) checks the server and posts to [routes/automation.ts](../src/server/routes/automation.ts). [automation-write.ts](../src/server/services/automation-write.ts) rehearses the change in a rolled-back transaction, asks open windows through [window-hub.ts](../src/server/services/window-hub.ts), writes, and tells them what changed. In the browser, [server-connection.ts](../src/client/stores/server-connection.ts) relays the messages and [features/automation/](../src/client/features/automation/) decides whether a window is busy and refreshes it. See ARCHITECTURE §17.
+
+A new kind of draft must be visible to that busy check, or a command could write under it: register it in [unsaved-registry.ts](../src/client/features/automation/unsaved-registry.ts).
+
 ---
 
 ## 5. Recipes for common changes
@@ -267,7 +273,7 @@ General rules: `src/shared/` stays pure (no DOM, Node APIs or I/O); no new depen
 ## 6. Known sharp edges
 
 - **Maps are last-writer-wins.** No `rev` check; two tabs editing one map overwrite each other. A map whose stored JSON could not be fully read is `damaged` and refuses saves (`MAP_DAMAGED`) so the stored text is never lost.
-- **Codex entry edits are outside the save guards.** [EntryEditor.tsx](../src/client/features/codex/EntryEditor.tsx) has its own 600 ms debounce and save queue and flushes on unmount and when the tab hides, but it is not in `SaverRegistry`. `beforeunload`, export guards and `hasUnsavedWork` do not see it, and it does not use keepalive.
+- **Codex entry edits are outside the save guards.** [EntryEditor.tsx](../src/client/features/codex/EntryEditor.tsx) has its own 600 ms debounce and save queue and flushes on unmount and when the tab hides, but it is not in `SaverRegistry`. `beforeunload`, export guards and `hasUnsavedWork` do not see it, and it does not use keepalive. Command-line writes do see it (§4.5).
 - **Unsaved text lives only in browser memory.** Guards reduce loss on navigation and unload but cannot survive a browser crash. They also only cover the current tab; an export cannot flush another tab's edits.
 - **Hot backups contain the database only.** Image files are not restored by a hot restore.
 - **No single-instance lock.** Two server processes on one data directory are not prevented.

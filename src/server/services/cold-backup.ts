@@ -618,6 +618,13 @@ export class ColdBackupService {
     return dir;
   }
 
+  /** Where an export would go and with which options. Writes nothing (CLI-04). */
+  previewExport() {
+    const { includeSnapshots, keepNewestPerBook } = this.settings().settings;
+    const location = checkLocation(this.resolveDir(undefined), this.ctx, { probe: false });
+    return { dir: location.dir, includeSnapshots, keepNewestPerBook };
+  }
+
   /** Writes one book as a v2 backup folder (COLD-12) and returns where it is. */
   async exportBook(bookId: string, options: ExportOptions = {}): Promise<ExportResult> {
     const location = checkLocation(this.resolveDir(options.dir), this.ctx);

@@ -19,6 +19,7 @@
     "typecheck": "tsc -p tsconfig.server.json --noEmit && tsc -p tsconfig.client.json --noEmit && tsc -p tsconfig.node.json --noEmit",
     "lint": "eslint .",
     "format": "prettier --write .",
+    "cli": "tsx src/cli/index.ts",
     "seed:dev": "NODE_ENV=development NOVEL_DATA_DIR=./.data-dev tsx src/server/scripts/seed-dev.ts",
     "backup:cold": "tsx src/server/scripts/cold-backup.ts",
     "restore:cold": "tsx src/server/scripts/restore-cold.ts",

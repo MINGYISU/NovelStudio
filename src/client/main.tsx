@@ -5,6 +5,7 @@ import { BrowserRouter } from 'react-router';
 import { App } from './App.tsx';
 import './stores/appearance.ts';
 import './stores/locale.ts';
+import { createWindowAgent } from './features/automation/window-agent.ts';
 import { flushForExport } from './features/settings/export-guard.tsx';
 import { startServerConnection } from './stores/server-connection.ts';
 import './styles/tokens.css';
@@ -17,7 +18,7 @@ const queryClient = new QueryClient({
 });
 
 // Before the server stops, every window sends what it has not saved yet (SRV-02).
-startServerConnection(() => void flushForExport(true));
+startServerConnection(() => void flushForExport(true), createWindowAgent(queryClient));
 
 createRoot(root).render(
   <StrictMode>

@@ -6,6 +6,7 @@ import { getSchemaVersion } from '../db/migrate.ts';
 import type { Db } from '../db/connection.ts';
 import { ApiError, parseOrThrow } from '../errors.ts';
 import type { ServerLifecycle } from '../services/server-lifecycle.ts';
+import type { WindowHub } from '../services/window-hub.ts';
 
 export const SERVER_EVENTS_URL = '/api/server/events';
 const HEARTBEAT_MS = 25_000;
@@ -21,12 +22,13 @@ export function registerServerRoutes(
     db: Db;
     paths: DataPaths;
     lifecycle: ServerLifecycle;
+    hub: WindowHub;
     mode: 'development' | 'production';
     port: number;
     canStop: boolean;
   },
 ): void {
-  const { db, paths, lifecycle, mode, port, canStop } = deps;
+  const { db, paths, lifecycle, hub, mode, port, canStop } = deps;
   const startedAt = new Date().toISOString();
 
   const status = () => ({
@@ -82,9 +84,13 @@ export function registerServerRoutes(
       stopping: () => stream.write('event: stopping\ndata: {}\n\n'),
       end: () => stream.end(),
     });
+    const windows = hub.connect({
+      send: (message) => stream.write(`event: automation\ndata: ${JSON.stringify(message)}\n\n`),
+    });
     stream.once('close', () => {
       clearInterval(heartbeat);
       disconnect();
+      windows.disconnect();
     });
   });
 }

@@ -23,7 +23,7 @@ Specs: [PRD.md](./PRD.md) · [ARCHITECTURE.md](./ARCHITECTURE.md) · [COLD_BACKU
 | M13 | Private passage notes | NOTE-01..10, ED-12, COLD-09, I18N-01..10 | ☐ Implemented on `claude/m13-passage-notes`; awaiting review |
 | M14 | Settings and manuscript sidebar polish | TREE-05/06/11, DISP-01..03, I18N-01/02, COLD-01/06/09..11, HOT-02 | ☐ Implemented on `claude/m14-settings-polish`; awaiting review |
 | M15 | Four additional interface languages | I18N-01..13 | ☐ Implemented on `claude/m15-interface-languages`; awaiting review |
-| M16 | Local CLI for data and window control | CLI-01..07, ED-12, NOTE-04/06/09, SNAP-01 | ☐ Planned |
+| M16 | Local CLI for data and window control | CLI-01..07, ED-12, NOTE-04/06/09, SNAP-01 | ☐ M16A implemented on `claude/m16-local-cli`; awaiting review. M16B not started |
 
 **Before writing real chapters**, set a cold backup folder and make sure one export has succeeded. (M9 fixed the ways typed text could be lost that the post-M8 review found; see M9 group A.)
 
@@ -884,6 +884,8 @@ Extend English and Simplified Chinese with **繁體中文** (`zh-TW`), **日本�
 | Illustration (export) | 插圖 | 挿絵 | 삽화 | Illustration |
 
 ## M16 — Local CLI for data and window control
+
+**Status:** M16A implemented on `claude/m16-local-cli` and awaiting review; not accepted. M16B is not started.
 
 **Planned in two ordered phases.** PRD §12.2, CLI-01..07 and acceptance scenarios 21–22. Architecture §17. External agents use the same documented interface as a writer. No model integration, cloud service or MCP server is required.
 

@@ -3,6 +3,7 @@ import { buildApp, LISTEN_HOST } from './app.ts';
 import { openDataStore } from './bootstrap.ts';
 import { DataDirError } from './config.ts';
 import { ColdBackupService } from './services/cold-backup.ts';
+import { STARTUP_MS } from './services/window-hub.ts';
 
 function parsePort(value: string | undefined, fallback: number): number {
   if (value === undefined || value === '') return fallback;
@@ -35,6 +36,7 @@ async function main(): Promise<void> {
     clientDir: production ? clientDir : undefined,
     extraOriginPorts: production ? [] : [parsePort(process.env.DEV_CLIENT_PORT, 5173)],
     logger: true,
+    windowHub: { startupMs: STARTUP_MS },
     onWrite: () => store.hotBackup.markDirty(),
     // Asked for from the interface: the automatic cold backup finishes writing first.
     stopServer: () => void background.finally(() => shutdown('Stop from the app')),

@@ -89,6 +89,15 @@ export const en = {
     'The cold backup could not be written (for example the folder is not writable or the drive was disconnected). Nothing was kept and earlier backups are untouched.',
   'errors.CONFIRM_TITLE_MISMATCH': 'Type the exact book title to delete it permanently.',
   'errors.CONTENT_INVALID': 'The stored text of this section is unreadable.',
+  'errors.CONFIRM_ID_MISMATCH': 'Repeat the exact section ID to move it to the trash.',
+  'errors.EDITOR_BUSY': 'An open window has unsaved changes there, so nothing was changed.',
+  'errors.EDITOR_UNCONFIRMED':
+    'An open window did not confirm that its changes are saved, so nothing was changed.',
+  'errors.PASSAGE_MISMATCH': 'The text at that range is not the expected text.',
+  'errors.PASSAGE_NOT_EDITABLE': 'This passage cannot be reworded from outside the app.',
+  'errors.PRECONDITION_FAILED': 'This was changed in the meantime. Read it again.',
+  'errors.RESTORE_PENDING':
+    'A hot backup restore is waiting for the next start. Restart NovelStudio or cancel it first.',
   'errors.EXPORT_FAILED': 'The export failed.',
   'errors.FILE_TOO_LARGE': 'This file is too large. Nothing was changed.',
   'errors.FORBIDDEN_HOST': 'This request was blocked for security reasons.',
@@ -195,7 +204,8 @@ export const zh: Record<keyof typeof en, string> = {
   'font.cjk-serif': '宋体（中文衬线）',
   'font.cjk-sans': '苹方（中文无衬线）',
 
-  'errors.BACKUP_CHANGED_WHILE_READING': '读取备份时其中的文件发生了变化，因此没有导入任何内容。请确认没有其他程序正在写入该文件夹，然后重试。',
+  'errors.BACKUP_CHANGED_WHILE_READING':
+    '读取备份时其中的文件发生了变化，因此没有导入任何内容。请确认没有其他程序正在写入该文件夹，然后重试。',
   'errors.BACKUP_INVALID': '无法生成备份。',
   'errors.BACKUP_UNUSABLE': '此备份无法使用。',
   'errors.BACKUP_VERIFY_FAILED': '备份已写入，但校验未通过，因此已被删除。',
@@ -212,9 +222,17 @@ export const zh: Record<keyof typeof en, string> = {
   'errors.COLD_BACKUP_LOCATION_UNAVAILABLE': '冷备份文件夹当前不可用。',
   'errors.COLD_BACKUP_NOT_CONFIGURED': '请先在“设置”中设置冷备份文件夹，或选择一个导出文件夹。',
   'errors.COLD_BACKUP_TOO_LARGE': '此作品的图片太大，无法放进单个冷备份文件，未写入任何内容。',
-  'errors.COLD_BACKUP_WRITE_FAILED': '无法写入冷备份（例如文件夹不可写，或磁盘已断开）。未保留任何内容，之前的备份不受影响。',
+  'errors.COLD_BACKUP_WRITE_FAILED':
+    '无法写入冷备份（例如文件夹不可写，或磁盘已断开）。未保留任何内容，之前的备份不受影响。',
   'errors.CONFIRM_TITLE_MISMATCH': '请输入完整的作品标题，才能永久删除。',
   'errors.CONTENT_INVALID': '此章节保存的文字无法读取。',
+  'errors.CONFIRM_ID_MISMATCH': '请再次输入完全相同的章节 ID，才能将其移入回收站。',
+  'errors.EDITOR_BUSY': '某个打开的窗口在这里有未保存的更改，因此未做任何修改。',
+  'errors.EDITOR_UNCONFIRMED': '某个打开的窗口未确认更改已保存，因此未做任何修改。',
+  'errors.PASSAGE_MISMATCH': '该范围内的文字与预期不符。',
+  'errors.PASSAGE_NOT_EDITABLE': '无法在应用外改写这段文字。',
+  'errors.PRECONDITION_FAILED': '内容在此期间已被更改，请重新读取。',
+  'errors.RESTORE_PENDING': '有一个热备份恢复正等待下次启动。请先重启 NovelStudio 或取消恢复。',
   'errors.EXPORT_FAILED': '导出失败。',
   'errors.FILE_TOO_LARGE': '文件太大，未做任何改动。',
   'errors.FORBIDDEN_HOST': '出于安全原因，此请求已被拦截。',
@@ -349,6 +367,18 @@ export const fr: Record<keyof typeof en, string> = {
   'errors.CONFIRM_TITLE_MISMATCH':
     'Saisissez le titre exact du livre pour le supprimer définitivement.',
   'errors.CONTENT_INVALID': 'Le texte enregistré de cette section est illisible.',
+  'errors.CONFIRM_ID_MISMATCH':
+    'Répétez l’identifiant exact de la section pour la mettre à la corbeille.',
+  'errors.EDITOR_BUSY':
+    'Une fenêtre ouverte contient des modifications non enregistrées à cet endroit : rien n’a été modifié.',
+  'errors.EDITOR_UNCONFIRMED':
+    'Une fenêtre ouverte n’a pas confirmé que ses modifications sont enregistrées : rien n’a été modifié.',
+  'errors.PASSAGE_MISMATCH': 'Le texte de cette plage n’est pas le texte attendu.',
+  'errors.PASSAGE_NOT_EDITABLE':
+    'Ce passage ne peut pas être reformulé depuis l’extérieur de l’application.',
+  'errors.PRECONDITION_FAILED': 'Ce contenu a changé entre-temps. Relisez-le.',
+  'errors.RESTORE_PENDING':
+    'Une restauration de sauvegarde à chaud attend le prochain démarrage. Redémarrez NovelStudio ou annulez-la d’abord.',
   'errors.EXPORT_FAILED': 'L’exportation a échoué.',
   'errors.FILE_TOO_LARGE': 'Ce fichier est trop volumineux. Rien n’a été modifié.',
   'errors.FORBIDDEN_HOST': 'Cette requête a été bloquée pour des raisons de sécurité.',
@@ -486,6 +516,16 @@ export const ja: Record<keyof typeof en, string> = {
     'コールドバックアップを書き込めませんでした（フォルダーに書き込めない、ドライブが外れたなど）。何も残しておらず、以前のバックアップはそのままです。',
   'errors.CONFIRM_TITLE_MISMATCH': '完全に削除するには、作品のタイトルを正確に入力してください。',
   'errors.CONTENT_INVALID': 'このセクションの保存済み本文を読み取れません。',
+  'errors.CONFIRM_ID_MISMATCH':
+    'ゴミ箱に移すには、セクション ID を正確にもう一度指定してください。',
+  'errors.EDITOR_BUSY': '開いているウィンドウに未保存の変更があるため、何も変更しませんでした。',
+  'errors.EDITOR_UNCONFIRMED':
+    '開いているウィンドウが保存済みであることを確認できなかったため、何も変更しませんでした。',
+  'errors.PASSAGE_MISMATCH': '指定した範囲の本文が想定と異なります。',
+  'errors.PASSAGE_NOT_EDITABLE': 'この箇所はアプリの外から書き換えられません。',
+  'errors.PRECONDITION_FAILED': 'その間に内容が変更されました。読み直してください。',
+  'errors.RESTORE_PENDING':
+    'ホットバックアップの復元が次回の起動を待っています。先に NovelStudio を再起動するか、復元を取り消してください。',
   'errors.EXPORT_FAILED': 'エクスポートに失敗しました。',
   'errors.FILE_TOO_LARGE': 'ファイルが大きすぎます。何も変更していません。',
   'errors.FORBIDDEN_HOST': 'セキュリティ上の理由で、このリクエストはブロックされました。',
@@ -620,6 +660,15 @@ export const ko: Record<keyof typeof en, string> = {
     '콜드 백업을 기록할 수 없습니다(폴더에 쓸 수 없거나 드라이브 연결이 끊긴 경우 등). 남긴 파일은 없으며 이전 백업은 그대로입니다.',
   'errors.CONFIRM_TITLE_MISMATCH': '완전히 삭제하려면 작품 제목을 정확히 입력하세요.',
   'errors.CONTENT_INVALID': '이 섹션에 저장된 본문을 읽을 수 없습니다.',
+  'errors.CONFIRM_ID_MISMATCH': '휴지통으로 옮기려면 섹션 ID를 정확히 다시 입력하세요.',
+  'errors.EDITOR_BUSY': '열려 있는 창에 저장되지 않은 변경 사항이 있어 아무것도 바꾸지 않았습니다.',
+  'errors.EDITOR_UNCONFIRMED':
+    '열려 있는 창에서 저장 완료를 확인하지 못해 아무것도 바꾸지 않았습니다.',
+  'errors.PASSAGE_MISMATCH': '해당 범위의 본문이 예상과 다릅니다.',
+  'errors.PASSAGE_NOT_EDITABLE': '이 부분은 앱 밖에서 고쳐 쓸 수 없습니다.',
+  'errors.PRECONDITION_FAILED': '그사이에 내용이 바뀌었습니다. 다시 읽으세요.',
+  'errors.RESTORE_PENDING':
+    '핫 백업 복원이 다음 시작을 기다리고 있습니다. 먼저 NovelStudio를 다시 시작하거나 복원을 취소하세요.',
   'errors.EXPORT_FAILED': '내보내기에 실패했습니다.',
   'errors.FILE_TOO_LARGE': '파일이 너무 큽니다. 아무것도 변경하지 않았습니다.',
   'errors.FORBIDDEN_HOST': '보안상의 이유로 이 요청이 차단되었습니다.',
@@ -748,6 +797,13 @@ export const zhTW: Record<keyof typeof en, string> = {
     '無法寫入冷備份（例如資料夾無法寫入，或磁碟已中斷連接）。未保留任何內容，先前的備份不受影響。',
   'errors.CONFIRM_TITLE_MISMATCH': '請輸入完整的作品標題，才能永久刪除。',
   'errors.CONTENT_INVALID': '無法讀取此章節儲存的內文。',
+  'errors.CONFIRM_ID_MISMATCH': '請再次輸入完全相同的章節 ID，才能將其移到垃圾桶。',
+  'errors.EDITOR_BUSY': '某個開啟的視窗在此處有未儲存的變更，因此未做任何修改。',
+  'errors.EDITOR_UNCONFIRMED': '某個開啟的視窗未確認變更已儲存，因此未做任何修改。',
+  'errors.PASSAGE_MISMATCH': '該範圍內的內文與預期不符。',
+  'errors.PASSAGE_NOT_EDITABLE': '無法在應用程式外改寫這段內文。',
+  'errors.PRECONDITION_FAILED': '內容在此期間已變更，請重新讀取。',
+  'errors.RESTORE_PENDING': '有一個熱備份還原正等待下次啟動。請先重新啟動 NovelStudio 或取消還原。',
   'errors.EXPORT_FAILED': '匯出失敗。',
   'errors.FILE_TOO_LARGE': '檔案太大，未做任何變更。',
   'errors.FORBIDDEN_HOST': '基於安全考量，已封鎖此要求。',

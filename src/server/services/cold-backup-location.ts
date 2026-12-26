@@ -66,17 +66,26 @@ function isDirectory(p: string): boolean {
  * Full check before an export: allowed, exists (or its parent exists so it can be created) and is
  * writable. It never creates the folder itself, so a failed check leaves nothing behind.
  */
-export function checkLocation(dir: string, ctx: LocationContext): CheckedLocation {
+export function checkLocation(
+  dir: string,
+  ctx: LocationContext,
+  /** `probe: false` asks the permissions instead of writing a test file, for a preview. */
+  { probe: writeProbe = true }: { probe?: boolean } = {},
+): CheckedLocation {
   const resolved = assertLocationAllowed(dir, ctx);
 
   if (fs.existsSync(resolved)) {
     if (!isDirectory(resolved)) throw unavailable(`"${resolved}" is not a folder.`);
     const probe = path.join(resolved, `.novelstudio-probe-${crypto.randomUUID()}`);
     try {
-      fs.writeFileSync(probe, 'probe', { flag: 'wx' });
-      fs.rmSync(probe, { force: true });
+      if (writeProbe) {
+        fs.writeFileSync(probe, 'probe', { flag: 'wx' });
+        fs.rmSync(probe, { force: true });
+      } else {
+        fs.accessSync(resolved, fs.constants.W_OK);
+      }
     } catch {
-      fs.rmSync(probe, { force: true });
+      if (writeProbe) fs.rmSync(probe, { force: true });
       throw unavailable(`The cold backup folder "${resolved}" is not writable.`);
     }
     return { dir: resolved, exists: true };
