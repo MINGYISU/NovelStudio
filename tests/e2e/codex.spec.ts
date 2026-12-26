@@ -258,7 +258,13 @@ test.describe('codex', () => {
     await page.reload();
     await expect(page.getByRole('img', { name: 'Image of Lin Yao' })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Remove', exact: true }).click();
+    const remove = page.getByRole('button', { name: 'Remove', exact: true });
+    const portrait = (await image.boundingBox())!;
+    for (const button of [page.getByRole('button', { name: 'Replace', exact: true }), remove]) {
+      const bounds = (await button.boundingBox())!;
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(portrait.x + portrait.width + 1);
+    }
+    await remove.click();
     await expect(page.getByRole('img', { name: 'Image of Lin Yao' })).toHaveCount(0);
 
     await page.getByLabel('Entry image file').setInputFiles({

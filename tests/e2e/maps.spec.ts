@@ -78,10 +78,17 @@ test.describe('story maps', () => {
     // Drag the last node; the position (and the link) survive a reload.
     const [map] = await storedMaps(request, book.id);
     const lastNode = page.getByTestId('map-node').last();
+    const viewportX = () =>
+      page
+        .locator('.react-flow__viewport')
+        .evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).e);
+    const startX = await viewportX();
     const box = (await lastNode.boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + 12);
     await page.mouse.down();
     await page.mouse.move(box.x + box.width / 2 + 120, box.y + 80, { steps: 8 });
+    // Hold at the edge until React Flow has auto-panned, even on a fast machine.
+    await expect.poll(viewportX).toBeLessThan(startX - 30);
     await page.mouse.up();
     await saved(page);
     const moved = (await lastNode.boundingBox())!;
@@ -92,6 +99,7 @@ test.describe('story maps', () => {
     const before = map!.data.nodes.find((n) => n.id === lastId)!.position;
     const now = after!.data.nodes.find((n) => n.id === lastId)!.position;
     expect(now.x).not.toBe(before.x);
+    expect(after!.data.viewport.x).toBeCloseTo(await viewportX(), 1);
 
     await page.reload();
     await expect(page.getByTestId('map-node')).toHaveCount(8);
