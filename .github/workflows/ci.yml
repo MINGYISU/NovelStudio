@@ -76,7 +76,8 @@ jobs:
       - run: npm run build
       - name: Summarize check job and slowest unit/API tests
         if: always()
-        run: node scripts/ci-summary.mjs Vitest "$RUNNER_TEMP/vitest.json" >> "$GITHUB_STEP_SUMMARY"
+        shell: bash
+        run: node scripts/ci-summary.mjs Vitest "$RUNNER_TEMP/vitest.json" | tee -a "$GITHUB_STEP_SUMMARY"
 
   e2e:
     name: E2E (Playwright)
@@ -101,7 +102,8 @@ jobs:
           PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/playwright.json
       - name: Summarize browser job and slowest E2E tests
         if: always()
-        run: node scripts/ci-summary.mjs Playwright "$RUNNER_TEMP/playwright.json" >> "$GITHUB_STEP_SUMMARY"
+        shell: bash
+        run: node scripts/ci-summary.mjs Playwright "$RUNNER_TEMP/playwright.json" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

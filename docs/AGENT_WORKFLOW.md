@@ -54,7 +54,7 @@ Tests create isolated fixtures. Playwright starts its own temporary-data server 
 
 Development uses each worktree's own `.data-dev/`. Coordinate development server ports as well; do not attach to an unknown running instance. Never use the production launcher for agent development.
 
-Both required PR jobs still run in full for application changes, including the build. The same checks run on pushes to main. In the GitHub Actions run summary, each job reports elapsed seconds from its first step through validation and up to ten slowest tests. Jobs overlap, so use the run duration for total wall time. Compare several similar runs before optimizing. Raw JSON stays on the runner.
+Both required PR jobs still run in full for application changes, including the build. The same checks run on pushes to main. In the GitHub Actions run summary and the corresponding job log, each job reports elapsed seconds from its first step through validation and up to ten slowest tests. Jobs overlap, so use the run duration for total wall time. Compare several similar runs before optimizing. Raw JSON stays on the runner.
 
 ## Commit and review
 
