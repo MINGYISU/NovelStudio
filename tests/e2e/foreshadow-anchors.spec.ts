@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
-import { editorOf, openSection, row, seedBook, seedText } from './helpers.ts';
+import { openSection, row, seedBook, seedText } from './helpers.ts';
 
 interface ApiThread {
   occurrences: { nodeId: string | null; anchored: boolean; anchorState: string | null }[];
@@ -23,24 +23,34 @@ test.describe('in-text foreshadow anchors (FS-08)', () => {
     });
     const alpha = book.nodes.a!;
     const beta = book.nodes.b!;
-    await seedText(request, alpha.id, 'The needle shook.');
-    await openSection(page, book.id, alpha.id);
+    const sentence = 'The needle shook.';
+    await seedText(request, alpha.id, sentence);
+    const editor = await openSection(page, book.id, alpha.id);
+
+    // Each chapter contains only this sentence when selected. Triple-click can select just a word.
+    const selectSentence = async () => {
+      await expect(editor).toHaveText(sentence);
+      await editor.press('ControlOrMeta+a');
+      await expect
+        .poll(() => page.evaluate(() => window.getSelection()?.toString()))
+        .toBe(sentence);
+    };
 
     // Select the sentence and mark it as a setup of a new thread.
-    await editorOf(page).getByText('The needle shook.').click({ clickCount: 3 });
+    await selectSentence();
     await page.getByRole('button', { name: 'Mark as foreshadowing' }).click();
     await page.getByRole('menuitem', { name: /Mark as setup/ }).click();
     await page.getByLabel('New thread title').fill('The broken compass');
     await page.getByRole('button', { name: 'Mark text' }).click();
 
-    const anchor = editorOf(page).locator('[data-foreshadow-anchor]');
-    await expect(anchor).toHaveText('The needle shook.');
+    const anchor = editor.locator('[data-foreshadow-anchor]');
+    await expect(anchor).toHaveText(sentence);
     await expect
       .poll(() => occurrenceOf(request, book.id))
       .toMatchObject({ nodeId: alpha.id, anchored: true, anchorState: 'present' });
 
     // Highlighting follows the toggle.
-    const highlighted = editorOf(page).locator('.foreshadow-anchor-text');
+    const highlighted = editor.locator('.foreshadow-anchor-text');
     const underline = () => highlighted.evaluate((el) => getComputedStyle(el).borderBottomWidth);
     await expect.poll(underline).toBe('2px');
     await page.getByRole('button', { name: 'Hide foreshadow anchors' }).click();
@@ -49,15 +59,13 @@ test.describe('in-text foreshadow anchors (FS-08)', () => {
     await expect.poll(underline).toBe('2px');
 
     // Cut it here, paste it into Beta: the occurrence now points to Beta.
-    await editorOf(page).getByText('The needle shook.').click({ clickCount: 3 });
+    await selectSentence();
     await page.keyboard.press('ControlOrMeta+x');
     await row(page, 'Beta').click();
     await expect(page).toHaveURL(new RegExp(`/manuscript/${beta.id}$`));
-    await editorOf(page).click();
+    await editor.click();
     await page.keyboard.press('ControlOrMeta+v');
-    await expect(editorOf(page).locator('[data-foreshadow-anchor]')).toHaveText(
-      'The needle shook.',
-    );
+    await expect(anchor).toHaveText(sentence);
     await expect
       .poll(() => occurrenceOf(request, book.id))
       .toMatchObject({ nodeId: beta.id, anchored: true, anchorState: 'present' });
@@ -65,7 +73,7 @@ test.describe('in-text foreshadow anchors (FS-08)', () => {
     await expect(page.getByTestId('anchor-missing')).toHaveCount(0);
 
     // Delete the anchored text: the occurrence stays and says its anchor is missing.
-    await editorOf(page).getByText('The needle shook.').click({ clickCount: 3 });
+    await selectSentence();
     await page.keyboard.press('Backspace');
     await expect
       .poll(() => occurrenceOf(request, book.id))
